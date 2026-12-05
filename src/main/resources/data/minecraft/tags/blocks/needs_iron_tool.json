@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "deadreckoning:tether_anchor",
+    "deadreckoning:sonar_console"
+  ]
+}

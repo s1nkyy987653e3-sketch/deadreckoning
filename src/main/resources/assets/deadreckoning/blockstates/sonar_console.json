@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deadreckoning:block/sonar_console"
+    },
+    "facing=east": {
+      "model": "deadreckoning:block/sonar_console",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deadreckoning:block/sonar_console",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deadreckoning:block/sonar_console",
+      "y": 270
+    }
+  }
+}

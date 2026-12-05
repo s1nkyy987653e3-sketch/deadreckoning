@@ -3,6 +3,8 @@ name: Build Forge Mod
 on:
   push:
     branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
   workflow_dispatch:
 
 jobs:
@@ -29,3 +31,4 @@ jobs:
         with:
           name: DeadReckoning-Mod-Jar
           path: build/libs/*.jar
+          if-no-files-found: error
