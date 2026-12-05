@@ -3,6 +3,7 @@ package com.deadreckoning.tether;
 import com.deadreckoning.role.IPlayerRoleData;
 import com.deadreckoning.role.PlayerRole;
 import com.deadreckoning.role.PlayerRoleCapability;
+import com.deadreckoning.world.WalkerBaseBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -86,7 +87,7 @@ public class TetherAnchorBlock extends Block {
             BlockState newState,
             boolean isMoving
     ) {
-        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
+        if (!state.is(newState.getBlock()) && !WalkerBaseBuilder.isMovingWalker() && level instanceof ServerLevel serverLevel) {
             TetherManager.onAnchorBroken(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);

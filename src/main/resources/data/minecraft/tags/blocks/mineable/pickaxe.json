@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "deadreckoning:tether_anchor",
-    "deadreckoning:sonar_console"
+    "deadreckoning:sonar_console",
+    "deadreckoning:base_drive"
   ]
 }

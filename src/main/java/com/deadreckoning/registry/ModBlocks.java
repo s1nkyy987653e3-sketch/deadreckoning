@@ -3,6 +3,7 @@ package com.deadreckoning.registry;
 import com.deadreckoning.DeadReckoningMod;
 import com.deadreckoning.sonar.SonarConsoleBlock;
 import com.deadreckoning.tether.TetherAnchorBlock;
+import com.deadreckoning.world.BaseDriveBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -30,6 +31,16 @@ public final class ModBlocks {
             "sonar_console",
             () -> new SonarConsoleBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_GREEN)
+                    .strength(4.0F, 8.0F)
+                    .sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(state -> 9))
+    );
+
+    public static final RegistryObject<Block> BASE_DRIVE = BLOCKS.register(
+            "base_drive",
+            () -> new BaseDriveBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
                     .strength(4.0F, 8.0F)
                     .sound(SoundType.METAL)
                     .requiresCorrectToolForDrops()

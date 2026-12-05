@@ -3,6 +3,7 @@ package com.deadreckoning.sonar;
 import com.deadreckoning.role.IPlayerRoleData;
 import com.deadreckoning.role.PlayerRole;
 import com.deadreckoning.role.PlayerRoleCapability;
+import com.deadreckoning.world.WalkerBaseBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -119,7 +120,7 @@ public class SonarConsoleBlock extends HorizontalDirectionalBlock {
             BlockState newState,
             boolean isMoving
     ) {
-        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
+        if (!state.is(newState.getBlock()) && !WalkerBaseBuilder.isMovingWalker() && level instanceof ServerLevel serverLevel) {
             for (ServerPlayer player : serverLevel.players()) {
                 PlayerRoleCapability.get(player).ifPresent(data -> {
                     if (pos.equals(data.getLinkedSonarPos())) {

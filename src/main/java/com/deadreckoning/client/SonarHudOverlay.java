@@ -359,6 +359,21 @@ public class SonarHudOverlay implements IGuiOverlay {
             lines.add(new TelemetryLine("[КУРС +X] Путь чист (30м В)", COLOR_TEXT_DIM));
         }
 
+        // 7. Mobile Walker Base fuel & distance telemetry
+        if (scan.isWalkerBuilt()) {
+            int maxF = Math.max(1, scan.getWalkerMaxFuel());
+            int fuelPct = Mth.clamp(Math.round((scan.getWalkerFuel() * 100.0F) / maxF), 0, 100);
+            String autoTag = scan.isAutoDrive() ? " [АВТО]" : "";
+            int fCol = scan.getWalkerFuel() <= 16
+                    ? (pulseFast ? COLOR_TEXT_DANGER : COLOR_TEXT_WARN)
+                    : (scan.isAutoDrive() ? COLOR_TEXT_GOLD : COLOR_TEXT_BRIGHT);
+            lines.add(new TelemetryLine(
+                    "ХОД: " + scan.getWalkerFuel() + "/" + maxF + " " + asciiBar(fuelPct, 6)
+                            + " +" + scan.getDistanceTraveled() + "м" + autoTag,
+                    fCol
+            ));
+        }
+
         return lines;
     }
 

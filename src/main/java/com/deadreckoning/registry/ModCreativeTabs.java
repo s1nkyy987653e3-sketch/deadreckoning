@@ -23,6 +23,7 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.TETHER_ANCHOR_ITEM.get());
                         output.accept(ModItems.SONAR_CONSOLE_ITEM.get());
+                        output.accept(ModItems.BASE_DRIVE_ITEM.get());
                         output.accept(ModItems.SIGNAL_FLARE.get());
                     })
                     .build()

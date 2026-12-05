@@ -23,6 +23,11 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.SONAR_CONSOLE.get(), new Item.Properties())
     );
 
+    public static final RegistryObject<Item> BASE_DRIVE_ITEM = ITEMS.register(
+            "base_drive",
+            () -> new BlockItem(ModBlocks.BASE_DRIVE.get(), new Item.Properties())
+    );
+
     public static final RegistryObject<Item> SIGNAL_FLARE = ITEMS.register(
             "signal_flare",
             () -> new SignalFlareItem(new Item.Properties().stacksTo(16))

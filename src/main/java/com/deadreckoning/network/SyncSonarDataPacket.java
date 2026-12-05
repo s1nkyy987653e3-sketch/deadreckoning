@@ -27,6 +27,11 @@ public class SyncSonarDataPacket {
     private final List<BlipContact> blips;
     private final int cliffDistanceAhead;
     private final int cliffDropDepth;
+    private final boolean walkerBuilt;
+    private final int walkerFuel;
+    private final int walkerMaxFuel;
+    private final boolean autoDrive;
+    private final int distanceTraveled;
 
     public SyncSonarDataPacket(
             BlockPos origin,
@@ -38,7 +43,12 @@ public class SyncSonarDataPacket {
             @Nullable DiverContact diver,
             List<BlipContact> blips,
             int cliffDistanceAhead,
-            int cliffDropDepth
+            int cliffDropDepth,
+            boolean walkerBuilt,
+            int walkerFuel,
+            int walkerMaxFuel,
+            boolean autoDrive,
+            int distanceTraveled
     ) {
         this.origin = origin;
         this.scanRadius = scanRadius;
@@ -51,6 +61,11 @@ public class SyncSonarDataPacket {
         this.blips = Collections.unmodifiableList(new ArrayList<>(blips.subList(0, limit)));
         this.cliffDistanceAhead = cliffDistanceAhead;
         this.cliffDropDepth = cliffDropDepth;
+        this.walkerBuilt = walkerBuilt;
+        this.walkerFuel = walkerFuel;
+        this.walkerMaxFuel = walkerMaxFuel;
+        this.autoDrive = autoDrive;
+        this.distanceTraveled = distanceTraveled;
     }
 
     public static void encode(SyncSonarDataPacket msg, FriendlyByteBuf buf) {
@@ -85,6 +100,11 @@ public class SyncSonarDataPacket {
 
         buf.writeVarInt(msg.cliffDistanceAhead);
         buf.writeVarInt(msg.cliffDropDepth);
+        buf.writeBoolean(msg.walkerBuilt);
+        buf.writeVarInt(msg.walkerFuel);
+        buf.writeVarInt(msg.walkerMaxFuel);
+        buf.writeBoolean(msg.autoDrive);
+        buf.writeVarInt(msg.distanceTraveled);
     }
 
     public static SyncSonarDataPacket decode(FriendlyByteBuf buf) {
@@ -122,6 +142,11 @@ public class SyncSonarDataPacket {
 
         int cliffDistanceAhead = buf.readVarInt();
         int cliffDropDepth = buf.readVarInt();
+        boolean walkerBuilt = buf.readBoolean();
+        int walkerFuel = buf.readVarInt();
+        int walkerMaxFuel = buf.readVarInt();
+        boolean autoDrive = buf.readBoolean();
+        int distanceTraveled = buf.readVarInt();
 
         return new SyncSonarDataPacket(
                 origin,
@@ -133,7 +158,12 @@ public class SyncSonarDataPacket {
                 diver,
                 blips,
                 cliffDistanceAhead,
-                cliffDropDepth
+                cliffDropDepth,
+                walkerBuilt,
+                walkerFuel,
+                walkerMaxFuel,
+                autoDrive,
+                distanceTraveled
         );
     }
 
@@ -188,6 +218,26 @@ public class SyncSonarDataPacket {
 
     public boolean hasCliffHazard() {
         return cliffDistanceAhead > 0 && cliffDropDepth > 0;
+    }
+
+    public boolean isWalkerBuilt() {
+        return walkerBuilt;
+    }
+
+    public int getWalkerFuel() {
+        return walkerFuel;
+    }
+
+    public int getWalkerMaxFuel() {
+        return walkerMaxFuel;
+    }
+
+    public boolean isAutoDrive() {
+        return autoDrive;
+    }
+
+    public int getDistanceTraveled() {
+        return distanceTraveled;
     }
 
     public enum BlipType {

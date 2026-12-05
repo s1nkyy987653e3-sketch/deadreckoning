@@ -2,5 +2,7 @@
   "itemGroup.deadreckoning.main": "Dead Reckoning",
   "block.deadreckoning.tether_anchor": "Якорь-лебёдка",
   "block.deadreckoning.sonar_console": "Консоль радар-сонара",
-  "item.deadreckoning.signal_flare": "Радиомаяк"
+  "block.deadreckoning.base_drive": "Пульт хода шагохода",
+  "item.deadreckoning.signal_flare": "Радиомаяк",
+  "generator.deadreckoning.wasteland": "Dead Reckoning: Пустошь"
 }

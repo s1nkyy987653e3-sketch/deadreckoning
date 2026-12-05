@@ -2,5 +2,7 @@
   "itemGroup.deadreckoning.main": "Dead Reckoning",
   "block.deadreckoning.tether_anchor": "Tether Anchor Winch",
   "block.deadreckoning.sonar_console": "Sonar Radar Console",
-  "item.deadreckoning.signal_flare": "Signal Flare Beacon"
+  "block.deadreckoning.base_drive": "Walker Drive Console",
+  "item.deadreckoning.signal_flare": "Signal Flare Beacon",
+  "generator.deadreckoning.wasteland": "Dead Reckoning: Wasteland"
 }

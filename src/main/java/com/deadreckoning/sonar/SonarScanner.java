@@ -10,6 +10,8 @@ import com.deadreckoning.role.IPlayerRoleData;
 import com.deadreckoning.role.PlayerRole;
 import com.deadreckoning.role.PlayerRoleCapability;
 import com.deadreckoning.wall.VoidWallSavedData;
+import com.deadreckoning.world.GameStateSavedData;
+import com.deadreckoning.world.WalkerBaseBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -154,7 +156,8 @@ public final class SonarScanner {
         appendLimited(allBlips, hostileBlips, MAX_HOSTILE_BLIPS);
 
         // 4. Chests & Loot Containers across loaded chunks within 100 blocks [LOOT]
-        List<BlipContact> lootBlips = scanLoadedContainers(level, origin, SCAN_RADIUS);
+        GameStateSavedData gameState = GameStateSavedData.get(level);
+        List<BlipContact> lootBlips = scanLoadedContainers(level, origin, gameState.getWalkerOrigin(), SCAN_RADIUS);
         appendLimited(allBlips, lootBlips, MAX_LOOT_BLIPS);
 
         // 5. Exposed/nearby Ores sampled safely around Diver (or origin) [ORE]
@@ -163,7 +166,7 @@ public final class SonarScanner {
         appendLimited(allBlips, oreBlips, MAX_ORE_BLIPS);
 
         // 6. Dangerous cliff drops 30 blocks ahead along +X [CLIFF]
-        CliffScanResult cliff = scanCliffsAheadEast(level, origin);
+        CliffScanResult cliff = scanCliffsAheadEast(level, origin, gameState.getWalkerOrigin());
         appendLimited(allBlips, cliff.blips(), MAX_CLIFF_BLIPS);
 
         return new SyncSonarDataPacket(
@@ -176,11 +179,16 @@ public final class SonarScanner {
                 diverContact,
                 allBlips,
                 cliff.nearestDistance(),
-                cliff.maxDropDepth()
+                cliff.maxDropDepth(),
+                gameState.isWalkerBuilt(),
+                gameState.getWalkerFuel(),
+                gameState.getWalkerMaxFuel(),
+                gameState.isAutoDriveEnabled(),
+                gameState.getDistanceTraveled()
         );
     }
 
-    private static List<BlipContact> scanLoadedContainers(ServerLevel level, BlockPos origin, int radius) {
+    private static List<BlipContact> scanLoadedContainers(ServerLevel level, BlockPos origin, BlockPos walkerOrigin, int radius) {
         List<BlipContact> found = new ArrayList<>();
         double maxDistSq = (double) radius * (double) radius;
         int minChunkX = (origin.getX() - radius) >> 4;
@@ -200,8 +208,8 @@ public final class SonarScanner {
                     if (dSq > maxDistSq) {
                         continue;
                     }
-                    // Skip storage containers placed directly inside the tiny base cabin (<= 4 blocks from sonar)
-                    if (dSq <= 16.0D) {
+                    // Skip storage containers belonging to the walker base itself
+                    if (dSq <= 25.0D || WalkerBaseBuilder.isInsideWalkerFootprint(walkerOrigin, bePos)) {
                         continue;
                     }
                     BlockState state = be.getBlockState();
@@ -285,10 +293,12 @@ public final class SonarScanner {
         return found;
     }
 
-    private static CliffScanResult scanCliffsAheadEast(ServerLevel level, BlockPos origin) {
-        int baseX = origin.getX();
-        int baseZ = origin.getZ();
-        int referenceGroundY = sampleGroundY(level, baseX, origin.getY(), baseZ);
+    private static CliffScanResult scanCliffsAheadEast(ServerLevel level, BlockPos origin, BlockPos walkerOrigin) {
+        int baseX = walkerOrigin != null ? walkerOrigin.getX() + WalkerBaseBuilder.HALF_WIDTH + 2 : origin.getX();
+        int baseZ = walkerOrigin != null ? walkerOrigin.getZ() : origin.getZ();
+        int referenceGroundY = walkerOrigin != null
+                ? walkerOrigin.getY() - 2
+                : sampleGroundY(level, baseX, origin.getY(), baseZ);
 
         int nearestCliffDx = 0;
         int worstDrop = 0;
@@ -304,7 +314,7 @@ public final class SonarScanner {
                 if (!level.isLoaded(checkPos)) {
                     continue;
                 }
-                int groundY = sampleGroundY(level, x, origin.getY(), z);
+                int groundY = sampleGroundY(level, x, referenceGroundY + 2, z);
                 int dropFromRef = referenceGroundY - groundY;
                 int stepDrop = prevY - groundY;
                 int effectiveDrop = Math.max(dropFromRef, stepDrop);
