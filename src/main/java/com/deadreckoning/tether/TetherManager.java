@@ -175,7 +175,7 @@ public final class TetherManager {
             com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(level);
             double maxLen = gs.getMaxTetherLength();
             double snapLen = gs.getSnapTetherLength();
-            boolean isTrainAssembled = gs.isTrainAssembled() && gs.getTrainOrigin() != null;
+            boolean isTrainAssembled = (gs.isTrainAssembled() || gs.hasVsShip()) && gs.getTrainOrigin() != null;
 
             if (anchorPos != null && anchorDim != null && level.dimension().equals(anchorDim)) {
                 // Skip real-block check when the tether anchor is currently gliding inside TrainContraptionEntity!

@@ -133,7 +133,7 @@ public class DeadReckoningTitleScreen extends Screen {
         g.fill(cx, cy + 31, cx + cardW, cy + 32, COL_BORDER);
         g.fill(cx, cy, cx + 3, cy + 32, physCol);
         g.drawString(this.font, physText, cx + 10, cy + 7, physCol, false);
-        g.drawString(this.font, "DEAD RECKONING v2.3.0 · FORGE 1.20.1", cx + 10, cy + 19, 0xFF7B8898, false);
+        g.drawString(this.font, "DEAD RECKONING v2.3.1 · FORGE 1.20.1", cx + 10, cy + 19, 0xFF7B8898, false);
 
         // Subtle animated CRT scanlines
         renderScanlines(g, this.width, this.height);

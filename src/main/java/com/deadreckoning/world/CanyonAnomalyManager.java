@@ -100,7 +100,9 @@ public final class CanyonAnomalyManager {
             for (ServerPlayer sp : level.players()) {
                 if (sp.isCreative() || sp.isSpectator() || LobbyBuilder.isInsideLobby(sp.blockPosition())) continue;
                 sp.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 0.45F, 0.65F);
-                if (!state.isInsideTrainShelter(sp.getX(), sp.getY(), sp.getZ())) {
+                net.minecraft.world.phys.Vec3 wp = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, sp.position());
+                if (!com.deadreckoning.compat.ValkyrienCompat.isMountedOnShip(sp)
+                        && !state.isInsideTrainShelter(wp.x, wp.y, wp.z)) {
                     sp.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 45, 0, false, false, true));
                 }
             }

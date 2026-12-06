@@ -174,11 +174,14 @@ public final class RoleEventHandler {
             return;
         }
         ServerLevel level = player.serverLevel();
-        // While the train glides smoothly as a TrainContraptionEntity, its covered armored cars shield the Dispatcher!
+        // While the train is built as a VS2 ServerShip or TrainContraptionEntity (or parked with its roof),
+        // its covered armored cars shield the Dispatcher even though VS2 roof blocks live in the shipyard!
         com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(level);
-        boolean shelteredInTrain = gs.isTrainAssembled()
+        net.minecraft.world.phys.Vec3 wPos = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, player.position());
+        boolean shelteredInTrain = (gs.isTrainAssembled() || gs.hasVsShip() || gs.isTrainBuilt())
                 && (player.getVehicle() instanceof com.deadreckoning.train.TrainContraptionEntity
-                || gs.isInsideTrainShelter(player.getX(), player.getY(), player.getZ()));
+                || com.deadreckoning.compat.ValkyrienCompat.isMountedOnShip(player)
+                || gs.isInsideTrainShelter(wPos.x, wPos.y, wPos.z));
         boolean exposed = !shelteredInTrain && isExposedToOpenSky(level, player);
 
         if (exposed) {

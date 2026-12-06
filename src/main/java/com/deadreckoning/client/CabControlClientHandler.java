@@ -152,7 +152,8 @@ public final class CabControlClientHandler {
         }
         BlockPos pos = bhr.getBlockPos();
         BlockState state = mc.level.getBlockState(pos);
-        Vec3 hit = bhr.getLocation();
+        // VS2 returns shipyard BlockPos alongside world-space hit.location — convert back to ship space!
+        Vec3 hit = com.deadreckoning.compat.ValkyrienCompat.toShipHitPos(mc.level, pos, bhr.getLocation());
 
         if (state.is(ModBlocks.CAB_CONTROLS.get())) {
             Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);

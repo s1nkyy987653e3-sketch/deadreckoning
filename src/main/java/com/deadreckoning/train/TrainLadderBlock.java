@@ -58,6 +58,14 @@ public class TrainLadderBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        // Non-solid collision prevents hanging train boarding ladders from snagging viaduct sleepers/signs in VS2!
+        // Players still climb smoothly via isLadder() and click/highlight the full 3D getShape().
+        return net.minecraft.world.phys.shapes.Shapes.empty();
+    }
+
+    @Override
     public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
         return true;
     }

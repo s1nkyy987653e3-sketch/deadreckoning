@@ -711,7 +711,10 @@ public final class TrainBuilder {
                 level.setBlock(lp, s.setValue(ToggleLampBlock.LIT, on), Block.UPDATE_ALL);
             }
         }
-        updateHeadlightBeam(level, origin, on);
+        // Don't drop phantom world LightBlocks inside VS2's shipyard!
+        if (!com.deadreckoning.compat.ValkyrienCompat.isShipBlock(level, origin)) {
+            updateHeadlightBeam(level, origin, on);
+        }
     }
 
     public static void applyCabLights(ServerLevel level, BlockPos origin, boolean on) {
@@ -767,7 +770,7 @@ public final class TrainBuilder {
         }
     }
 
-    private static void restoreTrackBlock(ServerLevel level, int wx, int wy, int wz) {
+    public static void restoreTrackBlock(ServerLevel level, int wx, int wy, int wz) {
         if (wy != AbyssCanyonChunkGenerator.TRACK_Y) {
             return;
         }

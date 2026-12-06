@@ -92,14 +92,15 @@ public final class VoidWallEventHandler {
         int maxY = Math.min(WALL_MAX_Y, level.getMaxBuildHeight());
 
         for (ServerPlayer player : players) {
-            double distX = Math.abs(player.getX() - wallX);
+            net.minecraft.world.phys.Vec3 wp = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, player.position());
+            double distX = Math.abs(wp.x - wallX);
             if (distX > PARTICLE_VIEW_DISTANCE) {
                 continue;
             }
 
-            double baseZ = player.getZ();
-            int localMinY = Mth.clamp((int) player.getY() - 36, minY, maxY);
-            int localMaxY = Mth.clamp((int) player.getY() + 52, minY, maxY);
+            double baseZ = wp.z;
+            int localMinY = Mth.clamp((int) wp.y - 36, minY, maxY);
+            int localMaxY = Mth.clamp((int) wp.y + 52, minY, maxY);
             int localSpanY = Math.max(1, localMaxY - localMinY);
 
             // Dense curtain near the player's vertical field of view
@@ -178,7 +179,8 @@ public final class VoidWallEventHandler {
 
     private static void playAmbientHum(List<ServerPlayer> players, double wallX) {
         for (ServerPlayer player : players) {
-            double signedDist = player.getX() - wallX;
+            double px = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(player.level(), player.position()).x;
+            double signedDist = px - wallX;
             double dist = signedDist < 0.0D ? 0.0D : signedDist;
             if (dist > AMBIENT_SOUND_DISTANCE) {
                 continue;
@@ -191,7 +193,8 @@ public final class VoidWallEventHandler {
 
     private static void playHeartbeat(List<ServerPlayer> players, double wallX, long gameTime) {
         for (ServerPlayer player : players) {
-            double signedDist = player.getX() - wallX;
+            double px = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(player.level(), player.position()).x;
+            double signedDist = px - wallX;
             double dist = signedDist < 0.0D ? 0.0D : signedDist;
             if (dist > HEARTBEAT_SOUND_DISTANCE) {
                 continue;
@@ -211,8 +214,11 @@ public final class VoidWallEventHandler {
         // Collect first to prevent ConcurrentModificationException when deaths spawn drops/entities
         List<LivingEntity> victims = new ArrayList<>();
         for (Entity entity : level.getAllEntities()) {
-            if (entity instanceof LivingEntity living && living.isAlive() && living.getX() < wallX) {
-                victims.add(living);
+            if (entity instanceof LivingEntity living && living.isAlive()) {
+                double ex = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, living.position()).x;
+                if (ex < wallX) {
+                    victims.add(living);
+                }
             }
         }
 
@@ -252,7 +258,8 @@ public final class VoidWallEventHandler {
             if (replacedTotal >= MAX_CORRUPT_REPLACEMENTS_PER_TICK) {
                 break;
             }
-            if (Math.abs(player.getX() - wallX) > CORRUPTION_VIEW_DISTANCE) {
+            double px = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, player.position()).x;
+            if (Math.abs(px - wallX) > CORRUPTION_VIEW_DISTANCE) {
                 continue;
             }
 

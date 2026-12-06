@@ -5,8 +5,10 @@ import com.deadreckoning.world.GameStateSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.ModList;
 
 /**
@@ -89,9 +91,48 @@ public final class ValkyrienCompat {
     }
 
     public static boolean isShipBlock(Level level, BlockPos pos) {
-        if (!isLoaded()) return false;
+        if (!isLoaded() || level == null || pos == null) return false;
         try {
             return com.deadreckoning.compat.vs2.ValkyrienTrainEngine.isShipBlock(level, pos);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Converts a hit position returned by VS2's {@code clipIncludeShips} (which transforms {@code hit.location}
+     * back to world space while leaving {@code hit.blockPos} in shipyard space!) into shipyard-local space
+     * matching {@code shipyardBlockPos}. Safe to call even if {@code hitPos} is already in ship space.
+     */
+    public static Vec3 toShipHitPos(Level level, BlockPos shipyardBlockPos, Vec3 hitPos) {
+        if (!isLoaded() || level == null || shipyardBlockPos == null || hitPos == null) return hitPos;
+        try {
+            return com.deadreckoning.compat.vs2.ValkyrienTrainEngine.toShipHitPos(level, shipyardBlockPos, hitPos);
+        } catch (Throwable ignored) {
+            return hitPos;
+        }
+    }
+
+    /**
+     * Converts any position (including shipyard coordinates of a player seated on a {@code ShipMountingEntity})
+     * into real world coordinates so Void Wall, shelter, anomaly, sonar & reach checks always see true world position.
+     */
+    public static Vec3 toWorldPos(Level level, Vec3 pos) {
+        if (!isLoaded() || level == null || pos == null) return pos;
+        try {
+            return com.deadreckoning.compat.vs2.ValkyrienTrainEngine.toWorldPos(level, pos);
+        } catch (Throwable ignored) {
+            return pos;
+        }
+    }
+
+    /**
+     * Returns true if {@code entity} is currently riding a VS2 {@code ShipMountingEntity}.
+     */
+    public static boolean isMountedOnShip(Entity entity) {
+        if (!isLoaded() || entity == null || !entity.isPassenger()) return false;
+        try {
+            return com.deadreckoning.compat.vs2.ValkyrienTrainEngine.isMountedOnShip(entity);
         } catch (Throwable ignored) {
             return false;
         }

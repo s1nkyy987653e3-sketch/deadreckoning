@@ -52,14 +52,20 @@ public final class SonarScanner {
     }
 
     public static BlockPos resolveOrigin(ServerLevel level, ServerPlayer dispatcher) {
+        GameStateSavedData gs = GameStateSavedData.get(level);
+        if (gs.isTrainBuilt() && gs.getTrainOrigin() != null && (gs.hasVsShip() || gs.isTrainAssembled())) {
+            return gs.getTrainOrigin().offset(com.deadreckoning.train.TrainBuilder.OFFSET_SONAR);
+        }
         IPlayerRoleData data = PlayerRoleCapability.get(dispatcher).orElse(null);
         if (data != null && data.getLinkedSonarPos() != null) {
             BlockPos linked = data.getLinkedSonarPos();
-            if (level.isLoaded(linked) && level.getBlockState(linked).is(ModBlocks.SONAR_CONSOLE.get())) {
+            if (!com.deadreckoning.compat.ValkyrienCompat.isShipBlock(level, linked)
+                    && level.isLoaded(linked) && level.getBlockState(linked).is(ModBlocks.SONAR_CONSOLE.get())) {
                 return linked;
             }
         }
-        return dispatcher.blockPosition();
+        net.minecraft.world.phys.Vec3 wp = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, dispatcher.position());
+        return BlockPos.containing(wp.x, wp.y, wp.z);
     }
 
     public static void sendScanToDispatcher(ServerLevel level, ServerPlayer dispatcher, boolean printChatReport) {

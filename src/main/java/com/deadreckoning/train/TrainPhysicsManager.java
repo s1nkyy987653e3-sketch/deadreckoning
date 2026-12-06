@@ -70,13 +70,14 @@ public final class TrainPhysicsManager {
                     .withStyle(ChatFormatting.YELLOW), true);
             return;
         }
-        // Allow slightly generous distance check while train is smoothly gliding
+        // Allow slightly generous distance check (converting VS2 shipyard seated coords -> world space!)
         BlockPos origin = state.getTrainOrigin();
+        net.minecraft.world.phys.Vec3 senderWorld = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, sender.position());
         double cabX = state.getExactTrainX() + TrainBuilder.OFFSET_CONTROLS.getX() + 0.5D;
         double cabY = origin.getY() + 1.5D;
         double cabZ = origin.getZ() + 0.5D;
-        if (sender.distanceToSqr(cabX, cabY, cabZ) > 64.0D
-                && sender.distanceToSqr(consolePos.getX() + 0.5D, consolePos.getY() + 0.5D, consolePos.getZ() + 0.5D) > 48.0D) {
+        if (senderWorld.distanceToSqr(cabX, cabY, cabZ) > 81.0D
+                && sender.distanceToSqr(consolePos.getX() + 0.5D, consolePos.getY() + 0.5D, consolePos.getZ() + 0.5D) > 64.0D) {
             return;
         }
         PlayerRole role = PlayerRoleCapability.getRole(sender);
@@ -538,8 +539,8 @@ public final class TrainPhysicsManager {
         if (gameTime % 20L == 0L) {
             state.setDirty();
         }
-        // Broadcast every 2 ticks while smoothly gliding for crisp dead-reckoned sync!
-        long syncPeriod = state.isTrainAssembled() ? 2L : 6L;
+        // Broadcast every 2 ticks while smoothly gliding (built-in OR VS2 ship!) for crisp gauge & HUD sync!
+        long syncPeriod = (state.isTrainAssembled() || (state.hasVsShip() && Math.abs(vel) > 0.01F)) ? 2L : 6L;
         if (gameTime % syncPeriod == 0L) {
             syncTrainStateToAll(level, state);
         }

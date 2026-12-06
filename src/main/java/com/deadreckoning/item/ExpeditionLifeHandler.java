@@ -216,7 +216,8 @@ public final class ExpeditionLifeHandler {
         VoidWallSavedData wall = VoidWallSavedData.get(level);
         GameStateSavedData state = GameStateSavedData.get(level);
 
-        if (wall.isActive() && player.getX() <= wall.getWallX() + 4.0D) {
+        double px = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, player.position()).x;
+        if (wall.isActive() && px <= wall.getWallX() + 4.0D) {
             if (state.isTrainBuilt() && state.getTrainOrigin() != null
                     && state.getTrainOrigin().getX() > wall.getWallX() + 6.0D) {
                 BlockPos safe = state.getTrainOrigin().offset(TrainBuilder.OFFSET_DIVER_SPAWN);

@@ -3,12 +3,12 @@ package com.deadreckoning.compat.vs2;
 import com.deadreckoning.DeadReckoningMod;
 import com.deadreckoning.train.TrainBuilder;
 import com.deadreckoning.world.GameStateSavedData;
-import kotlin.Unit;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LightBlock;
@@ -17,9 +17,11 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
+import org.valkyrienskies.core.api.ships.ClientShip;
 import org.valkyrienskies.core.api.ships.LoadedServerShip;
 import org.valkyrienskies.core.api.ships.PhysShip;
 import org.valkyrienskies.core.api.ships.ServerShip;
+import org.valkyrienskies.core.api.ships.Ship;
 import org.valkyrienskies.core.api.world.PhysLevel;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
 import org.valkyrienskies.mod.common.ValkyrienSkiesMod;
@@ -37,25 +39,36 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Native <b>Valkyrien Skies 2 (2.4.x)</b> rail-locked physics train backend for Armored Train DR-1047.
  * <p>
  * Only classloaded when {@code valkyrienskies} is present in {@code mods/}.
- * Uses VS2's {@link ShipAssembler}, 60Hz {@code physTickEvent} critically-damped rail lock
- * (zero pitch/roll/yaw, zero gravity sag, exact viaduct alignment, zero derailment),
- * automatic static sleep while parked, and native {@link ShipMountingEntity} driver seating.
+ * Uses VS2's {@link ShipAssembler}, live {@code positionInShip} + {@code momentOfInertia} 60Hz
+ * {@code physTickEvent} PD rail lock ({@code applyWorldForceToBodyPos} at exact center of mass,
+ * zero pitch/roll/yaw, zero gravity sag, zero derailment), physics-thread {@code setStatic} wake/sleep,
+ * and native {@link ShipMountingEntity} driver seating.
  */
 public final class ValkyrienTrainEngine {
+    // Tiny vertical lift above y=66.0 so hull floor never scrapes any rail decoration or viaduct lip
+    private static final double RAIL_CLEARANCE_Y = 0.04D;
+
     private static final AtomicBoolean PHYS_LISTENER_REGISTERED = new AtomicBoolean(false);
+    private static final AtomicBoolean LOGGED_FIRST_DRIVE = new AtomicBoolean(false);
     private static final Map<Long, RailTarget> ACTIVE_TARGETS = new ConcurrentHashMap<>();
 
     private static final class RailTarget {
-        volatile double targetComX;
-        volatile double targetComY;
-        volatile double targetComZ;
+        volatile double targetOriginX;
+        volatile double targetOriginY;
+        volatile double targetOriginZ;
+        volatile double shipOriginX;
+        volatile double shipOriginY;
+        volatile double shipOriginZ;
         volatile double targetVelX;
         volatile boolean moving;
 
-        RailTarget(double x, double y, double z, double vx, boolean moving) {
-            this.targetComX = x;
-            this.targetComY = y;
-            this.targetComZ = z;
+        RailTarget(double ox, double oy, double oz, double sx, double sy, double sz, double vx, boolean moving) {
+            this.targetOriginX = ox;
+            this.targetOriginY = oy;
+            this.targetOriginZ = oz;
+            this.shipOriginX = sx;
+            this.shipOriginY = sy;
+            this.shipOriginZ = sz;
             this.targetVelX = vx;
             this.moving = moving;
         }
@@ -72,17 +85,31 @@ public final class ValkyrienTrainEngine {
 
                 double gravity = 10.0D;
                 try {
-                    gravity = world.getAerodynamicUtils()
+                    double g = world.getAerodynamicUtils()
                             .getAtmosphereForDimension(world.getDimension())
                             .getThird();
+                    if (Double.isFinite(g) && g >= 0.0D && g <= 40.0D) {
+                        gravity = g;
+                    }
                 } catch (Throwable ignored) {
                 }
 
                 for (Map.Entry<Long, RailTarget> entry : ACTIVE_TARGETS.entrySet()) {
                     RailTarget rt = entry.getValue();
-                    if (!rt.moving) continue;
                     PhysShip ship = world.getShipById(entry.getKey());
                     if (ship == null) continue;
+
+                    if (!rt.moving) {
+                        if (!ship.isStatic()) {
+                            ship.setStatic(true);
+                        }
+                        continue;
+                    }
+
+                    // Wake the Jolt/Krunch rigid body directly on the physics thread!
+                    if (ship.isStatic()) {
+                        ship.setStatic(false);
+                    }
                     applyRailLockForces(ship, rt, gravity);
                 }
             });
@@ -94,22 +121,34 @@ public final class ValkyrienTrainEngine {
         double mass = ship.getMass();
         if (!Double.isFinite(mass) || mass <= 1.0D) return;
 
-        Vector3dc pos = ship.getTransform().getPositionInWorld();
+        Vector3dc posWorld = ship.getTransform().getPositionInWorld();
+        Vector3dc comInShip = ship.getTransform().getPositionInShip();
         Vector3dc vel = ship.getVelocity();
-        if (!Double.isFinite(pos.x()) || !Double.isFinite(vel.x())) return;
+        if (!Double.isFinite(posWorld.x()) || !Double.isFinite(comInShip.x()) || !Double.isFinite(vel.x())) {
+            return;
+        }
+
+        // Compute exact target world CoM from LIVE positionInShip so even block edits or delayed inertia never drift!
+        double targetComX = rt.targetOriginX + (comInShip.x() - rt.shipOriginX);
+        double targetComY = rt.targetOriginY + RAIL_CLEARANCE_Y + (comInShip.y() - rt.shipOriginY);
+        double targetComZ = rt.targetOriginZ + (comInShip.z() - rt.shipOriginZ);
 
         // Critically-damped PD rail-lock accelerations (stable at dt = 1/60s, clamped finite!)
-        double ax = (rt.targetComX - pos.x()) * 48.0D + (rt.targetVelX - vel.x()) * 16.0D;
-        double ay = gravity + (rt.targetComY - pos.y()) * 110.0D - vel.y() * 21.0D;
-        double az = (rt.targetComZ - pos.z()) * 110.0D - vel.z() * 21.0D;
+        double ax = (targetComX - posWorld.x()) * 56.0D + (rt.targetVelX - vel.x()) * 18.0D;
+        double ay = gravity + (targetComY - posWorld.y()) * 120.0D - vel.y() * 22.0D;
+        double az = (targetComZ - posWorld.z()) * 120.0D - vel.z() * 22.0D;
 
-        ax = Mth.clamp(ax, -55.0D, 55.0D);
-        ay = Mth.clamp(ay, -55.0D, 75.0D);
-        az = Mth.clamp(az, -55.0D, 55.0D);
+        ax = Mth.clamp(ax, -65.0D, 65.0D);
+        ay = Mth.clamp(ay, -60.0D, 85.0D);
+        az = Mth.clamp(az, -65.0D, 65.0D);
 
-        ship.applyWorldForce(new Vector3d(ax * mass, ay * mass, az * mass), pos);
+        // Apply directly at body-space (0, 0, 0) = exact center of mass (zero spurious torque!)
+        ship.applyWorldForceToBodyPos(
+                new Vector3d(ax * mass, ay * mass, az * mass),
+                new Vector3d(0.0D, 0.0D, 0.0D)
+        );
 
-        // Lock rotation strictly to world identity quaternion (0, 0, 0, 1) — never pitches, rolls, or yaws!
+        // Lock rotation strictly to world identity quaternion (0, 0, 0, 1) using live moment of inertia tensor
         Quaterniondc q = ship.getTransform().getShipToWorldRotation();
         double sign = q.w() < 0.0D ? -1.0D : 1.0D;
         double ex = -2.0D * q.x() * sign;
@@ -117,16 +156,26 @@ public final class ValkyrienTrainEngine {
         double ez = -2.0D * q.z() * sign;
 
         Vector3dc omega = ship.getAngularVelocity();
-        double alphaX = Mth.clamp(ex * 60.0D - omega.x() * 15.0D, -40.0D, 40.0D);
-        double alphaY = Mth.clamp(ey * 60.0D - omega.y() * 15.0D, -40.0D, 40.0D);
-        double alphaZ = Mth.clamp(ez * 60.0D - omega.z() * 15.0D, -40.0D, 40.0D);
+        Vector3d alphaWorld = new Vector3d(
+                Mth.clamp(ex * 72.0D - omega.x() * 16.0D, -40.0D, 40.0D),
+                Mth.clamp(ey * 72.0D - omega.y() * 16.0D, -40.0D, 40.0D),
+                Mth.clamp(ez * 72.0D - omega.z() * 16.0D, -40.0D, 40.0D)
+        );
 
-        // Approximate inertia tensor for 26x6x5 armored locomotive hull
-        ship.applyWorldTorque(new Vector3d(
-                alphaX * mass * 5.2D,
-                alphaY * mass * 52.0D,
-                alphaZ * mass * 54.0D
-        ));
+        // Transform angular acceleration -> ship frame -> multiply real inertia tensor -> world torque
+        Vector3d alphaBody = q.transformInverse(alphaWorld, new Vector3d());
+        Vector3d torqueBody = ship.getMomentOfInertia().transform(alphaBody, new Vector3d());
+        Vector3d torqueWorld = q.transform(torqueBody, new Vector3d());
+        if (Double.isFinite(torqueWorld.x()) && Double.isFinite(torqueWorld.y()) && Double.isFinite(torqueWorld.z())) {
+            ship.applyWorldTorque(torqueWorld);
+        }
+
+        if (LOGGED_FIRST_DRIVE.compareAndSet(false, true)) {
+            DeadReckoningMod.LOGGER.info("VS2 DR-1047 active drive tick: mass={} gravity={} posX={} targetX={} velX={} targetVelX={}",
+                    String.format("%.1f", mass), String.format("%.2f", gravity),
+                    String.format("%.2f", posWorld.x()), String.format("%.2f", targetComX),
+                    String.format("%.2f", vel.x()), String.format("%.2f", rt.targetVelX));
+        }
     }
 
     /**
@@ -136,9 +185,22 @@ public final class ValkyrienTrainEngine {
     public static boolean assembleTrainShip(ServerLevel level, BlockPos origin, GameStateSavedData state) {
         ensurePhysListener();
         deleteTrainShip(level, state);
+        LOGGED_FIRST_DRIVE.set(false);
 
         // Clear world headlight LightBlocks before assembling
         TrainBuilder.updateHeadlightBeam(level, origin, false);
+
+        // Replace static world bogie anvils/axles at dy=-1 with clean continuous rails so nothing snags beneath y=66!
+        TrainBuilder.setMovingFlag(true);
+        try {
+            for (int dx = TrainBuilder.MIN_REL_X; dx <= TrainBuilder.MAX_REL_X; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    TrainBuilder.restoreTrackBlock(level, origin.getX() + dx, origin.getY() - 1, origin.getZ() + dz);
+                }
+            }
+        } finally {
+            TrainBuilder.setMovingFlag(false);
+        }
 
         Set<BlockPos> blocks = new HashSet<>();
         for (int dx = TrainBuilder.MIN_REL_X - 1; dx <= TrainBuilder.MAX_REL_X; dx++) {
@@ -147,7 +209,7 @@ public final class ValkyrienTrainEngine {
                     BlockPos bp = origin.offset(dx, dy, dz);
                     BlockState bs = level.getBlockState(bp);
                     if (bs.isAir() || bs.getBlock() instanceof LightBlock) continue;
-                    // On dy == -1 only include our custom hanging boarding ladders (leave viaduct rails on bridge!)
+                    // On dy == -1 only include our zero-collision hanging boarding ladders (leave rails on bridge!)
                     if (dy == -1 && !(bs.getBlock() instanceof com.deadreckoning.train.TrainLadderBlock)) {
                         continue;
                     }
@@ -180,17 +242,23 @@ public final class ValkyrienTrainEngine {
             int shipOriginZ = (int) Math.round(toC.z() - (fromC.z() - origin.getZ()));
             BlockPos shipOrigin = new BlockPos(shipOriginX, shipOriginY, shipOriginZ);
 
-            // Compute world offset from logical train origin (exactX, originY, originZ) to ship world CoM
+            // Store initial CoM offset for fallback diagnostics; runtime uses live positionInShip!
             Vector3dc worldPos = ship.getTransform().getPositionInWorld();
             double offX = worldPos.x() - origin.getX();
             double offY = worldPos.y() - origin.getY();
             double offZ = worldPos.z() - origin.getZ();
 
             state.setVsShip(ship.getId(), shipOrigin, offX, offY, offZ);
-            ACTIVE_TARGETS.put(ship.getId(), new RailTarget(worldPos.x(), worldPos.y(), worldPos.z(), 0.0D, false));
+            state.setExactTrainX(origin.getX());
+            ACTIVE_TARGETS.put(ship.getId(), new RailTarget(
+                    origin.getX(), origin.getY(), origin.getZ(),
+                    shipOriginX, shipOriginY, shipOriginZ,
+                    0.0D, false
+            ));
 
-            DeadReckoningMod.LOGGER.info("Assembled DR-1047 as VS2 ServerShip id={} shipOrigin={} comOff=({},{},{})",
-                    ship.getId(), shipOrigin, String.format("%.2f", offX), String.format("%.2f", offY), String.format("%.2f", offZ));
+            DeadReckoningMod.LOGGER.info("Assembled DR-1047 as VS2 ServerShip id={} blocks={} shipOrigin={} worldPos=({},{},{})",
+                    ship.getId(), blocks.size(), shipOrigin,
+                    String.format("%.2f", worldPos.x()), String.format("%.2f", worldPos.y()), String.format("%.2f", worldPos.z()));
             return true;
         } finally {
             TrainBuilder.setMovingFlag(false);
@@ -204,12 +272,21 @@ public final class ValkyrienTrainEngine {
     public static boolean tickTrainShip(ServerLevel level, GameStateSavedData state, float velocityBps, double deltaX) {
         ensurePhysListener();
         long shipId = state.getVsShipId();
-        if (shipId < 0L || state.getTrainOrigin() == null) return false;
+        BlockPos shipOrigin = state.getVsShipOrigin();
+        if (shipId < 0L || shipOrigin == null || state.getTrainOrigin() == null) return false;
 
         ServerShip ship = VSGameUtilsKt.getShipObjectWorld(level).getAllShips().getById(shipId);
         if (ship == null) {
             ACTIVE_TARGETS.remove(shipId);
             return false;
+        }
+
+        // Re-apply anti-split protection & clear any legacy static anvil wheels left on rails after save/reload
+        if (!ACTIVE_TARGETS.containsKey(shipId)) {
+            if (ship instanceof LoadedServerShip loaded) {
+                loaded.setAttachment(SplittingDisablerAttachment.class, new SplittingDisablerAttachment(false));
+            }
+            clearLeftoverTrackWheels(level, state.getTrainOrigin());
         }
 
         double newExactX = state.getExactTrainX() + deltaX;
@@ -223,37 +300,41 @@ public final class ValkyrienTrainEngine {
             state.updateDistanceFromOriginX(rounded);
         }
 
-        double targetX = newExactX + state.getVsComOffX();
-        double targetY = y + state.getVsComOffY();
-        double targetZ = z + state.getVsComOffZ();
-        boolean wantsMove = Math.abs(velocityBps) >= 0.02F;
+        boolean wantsMove = Math.abs(velocityBps) >= 0.015F || Math.abs(deltaX) >= 0.0005D;
 
-        RailTarget rt = ACTIVE_TARGETS.computeIfAbsent(shipId,
-                id -> new RailTarget(targetX, targetY, targetZ, velocityBps, wantsMove));
-        rt.targetComX = targetX;
-        rt.targetComY = targetY;
-        rt.targetComZ = targetZ;
+        RailTarget rt = ACTIVE_TARGETS.computeIfAbsent(shipId, id -> new RailTarget(
+                newExactX, y, z,
+                shipOrigin.getX(), shipOrigin.getY(), shipOrigin.getZ(),
+                velocityBps, wantsMove
+        ));
+        rt.shipOriginX = shipOrigin.getX();
+        rt.shipOriginY = shipOrigin.getY();
+        rt.shipOriginZ = shipOrigin.getZ();
+        rt.targetOriginX = newExactX;
+        rt.targetOriginY = y;
+        rt.targetOriginZ = z;
         rt.targetVelX = wantsMove ? velocityBps : 0.0D;
 
-        Vector3dc curPos = ship.getTransform().getPositionInWorld();
-        double distErr = Math.abs(curPos.x() - targetX);
+        Vector3dc curWorld = ship.getTransform().getPositionInWorld();
+        Vector3dc comInShip = ship.getTransform().getPositionInShip();
+        double actualOriginX = curWorld.x() - (comInShip.x() - shipOrigin.getX());
+        double distErr = Math.abs(actualOriginX - newExactX);
 
-        if (wantsMove || distErr > 0.08D) {
+        if (wantsMove || distErr > 0.06D) {
             rt.moving = true;
             if (ship.isStatic()) {
                 ship.setStatic(false);
             }
-            // Gently keep logical exactTrainX synced if physical ship somehow hit an obstruction
-            if (distErr > 4.5D) {
-                double synced = curPos.x() - state.getVsComOffX();
-                state.setExactTrainX(synced);
-                rt.targetComX = curPos.x();
+            // Keep logical exactTrainX loosely leashed to physical hull if it ever hits an unexpected block
+            if (distErr > 6.5D) {
+                state.setExactTrainX(actualOriginX);
+                rt.targetOriginX = actualOriginX;
             }
             state.setStopHoldTicks(0);
         } else {
             int hold = state.getStopHoldTicks() + 1;
             state.setStopHoldTicks(hold);
-            if (hold >= 10) {
+            if (hold >= 12) {
                 rt.moving = false;
                 if (!ship.isStatic()) {
                     ship.setStatic(true);
@@ -261,6 +342,25 @@ public final class ValkyrienTrainEngine {
             }
         }
         return true;
+    }
+
+    private static void clearLeftoverTrackWheels(ServerLevel level, BlockPos origin) {
+        TrainBuilder.setMovingFlag(true);
+        try {
+            for (int dx = TrainBuilder.MIN_REL_X; dx <= TrainBuilder.MAX_REL_X; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos p = origin.offset(dx, -1, dz);
+                    if (!level.isLoaded(p)) continue;
+                    BlockState bs = level.getBlockState(p);
+                    if (bs.is(net.minecraft.world.level.block.Blocks.ANVIL)
+                            || bs.is(net.minecraft.world.level.block.Blocks.POLISHED_DEEPSLATE)) {
+                        TrainBuilder.restoreTrackBlock(level, p.getX(), p.getY(), p.getZ());
+                    }
+                }
+            }
+        } finally {
+            TrainBuilder.setMovingFlag(false);
+        }
     }
 
     public static void deleteTrainShip(ServerLevel level, GameStateSavedData state) {
@@ -285,7 +385,7 @@ public final class ValkyrienTrainEngine {
         if (level.isClientSide) return true;
         ShipMountingEntity mount = ValkyrienSkiesMod.SHIP_MOUNTING_ENTITY_TYPE.create(level);
         if (mount == null) return false;
-        mount.moveTo(seatPos.getX() + 0.5D, seatPos.getY() + 0.25D, seatPos.getZ() + 0.5D);
+        mount.moveTo(seatPos.getX() + 0.5D, seatPos.getY() + 0.15D, seatPos.getZ() + 0.5D);
         Vec3 lookTarget = mount.position().add(facing.getStepX(), 0.0D, facing.getStepZ());
         mount.lookAt(EntityAnchorArgument.Anchor.EYES, lookTarget);
         mount.setController(false);
@@ -296,5 +396,50 @@ public final class ValkyrienTrainEngine {
 
     public static boolean isShipBlock(Level level, BlockPos pos) {
         return VSGameUtilsKt.isBlockInShipyard(level, pos);
+    }
+
+    public static Vec3 toShipHitPos(Level level, BlockPos shipyardBlockPos, Vec3 hitPos) {
+        if (!VSGameUtilsKt.isBlockInShipyard(level, shipyardBlockPos)) {
+            return hitPos;
+        }
+        // If hitPos is already in ship space right next to shipyardBlockPos, leave untouched!
+        double dx = hitPos.x - (shipyardBlockPos.getX() + 0.5D);
+        double dy = hitPos.y - (shipyardBlockPos.getY() + 0.5D);
+        double dz = hitPos.z - (shipyardBlockPos.getZ() + 0.5D);
+        if (dx * dx + dy * dy + dz * dz <= 16.0D) {
+            return hitPos;
+        }
+        Ship ship = VSGameUtilsKt.getShipManagingPos(level, shipyardBlockPos);
+        if (ship == null) {
+            return hitPos;
+        }
+        Vector3d v = new Vector3d(hitPos.x, hitPos.y, hitPos.z);
+        if (level.isClientSide && ship instanceof ClientShip clientShip) {
+            clientShip.getRenderTransform().getWorldToShip().transformPosition(v);
+        } else {
+            ship.getWorldToShip().transformPosition(v);
+        }
+        return new Vec3(v.x, v.y, v.z);
+    }
+
+    public static Vec3 toWorldPos(Level level, Vec3 pos) {
+        if (!VSGameUtilsKt.isBlockInShipyard(level, pos.x, pos.y, pos.z)) {
+            return pos;
+        }
+        Ship ship = VSGameUtilsKt.getShipManagingPos(level, pos.x, pos.y, pos.z);
+        if (ship == null) {
+            return pos;
+        }
+        Vector3d v = new Vector3d(pos.x, pos.y, pos.z);
+        if (level.isClientSide && ship instanceof ClientShip clientShip) {
+            clientShip.getRenderTransform().getShipToWorld().transformPosition(v);
+        } else {
+            ship.getShipToWorld().transformPosition(v);
+        }
+        return new Vec3(v.x, v.y, v.z);
+    }
+
+    public static boolean isMountedOnShip(Entity entity) {
+        return entity.getVehicle() instanceof ShipMountingEntity;
     }
 }

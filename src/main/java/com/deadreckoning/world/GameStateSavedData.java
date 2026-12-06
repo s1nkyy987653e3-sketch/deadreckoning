@@ -523,7 +523,7 @@ public class GameStateSavedData extends SavedData {
     public void setTrainOrigin(BlockPos origin) {
         this.trainOrigin = origin.immutable();
         this.trainBuilt = true;
-        if (!this.trainAssembled) {
+        if (!this.trainAssembled && !hasVsShip()) {
             this.exactTrainX = origin.getX();
         }
         setDirty();
@@ -534,7 +534,7 @@ public class GameStateSavedData extends SavedData {
     public UUID getTrainEntityUuid() { return trainEntityUuid; }
     public void setTrainEntityUuid(@Nullable UUID id) { this.trainEntityUuid = id; setDirty(); }
     public double getExactTrainX() {
-        if (trainAssembled) return exactTrainX;
+        if (trainAssembled || hasVsShip()) return exactTrainX;
         return trainOrigin != null ? trainOrigin.getX() : exactTrainX;
     }
     public void setExactTrainX(double x) { this.exactTrainX = x; }
@@ -564,9 +564,10 @@ public class GameStateSavedData extends SavedData {
         double relX = x - getExactTrainX();
         double relY = y - trainOrigin.getY();
         double relZ = z - trainOrigin.getZ();
-        return relX >= -9.2D && relX <= 9.2D
-                && relY >= 0.0D && relY <= 4.3D
-                && relZ >= -2.2D && relZ <= 3.2D;
+        // Covers armored roofed Locomotive Cab + Coupler 1 + Car 2 Workshop (leaves open rear flatcar dx=-15..-11 exposed!)
+        return relX >= -10.4D && relX <= 9.8D
+                && relY >= 0.0D && relY <= 4.7D
+                && relZ >= -2.4D && relZ <= 3.4D;
     }
 
     public int getThrottle() { return throttle; }
