@@ -5,6 +5,7 @@ import com.deadreckoning.train.TrainPhysicsManager;
 import com.deadreckoning.train.TrainUpgradeType;
 import com.deadreckoning.world.GameStateSavedData;
 import net.minecraft.ChatFormatting;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

@@ -477,7 +477,7 @@ public final class TrainPhysicsManager {
                 if (brakesHp < 35) {
                     level.sendParticles(ParticleTypes.ELECTRIC_SPARK, exactX - 5.5, origin.getY() + 1.6, origin.getZ() + 1.5, 3, 0.2, 0.2, 0.2, 0.03);
                 }
-                if (sonarHp < 35) {
+                if (state.getSonarHp() < 35) {
                     level.sendParticles(ParticleTypes.ELECTRIC_SPARK, exactX + 2.5, origin.getY() + 2.5, origin.getZ() + 1.5, 3, 0.2, 0.2, 0.2, 0.03);
                 }
             }
