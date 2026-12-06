@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  A",
+    " CA",
+    "W  "
+  ],
+  "key": {
+    "A": {
+      "item": "deadreckoning:abyss_alloy"
+    },
+    "C": {
+      "item": "deadreckoning:abyss_core"
+    },
+    "W": {
+      "item": "deadreckoning:wrench_blade"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:arc_cutter",
+    "count": 1
+  }
+}

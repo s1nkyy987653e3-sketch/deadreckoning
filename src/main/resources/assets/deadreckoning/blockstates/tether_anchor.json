@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "deadreckoning:block/tether_anchor"
+    },
+    "active=true": {
+      "model": "deadreckoning:block/tether_anchor_active"
+    }
+  }
+}

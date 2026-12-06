@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "deadreckoning:block/sonar_console_top",
+    "front": "deadreckoning:block/sonar_console_front",
+    "side": "deadreckoning:block/sonar_console_side"
+  }
+}

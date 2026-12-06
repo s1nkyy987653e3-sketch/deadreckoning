@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    " C ",
+    " P "
+  ],
+  "key": {
+    "A": {
+      "item": "deadreckoning:abyss_alloy"
+    },
+    "C": {
+      "item": "deadreckoning:abyss_core"
+    },
+    "P": {
+      "item": "deadreckoning:rivet_pick"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:pneumatic_drill",
+    "count": 1
+  }
+}

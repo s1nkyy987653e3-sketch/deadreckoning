@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SBS",
+    "BCB",
+    "SBS"
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    "B": {
+      "item": "deadreckoning:coal_briquette"
+    },
+    "C": {
+      "item": "deadreckoning:abyss_core"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:refined_fuel_cell",
+    "count": 2
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "SBS",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    "B": {
+      "item": "deadreckoning:coal_briquette"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:oxygen_canister",
+    "count": 2
+  }
+}

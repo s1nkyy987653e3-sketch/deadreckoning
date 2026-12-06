@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "S S",
+    "S S"
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:rail_scrap_leggings",
+    "count": 1
+  }
+}
