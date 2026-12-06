@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class DungeonPortalBlock extends Block implements EntityBlock {
     public static final IntegerProperty DUNGEON_KIND = IntegerProperty.create("kind", 0, 2);
-    public static final BooleanProperty IS_EXIT = BooleanProperty.create("exit", false);
+    public static final BooleanProperty IS_EXIT = BooleanProperty.create("exit");
 
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D);
 
