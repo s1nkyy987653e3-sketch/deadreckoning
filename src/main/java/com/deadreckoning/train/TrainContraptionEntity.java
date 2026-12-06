@@ -129,10 +129,21 @@ public class TrainContraptionEntity extends Entity {
                 this.xOld = serverX;
             } else {
                 // Ultra-gentle drift correction — completely imperceptible to the human eye!
-                nextX = predicted + err * 0.16D;
+                nextX = predicted + err * 0.14D;
             }
+            double prevX = this.xo;
             this.setPos(nextX, ClientTrainState.getTrainY(), ClientTrainState.getTrainZ());
-            ClientTrainState.setRenderTrainX(this.xo, nextX);
+            ClientTrainState.setRenderTrainX(prevX, nextX);
+
+            // Sync mounted passengers' xo/x immediately in exact tick-phase lockstep (eliminates 1-tick camera shift!)
+            double dx = nextX - prevX;
+            for (Entity pax : this.getPassengers()) {
+                this.positionRider(pax, (e, rx, ry, rz) -> {
+                    e.setPos(rx, ry, rz);
+                    e.xo = rx - dx;
+                    e.xOld = rx - dx;
+                });
+            }
         }
     }
 

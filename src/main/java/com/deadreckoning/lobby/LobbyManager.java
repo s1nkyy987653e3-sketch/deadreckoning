@@ -263,7 +263,10 @@ public final class LobbyManager {
             }
         }
 
-        // Clear any old train remnants & build fresh DR-1047 at TRAIN_START_ORIGIN
+        // Clear any old train remnants (including any active VS2 ship!) & build fresh DR-1047
+        if (state.hasVsShip()) {
+            com.deadreckoning.compat.ValkyrienCompat.deleteTrainShip(arena, state);
+        }
         if (state.isTrainAssembled()) {
             com.deadreckoning.train.TrainContraptionManager.disassemble(arena, state);
         }
@@ -276,16 +279,20 @@ public final class LobbyManager {
         state.initializeTrainRun(origin);
         applyWeather(arena, state.isRainEnabled());
 
+        // If Valkyrien Skies 2 is installed, assemble DR-1047 once into a persistent rail-locked ServerShip!
+        boolean vsActive = com.deadreckoning.compat.ValkyrienCompat.assembleTrainShip(arena, origin, state);
+
         // Arm the Void Wall 95m behind the train, PAUSED until Dispatcher starts driving!
         VoidWallSavedData wall = VoidWallSavedData.get(arena);
         wall.setSpeedBlocksPerSecond(wallSpeedBps);
         wall.resetTo(origin.getX() - 95.0D);
 
-        BlockPos sonarPos = origin.offset(TrainBuilder.OFFSET_SONAR);
+        BlockPos blockOrigin = state.getTrainBlockOrigin() != null ? state.getTrainBlockOrigin() : origin;
+        BlockPos sonarPos = blockOrigin.offset(TrainBuilder.OFFSET_SONAR);
         BlockPos anchorPos = origin.offset(TrainBuilder.OFFSET_TETHER);
 
         // Setup Dispatcher in cab entrance looking right down the glowing 3D dashboard & rainy track!
-        setupDispatcherOnTrain(arena, dispatcher, origin, sonarPos);
+        setupDispatcherOnTrain(arena, dispatcher, origin, sonarPos, state.isSoloMode());
 
         // Setup Diver(s) inside the windowed workshop/airlock carriage, tethered & ready to exit!
         for (int i = 0; i < divers.size(); i++) {
@@ -306,17 +313,76 @@ public final class LobbyManager {
             if (i > 0) diverNames.append(", ");
             diverNames.append(divers.get(i).getScoreboardName());
         }
-        String rosterMsg = "🚂 DR-1047 на путях · Диспетчер: " + dispatcher.getScoreboardName()
+        String physicsBadge = vsActive ? " · VS2 ✓" : "";
+        String rosterMsg = "🚂 DR-1047 на путях [" + state.getDifficulty().getTitleRu() + physicsBadge + "] · Диспетчер: "
+                + dispatcher.getScoreboardName()
                 + (diverNames.length() > 0 ? (" · Ныряльщик: " + diverNames) : "");
         Component line = Component.literal(rosterMsg).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer p : allPlayers) {
             p.sendSystemMessage(line);
-            ModNetwork.sendToPlayer(p, new com.deadreckoning.network.StartCutscenePacket());
+            if (playIntroCutsceneFlag) {
+                // Keep crew completely safe inside the cab while watching the voiced 82s intro cutscene
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 1800, 4, true, false, false));
+                ModNetwork.sendToPlayer(p, new com.deadreckoning.network.StartCutscenePacket());
+            }
         }
     }
 
     public static void returnAllToLobby(MinecraftServer server) {
         returnAllToLobby(server, true);
+    }
+
+    private static volatile boolean playIntroCutsceneFlag = true;
+
+    /**
+     * Direct launch entry point from the custom main menu: skips the lobby room completely,
+     * configures difficulty/anomalies/role/mode, spawns the host right inside DR-1047, and plays the intro cutscene.
+     */
+    public static void startExpeditionFromMenu(
+            MinecraftServer server,
+            ServerPlayer host,
+            com.deadreckoning.world.PendingExpeditionConfig.LaunchSpec spec
+    ) {
+        ServerLevel arena = getArenaLevel(server);
+        GameStateSavedData state = GameStateSavedData.get(arena);
+        state.setDifficulty(spec.difficulty());
+        state.setAnomalyPreset(spec.anomalyPreset());
+        state.setSoloMode(!spec.coopLan());
+        state.setSwitchesEnabled(spec.switchesEnabled());
+        state.setRainEnabled(spec.rainEnabled());
+        state.setTrapsEnabled(true);
+        server.setDifficulty(spec.difficulty().getVanillaDifficulty(), true);
+
+        PlayerRole pick = spec.preferredRole() == PlayerRole.DIVER && spec.coopLan()
+                ? PlayerRole.DIVER
+                : PlayerRole.DISPATCHER;
+        state.setLobbyRole(host.getUUID(), pick);
+
+        playIntroCutsceneFlag = spec.playCutscene();
+        try {
+            startExpedition(server, host, host, null, spec.difficulty().getWallSpeedBps());
+        } finally {
+            playIntroCutsceneFlag = true;
+        }
+    }
+
+    /**
+     * Teleports a late-joining co-op teammate directly aboard the active DR-1047 train as a Diver.
+     */
+    public static void joinActiveTrainAsDiver(MinecraftServer server, ServerPlayer latePlayer) {
+        ServerLevel arena = getArenaLevel(server);
+        GameStateSavedData state = GameStateSavedData.get(arena);
+        if (!state.isTrainBuilt() || state.getTrainOrigin() == null) return;
+        BlockPos origin = state.getTrainOrigin();
+        BlockPos anchor = origin.offset(TrainBuilder.OFFSET_TETHER);
+        setupDiverOnTrain(arena, latePlayer, origin, anchor, 1);
+        TrainPhysicsManager.syncTrainStateToAll(arena, state);
+        if (state.isTrainAssembled()) {
+            com.deadreckoning.train.TrainContraptionManager.sendSnapshotToPlayer(arena, latePlayer, state);
+        }
+        latePlayer.displayClientMessage(Component.literal("🚂 Вы подключились к экипажу DR-1047 (Ныряльщик)")
+                .withStyle(ChatFormatting.AQUA), true);
     }
 
     public static void returnAllToLobby(MinecraftServer server, boolean broadcast) {
@@ -325,6 +391,9 @@ public final class LobbyManager {
         GameStateSavedData state = GameStateSavedData.get(arena);
         VoidWallSavedData wall = VoidWallSavedData.get(arena);
         wall.stop();
+        if (state.hasVsShip()) {
+            com.deadreckoning.compat.ValkyrienCompat.deleteTrainShip(arena, state);
+        }
         if (state.isTrainAssembled()) {
             com.deadreckoning.train.TrainContraptionManager.disassemble(arena, state);
         }
@@ -345,7 +414,7 @@ public final class LobbyManager {
         syncLobbyToAll(server);
     }
 
-    private static void setupDispatcherOnTrain(ServerLevel level, ServerPlayer player, BlockPos origin, BlockPos sonarPos) {
+    private static void setupDispatcherOnTrain(ServerLevel level, ServerPlayer player, BlockPos origin, BlockPos sonarPos, boolean solo) {
         removeLobbyRemote(player);
         player.stopRiding();
         IPlayerRoleData data = PlayerRoleCapability.get(player).orElse(null);
@@ -364,18 +433,25 @@ public final class LobbyManager {
         }
 
         BlockPos spawn = origin.offset(TrainBuilder.OFFSET_DISPATCHER_SPAWN);
-        player.teleportTo(level, spawn.getX() + 0.5D, spawn.getY() + 0.1D, spawn.getZ() + 0.5D, -90.0F, 8.0F);
+        player.teleportTo(level, spawn.getX() + 0.5D, spawn.getY() + 0.25D, spawn.getZ() + 0.5D, -90.0F, 8.0F);
         player.setRespawnPosition(level.dimension(), spawn, -90.0F, true, false);
         player.setGameMode(GameType.SURVIVAL);
         player.setHealth(player.getMaxHealth());
         player.getFoodData().setFoodLevel(20);
         player.resetFallDistance();
 
-        giveIfMissing(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 12));
-        giveIfMissing(player, new ItemStack(ModItems.RATION_PACK.get(), 8));
-        giveIfMissing(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
-        giveIfMissing(player, new ItemStack(ModItems.MED_INJECTOR.get(), 2));
+        // Lean survival starter kit (v2.3 rebalance — earn scrap, cores & upgrades in the canyon!)
+        com.deadreckoning.world.ExpeditionDifficulty diff = GameStateSavedData.get(level).getDifficulty();
+        giveIfMissing(player, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
         giveIfMissing(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
+        giveIfMissing(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
+        giveIfMissing(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.EASY ? 6 : 4));
+        giveIfMissing(player, new ItemStack(ModItems.RATION_PACK.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.HARD ? 2 : 4));
+        giveIfMissing(player, new ItemStack(ModItems.MED_INJECTOR.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.EASY ? 2 : 1));
+        if (solo) {
+            giveIfMissing(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
+            giveIfMissing(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 12));
+        }
     }
 
     private static void setupDiverOnTrain(ServerLevel level, ServerPlayer player, BlockPos origin, BlockPos anchorPos, int index) {
@@ -394,20 +470,22 @@ public final class LobbyManager {
         }
 
         BlockPos spawn = origin.offset(TrainBuilder.OFFSET_DIVER_SPAWN.getX() - (index % 2), TrainBuilder.OFFSET_DIVER_SPAWN.getY(), 0);
-        player.teleportTo(level, spawn.getX() + 0.5D, spawn.getY() + 0.1D, spawn.getZ() + 0.5D, -90.0F, 0.0F);
+        player.teleportTo(level, spawn.getX() + 0.5D, spawn.getY() + 0.25D, spawn.getZ() + 0.5D, -90.0F, 0.0F);
         player.setRespawnPosition(level.dimension(), spawn, -90.0F, true, false);
         player.setGameMode(GameType.SURVIVAL);
         player.setHealth(player.getMaxHealth());
         player.getFoodData().setFoodLevel(20);
         player.resetFallDistance();
 
+        // Lean Diver starter kit (v2.3 rebalance)
+        com.deadreckoning.world.ExpeditionDifficulty diff = GameStateSavedData.get(level).getDifficulty();
         giveIfMissing(player, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
         giveIfMissing(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-        giveIfMissing(player, new ItemStack(ModItems.MED_INJECTOR.get(), 3));
-        giveIfMissing(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 3));
-        giveIfMissing(player, new ItemStack(ModItems.RATION_PACK.get(), 10));
-        giveIfMissing(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 32));
-        giveIfMissing(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 12));
+        giveIfMissing(player, new ItemStack(ModItems.MED_INJECTOR.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.EASY ? 2 : 1));
+        giveIfMissing(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.HARD ? 1 : 2));
+        giveIfMissing(player, new ItemStack(ModItems.RATION_PACK.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.HARD ? 2 : 4));
+        giveIfMissing(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 12));
+        giveIfMissing(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
 
         if (data != null) {
             TetherManager.attachDiver(player, data, level, anchorPos);

@@ -123,7 +123,8 @@ public class ReviveBeaconItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("ПКМ — возродить павшего напарника рядом с собой").withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.literal("Редкий одноразовый прибор (крафт из Ядер Бездны)").withStyle(ChatFormatting.DARK_GRAY));
+        DescribedItem.appendStandard(tooltip, "РЕАНИМАЦИЯ", ChatFormatting.LIGHT_PURPLE,
+                "Редкий одноразовый импульсный дефибриллятор (крафт из Ядер Бездны).",
+                "ПКМ — вернуть павшего напарника в строй рядом с собой");
     }
 }

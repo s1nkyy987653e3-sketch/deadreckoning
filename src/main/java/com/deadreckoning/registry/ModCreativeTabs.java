@@ -45,6 +45,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BLACK_BOX_ITEM.get());
                         output.accept(ModItems.REPAIR_NODE_ITEM.get());
                         output.accept(ModItems.UPGRADE_STATION_ITEM.get());
+                        output.accept(ModItems.SUPPLY_LOCKER_ITEM.get());
+                        output.accept(ModItems.CARGO_CRATE_ITEM.get());
+                        output.accept(ModItems.TRAIN_LADDER_ITEM.get());
                         // Tools & Core Systems
                         output.accept(ModItems.LOBBY_REMOTE.get());
                         output.accept(ModItems.SIGNAL_FLARE.get());

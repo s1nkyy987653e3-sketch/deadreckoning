@@ -59,10 +59,20 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
     // ForgeGradle automatically configures Forge Maven and Maven Central.
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // Optional native Valkyrien Skies 2 (1.20.1-forge-2.4.11) physics backend for smooth moving train ship
+    compileOnly fg.deobf("maven.modrinth:V5ujR2yw:pOkdwuUh")
+    compileOnly "org.jetbrains.kotlin:kotlin-stdlib:1.9.22"
 }
 
 tasks.named('processResources', ProcessResources).configure {

@@ -93,8 +93,6 @@ public class TrainContraptionRenderer extends EntityRenderer<TrainContraptionEnt
                         font, pose, buffers, baseLight);
             } else if (bs.is(ModBlocks.UPGRADE_STATION.get())) {
                 UpgradeStationRenderer.renderModel(bs.getValue(UpgradeStationBlock.FACING), font, pose, buffers, baseLight);
-            } else if (bs.getBlock() instanceof ChestBlock) {
-                renderStylizedChest(pose, buffers, bs.getValue(ChestBlock.FACING), baseLight);
             } else if (bs.getBlock() instanceof BedBlock) {
                 renderStylizedBedHalf(pose, buffers, bs.getValue(BedBlock.FACING), bs.getValue(BedBlock.PART), baseLight);
             } else if (bs.getRenderShape() == RenderShape.MODEL) {

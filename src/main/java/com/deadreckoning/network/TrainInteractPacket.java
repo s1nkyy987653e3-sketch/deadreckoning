@@ -52,6 +52,7 @@ public class TrainInteractPacket {
         REPAIR_SONAR,
         UPGRADE_STATION,
         TETHER,
-        STORAGE_HINT
+        STORAGE_HINT,
+        BOARD
     }
 }

@@ -229,11 +229,12 @@ public final class WalkerBaseBuilder {
                     Block.UPDATE_ALL
             );
 
-            // Pass-through Transfer Barrel embedded in the East wall (opens even under solid blocks!)
+            // Pass-through Transfer Crate embedded in the East wall
             BlockPos transferPos = origin.offset(getTransferBarrelOffset());
             level.setBlock(
                     transferPos,
-                    Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST),
+                    ModBlocks.CARGO_CRATE.get().defaultBlockState()
+                            .setValue(com.deadreckoning.train.CargoCrateBlock.FACING, Direction.EAST),
                     Block.UPDATE_ALL
             );
             populateTransferBarrel(level, transferPos);
@@ -253,8 +254,10 @@ public final class WalkerBaseBuilder {
 
             BlockPos chestPos1 = origin.offset(-2, 1, 1);
             BlockPos chestPos2 = origin.offset(-2, 1, 2);
-            level.setBlock(chestPos1, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST), SILENT_SET_FLAGS);
-            level.setBlock(chestPos2, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST), SILENT_SET_FLAGS);
+            level.setBlock(chestPos1, ModBlocks.SUPPLY_LOCKER.get().defaultBlockState()
+                    .setValue(com.deadreckoning.train.SupplyLockerBlock.FACING, Direction.EAST), SILENT_SET_FLAGS);
+            level.setBlock(chestPos2, ModBlocks.SUPPLY_LOCKER.get().defaultBlockState()
+                    .setValue(com.deadreckoning.train.SupplyLockerBlock.FACING, Direction.EAST), SILENT_SET_FLAGS);
             populateStarterChests(level, chestPos1, chestPos2);
 
             // Cozy green bed tucked along the North interior wall
@@ -735,38 +738,28 @@ public final class WalkerBaseBuilder {
     }
 
     private static void populateStarterChests(ServerLevel level, BlockPos pos1, BlockPos pos2) {
-        if (level.getBlockEntity(pos1) instanceof ChestBlockEntity c1) {
-            c1.setItem(0, new ItemStack(Items.COAL, 32));
-            c1.setItem(1, new ItemStack(Items.OAK_LOG, 32));
-            c1.setItem(2, new ItemStack(Items.COBBLESTONE, 64));
-            c1.setItem(3, new ItemStack(Items.IRON_INGOT, 16));
-            c1.setItem(4, new ItemStack(Items.COPPER_INGOT, 12));
-            c1.setItem(5, new ItemStack(Items.REDSTONE, 16));
-            c1.setItem(6, new ItemStack(Items.GLOWSTONE_DUST, 8));
-            c1.setItem(7, new ItemStack(Items.TORCH, 32));
-            c1.setItem(8, new ItemStack(ModItems.SIGNAL_FLARE.get(), 12));
+        if (level.getBlockEntity(pos1) instanceof com.deadreckoning.train.SupplyLockerBlockEntity c1) {
+            c1.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 10));
+            c1.setItem(1, new ItemStack(ModItems.ABYSS_SCRAP.get(), 2));
+            c1.setItem(2, new ItemStack(ModItems.CAB_LAMP_ITEM.get(), 4));
+            c1.setItem(3, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
             c1.setChanged();
         }
-        if (level.getBlockEntity(pos2) instanceof ChestBlockEntity c2) {
-            c2.setItem(0, new ItemStack(Items.COOKED_BEEF, 24));
-            c2.setItem(1, new ItemStack(Items.BREAD, 24));
-            c2.setItem(2, new ItemStack(Items.GOLDEN_APPLE, 2));
-            c2.setItem(3, new ItemStack(Items.IRON_PICKAXE, 1));
-            c2.setItem(4, new ItemStack(Items.IRON_AXE, 1));
-            c2.setItem(5, new ItemStack(Items.IRON_SHOVEL, 1));
-            c2.setItem(6, new ItemStack(Items.IRON_SWORD, 1));
-            c2.setItem(7, new ItemStack(Items.SHIELD, 1));
-            c2.setItem(8, new ItemStack(Items.WATER_BUCKET, 1));
+        if (level.getBlockEntity(pos2) instanceof com.deadreckoning.train.SupplyLockerBlockEntity c2) {
+            c2.setItem(0, new ItemStack(ModItems.RATION_PACK.get(), 6));
+            c2.setItem(1, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+            c2.setItem(2, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
+            c2.setItem(3, new ItemStack(ModItems.RIVET_PICK.get(), 1));
+            c2.setItem(4, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
             c2.setChanged();
         }
     }
 
     private static void populateTransferBarrel(ServerLevel level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel) {
-            barrel.setItem(0, new ItemStack(ModItems.SIGNAL_FLARE.get(), 8));
-            barrel.setItem(1, new ItemStack(Items.TORCH, 24));
-            barrel.setItem(2, new ItemStack(Items.COOKED_BEEF, 12));
-            barrel.setItem(3, new ItemStack(Items.COAL, 16));
+        if (level.getBlockEntity(pos) instanceof com.deadreckoning.train.CargoCrateBlockEntity barrel) {
+            barrel.setItem(0, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
+            barrel.setItem(1, new ItemStack(ModItems.RATION_PACK.get(), 2));
+            barrel.setItem(2, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 4));
             barrel.setChanged();
         }
     }

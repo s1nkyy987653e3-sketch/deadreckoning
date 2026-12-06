@@ -35,7 +35,7 @@ public class DeadReckoningMod {
 
         modEventBus.addListener(this::onCommonSetup);
 
-        LOGGER.info("Dead Reckoning v2.2 (Abyssal Rail) initialized.");
+        LOGGER.info("Dead Reckoning v2.3 (Abyssal Rail) initialized.");
     }
 
     private void onCommonSetup(final FMLCommonSetupEvent event) {

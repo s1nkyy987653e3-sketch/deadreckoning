@@ -254,12 +254,16 @@ public final class SonarScanner {
                     }
                     BlockState state = be.getBlockState();
                     String label = null;
-                    if (be instanceof ChestBlockEntity || state.is(Tags.Blocks.CHESTS)) {
-                        label = "Сундук";
+                    if (be instanceof com.deadreckoning.train.SupplyLockerBlockEntity) {
+                        label = "Шкаф снабжения";
+                    } else if (be instanceof com.deadreckoning.train.CargoCrateBlockEntity) {
+                        label = "Контейнер";
+                    } else if (be instanceof ChestBlockEntity || state.is(Tags.Blocks.CHESTS)) {
+                        label = "Ящик";
                     } else if (be instanceof BarrelBlockEntity || state.is(Tags.Blocks.BARRELS)) {
-                        label = "Бочка";
+                        label = "Контейнер";
                     } else if (be instanceof ShulkerBoxBlockEntity) {
-                        label = "Шалкер";
+                        label = "Кейс";
                     }
                     if (label != null) {
                         found.add(new BlipContact(

@@ -155,12 +155,11 @@ public final class SmoothTrainClientHandler {
                     if (newPz < tz - 1.55D) newPz = tz - 1.55D;
                     if (newPz > tz + 2.55D) newPz = tz + 2.55D;
                 }
-                // Advance BOTH current position and render velocity smoothly!
+                // Keep player.xo / xOld at tick-start so Mth.lerp(partialTick, xo, x) glides in exact
+                // sub-frame lockstep with TrainContraptionEntity instead of sawtooth-snapping on tick boundary!
                 double minY = ClientTrainState.getTrainY() + 1.0D;
                 double py = player.getY() < minY ? minY : player.getY();
                 player.setPos(newPx, py, newPz);
-                player.xo += dx;
-                player.xOld += dx;
                 if (player.getDeltaMovement().y < 0.0D && py <= minY + 0.04D) {
                     player.setDeltaMovement(player.getDeltaMovement().x, 0.0D, player.getDeltaMovement().z);
                     player.setOnGround(true);

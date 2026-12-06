@@ -73,5 +73,13 @@
   "subtitles.deadreckoning.cassette_01": "Cassette #01 · The First Rift",
   "subtitles.deadreckoning.cassette_02": "Cassette #02 · Eyes on the Towers",
   "subtitles.deadreckoning.cassette_03": "Cassette #03 · Slag Surge",
-  "subtitles.deadreckoning.cassette_04": "Cassette #04 · Signal from the East"
+  "subtitles.deadreckoning.cassette_04": "Cassette #04 · Signal from the East",
+  "block.deadreckoning.supply_locker": "DR Supply Locker",
+  "block.deadreckoning.cargo_crate": "DR Cargo Crate",
+  "block.deadreckoning.train_ladder": "DR Boarding Ladder",
+  "item.deadreckoning.supply_locker": "DR Supply Locker",
+  "item.deadreckoning.cargo_crate": "DR Cargo Crate",
+  "item.deadreckoning.train_ladder": "DR Boarding Ladder",
+  "container.deadreckoning.supply_locker": "DR Supply Locker",
+  "container.deadreckoning.cargo_crate": "DR Cargo Crate"
 }

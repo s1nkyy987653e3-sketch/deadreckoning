@@ -35,17 +35,39 @@ public final class WorldCorridorEventHandler {
             return;
         }
         ServerLevel arena = LobbyManager.getArenaLevel(player.server);
-        LobbyManager.ensureLobbyBuilt(arena);
         GameStateSavedData state = GameStateSavedData.get(arena);
 
+        // If launched directly from our custom Main Menu -> Mode/Difficulty selector:
+        // skip the lobby room completely, build DR-1047, place player inside the cab & launch cutscene!
+        PendingExpeditionConfig.LaunchSpec spec = PendingExpeditionConfig.consumeServerSpec();
+        if (spec != null && !state.isGameStarted()) {
+            LobbyManager.startExpeditionFromMenu(player.server, player, spec);
+            return;
+        }
+
         if (!state.isGameStarted() && !state.isWalkerBuilt()) {
-            LobbyManager.sendPlayerToLobby(player);
-            player.displayClientMessage(Component.literal("ЛОББИ  ·  ПКМ по панелям  или  [K] — настройки")
-                    .withStyle(ChatFormatting.GRAY), true);
+            // Even on a brand-new world opened externally, launch straight into the train on Standard difficulty!
+            PendingExpeditionConfig.LaunchSpec autoSpec = new PendingExpeditionConfig.LaunchSpec(
+                    !player.server.isSingleplayer(),
+                    PlayerRole.DISPATCHER,
+                    state.getDifficulty(),
+                    state.getAnomalyPreset(),
+                    state.isSwitchesEnabled(),
+                    state.isRainEnabled(),
+                    true,
+                    ""
+            );
+            LobbyManager.startExpeditionFromMenu(player.server, player, autoSpec);
         } else {
-            LobbyManager.syncLobbyToPlayer(player.server, player);
-            if (state.isTrainBuilt()) {
-                TrainPhysicsManager.syncTrainStateToAll(arena, state);
+            // Late-joining co-op friend enters directly aboard the expedition train as Diver
+            PlayerRole curRole = PlayerRoleCapability.getRole(player);
+            if (state.isTrainBuilt() && curRole == PlayerRole.NONE) {
+                LobbyManager.joinActiveTrainAsDiver(player.server, player);
+            } else {
+                LobbyManager.syncLobbyToPlayer(player.server, player);
+                if (state.isTrainBuilt()) {
+                    TrainPhysicsManager.syncTrainStateToAll(arena, state);
+                }
             }
         }
     }

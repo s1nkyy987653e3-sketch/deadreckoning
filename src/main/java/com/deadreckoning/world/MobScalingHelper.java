@@ -41,38 +41,41 @@ public final class MobScalingHelper {
         GameStateSavedData gs = GameStateSavedData.get(level);
         int dist = Math.max(gs.getDistanceTraveled(), Math.max(0, worldX - gs.getStartX()));
         int tier = computeTier(dist);
+        float diffMult = gs.getDifficulty().getMobStatMult();
         mob.getPersistentData().putInt(TAG_SCALED_TIER, tier);
-        if (tier <= 0) {
+        if (tier <= 0 && Math.abs(diffMult - 1.0F) < 0.01F) {
             return;
         }
 
         AttributeInstance hp = mob.getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) {
-            double scaled = Math.round(hp.getBaseValue() * HP_MULT[tier]);
+            double scaled = Math.max(6.0D, Math.round(hp.getBaseValue() * HP_MULT[tier] * diffMult));
             hp.setBaseValue(scaled);
             mob.setHealth((float) scaled);
         }
 
         AttributeInstance dmg = mob.getAttribute(Attributes.ATTACK_DAMAGE);
         if (dmg != null) {
-            dmg.setBaseValue(dmg.getBaseValue() * DMG_MULT[tier]);
+            dmg.setBaseValue(dmg.getBaseValue() * DMG_MULT[tier] * diffMult);
         }
 
         AttributeInstance spd = mob.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (spd != null) {
+        if (spd != null && tier > 0) {
             spd.setBaseValue(spd.getBaseValue() * SPD_MULT[tier]);
         }
 
         AttributeInstance armor = mob.getAttribute(Attributes.ARMOR);
-        if (armor != null) {
+        if (armor != null && tier > 0) {
             armor.setBaseValue(Math.min(10.0D, armor.getBaseValue() + tier * 0.75D));
         }
 
-        ChatFormatting col = tier >= 5 ? ChatFormatting.DARK_RED
-                : (tier >= 3 ? ChatFormatting.RED : ChatFormatting.GOLD);
-        mob.setCustomName(mob.getType().getDescription().copy()
-                .append(Component.literal(" [" + ROMAN[tier] + "]").withStyle(col)));
-        mob.setCustomNameVisible(false);
+        if (tier > 0) {
+            ChatFormatting col = tier >= 5 ? ChatFormatting.DARK_RED
+                    : (tier >= 3 ? ChatFormatting.RED : ChatFormatting.GOLD);
+            mob.setCustomName(mob.getType().getDescription().copy()
+                    .append(Component.literal(" [" + ROMAN[tier] + "]").withStyle(col)));
+            mob.setCustomNameVisible(false);
+        }
     }
 
     public static float getProjectileDamageMult(int tier) {

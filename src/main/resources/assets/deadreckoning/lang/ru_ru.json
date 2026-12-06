@@ -73,5 +73,13 @@
   "subtitles.deadreckoning.cassette_01": "Кассета #01 · Первый Разлом",
   "subtitles.deadreckoning.cassette_02": "Кассета #02 · Око на башнях",
   "subtitles.deadreckoning.cassette_03": "Кассета #03 · Прилив шлака",
-  "subtitles.deadreckoning.cassette_04": "Кассета #04 · Сигнал с востока"
+  "subtitles.deadreckoning.cassette_04": "Кассета #04 · Сигнал с востока",
+  "block.deadreckoning.supply_locker": "Шкаф снабжения DR",
+  "block.deadreckoning.cargo_crate": "Грузовой контейнер DR",
+  "block.deadreckoning.train_ladder": "Бортовая лестница DR",
+  "item.deadreckoning.supply_locker": "Шкаф снабжения DR",
+  "item.deadreckoning.cargo_crate": "Грузовой контейнер DR",
+  "item.deadreckoning.train_ladder": "Бортовая лестница DR",
+  "container.deadreckoning.supply_locker": "Шкаф снабжения DR",
+  "container.deadreckoning.cargo_crate": "Грузовой контейнер DR"
 }

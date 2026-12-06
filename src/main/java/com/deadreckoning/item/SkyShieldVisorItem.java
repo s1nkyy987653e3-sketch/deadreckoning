@@ -75,8 +75,9 @@ public class SkyShieldVisorItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("ПКМ — 45 сек. иммунитета Диспетчера к открытому небу").withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.literal("Зарядов: " + (stack.getMaxDamage() - stack.getDamageValue()) + "/" + stack.getMaxDamage())
-                .withStyle(ChatFormatting.GRAY));
+        int left = stack.getMaxDamage() - stack.getDamageValue();
+        DescribedItem.appendStandard(tooltip, "ЗАЩИТА", ChatFormatting.AQUA,
+                "Полевой экран Диспетчера от радиации открытого неба (зарядов: " + left + "/" + stack.getMaxDamage() + ").",
+                "ПКМ — активировать купол защиты на 45 секунд");
     }
 }

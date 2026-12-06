@@ -118,11 +118,18 @@ public final class TrainBuilder {
         try {
             clearHeadlightBeam(level, origin);
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            for (int dx = MIN_REL_X; dx <= MAX_REL_X; dx++) {
-                for (int dz = MIN_REL_Z; dz <= MAX_REL_Z; dz++) {
+            for (int dx = MIN_REL_X - 1; dx <= MAX_REL_X; dx++) {
+                for (int dz = MIN_REL_Z - 1; dz <= MAX_REL_Z + 1; dz++) {
+                    boolean exterior = dx < MIN_REL_X || dz < MIN_REL_Z || dz > MAX_REL_Z;
                     for (int dy = MAX_REL_Y; dy >= MIN_REL_Y; dy--) {
                         p.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
                         if (!level.isLoaded(p)) {
+                            continue;
+                        }
+                        if (exterior) {
+                            if (level.getBlockState(p).is(ModBlocks.TRAIN_LADDER.get())) {
+                                level.setBlock(p, Blocks.AIR.defaultBlockState(), SILENT_SET_FLAGS);
+                            }
                             continue;
                         }
                         BlockEntity be = level.getBlockEntity(p);
@@ -403,18 +410,21 @@ public final class TrainBuilder {
             set(level, origin, -8, 1, -1, hullDark);
             set(level, origin, -8, 2, -1, cabLamp);
 
-            // Right wall (+Z) stocked supply chests, transfer barrel, brake repair node, and bed
+            // Right wall (+Z) stylized armored supply lockers, cargo crate, brake repair node, and bed
             BlockPos fuelChestPos = origin.offset(-2, 1, 1);
-            level.setBlock(fuelChestPos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH), SILENT_SET_FLAGS);
-            stockFuelChest(level, fuelChestPos);
+            level.setBlock(fuelChestPos, ModBlocks.SUPPLY_LOCKER.get().defaultBlockState()
+                    .setValue(SupplyLockerBlock.FACING, Direction.NORTH), SILENT_SET_FLAGS);
+            stockFuelLocker(level, fuelChestPos);
 
             BlockPos gearChestPos = origin.offset(-3, 1, 1);
-            level.setBlock(gearChestPos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH), SILENT_SET_FLAGS);
-            stockGearChest(level, gearChestPos);
+            level.setBlock(gearChestPos, ModBlocks.SUPPLY_LOCKER.get().defaultBlockState()
+                    .setValue(SupplyLockerBlock.FACING, Direction.NORTH), SILENT_SET_FLAGS);
+            stockGearLocker(level, gearChestPos);
 
             BlockPos barrelPos = origin.offset(-4, 1, 1);
-            level.setBlock(barrelPos, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.NORTH), SILENT_SET_FLAGS);
-            stockTransferBarrel(level, barrelPos);
+            level.setBlock(barrelPos, ModBlocks.CARGO_CRATE.get().defaultBlockState()
+                    .setValue(CargoCrateBlock.FACING, Direction.NORTH), SILENT_SET_FLAGS);
+            stockTransferCrate(level, barrelPos);
 
             // Brakes Repair Node & cozy red crew bed
             set(level, origin, OFFSET_REPAIR_BRAKES.getX(), OFFSET_REPAIR_BRAKES.getY(), OFFSET_REPAIR_BRAKES.getZ(),
@@ -448,23 +458,57 @@ public final class TrainBuilder {
                 for (int dz = -2; dz <= 2; dz++) {
                     boolean rim = (dx == -15 || Math.abs(dz) == 2);
                     set(level, origin, dx, 0, dz, rim ? hazard : grate);
-                    if (rim && !(dx == -11 && dz == 0)) {
+                    // Leave clean central boarding openings at rear (dx=-15, dz=0) and sides (dx=-13, dz=±2)!
+                    boolean boardingGap = (dx == -11 && dz == 0)
+                            || (dx == -15 && dz == 0)
+                            || (dx == -13 && Math.abs(dz) == 2);
+                    if (rim && !boardingGap) {
                         set(level, origin, dx, 1, dz, (dx == -15 && Math.abs(dz) == 2) ? hullDark : bars);
                     }
                 }
             }
-            // Cargo coal barrels & glowing red rear tail markers staring back at the Void Wall!
-            BlockPos rearBarrel = origin.offset(-12, 1, -1);
-            level.setBlock(rearBarrel, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), SILENT_SET_FLAGS);
-            if (level.getBlockEntity(rearBarrel) instanceof BarrelBlockEntity bbe) {
-                bbe.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 16));
-                bbe.setItem(1, new ItemStack(ModItems.SIGNAL_FLARE.get(), 8));
-                bbe.setItem(2, new ItemStack(ModItems.ABYSS_SCRAP.get(), 12));
-                bbe.setChanged();
+            // Stylized heavy cargo crates (NO vanilla wooden barrels!) & red rear tail markers
+            BlockPos rearCrate = origin.offset(-12, 1, -1);
+            level.setBlock(rearCrate, ModBlocks.CARGO_CRATE.get().defaultBlockState()
+                    .setValue(CargoCrateBlock.FACING, Direction.SOUTH), SILENT_SET_FLAGS);
+            if (level.getBlockEntity(rearCrate) instanceof CargoCrateBlockEntity cbe) {
+                // Lean emergency reserve only — explore canyon POIs for scrap, cores & upgrades!
+                cbe.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 4));
+                cbe.setItem(1, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
+                cbe.setChanged();
             }
-            set(level, origin, -12, 1, 1, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
+            set(level, origin, -12, 1, 1, ModBlocks.CARGO_CRATE.get().defaultBlockState()
+                    .setValue(CargoCrateBlock.FACING, Direction.NORTH));
             set(level, origin, -15, 2, -2, tailRed);
             set(level, origin, -15, 2, 2, tailRed);
+
+            // ═══════════════════════════════════════════════════════════════════
+            // FREESTANDING STEEL BOARDING LADDERS (climb back aboard from viaduct!)
+            // Mounted from dy=-1 (y=65, right beside deck y=64) up to floor dy=0 (y=66)
+            // on BOTH sides of Car 2 airlocks, BOTH sides of Rear Flatcar, and Rear Gate!
+            // ═══════════════════════════════════════════════════════════════════
+            BlockState ladderNorth = ModBlocks.TRAIN_LADDER.get().defaultBlockState()
+                    .setValue(TrainLadderBlock.FACING, Direction.NORTH);
+            BlockState ladderSouth = ModBlocks.TRAIN_LADDER.get().defaultBlockState()
+                    .setValue(TrainLadderBlock.FACING, Direction.SOUTH);
+            BlockState ladderWest = ModBlocks.TRAIN_LADDER.get().defaultBlockState()
+                    .setValue(TrainLadderBlock.FACING, Direction.WEST);
+
+            // Mid-car airlock ladders (dx = -5, dz = ±3) — step straight through side doors!
+            set(level, origin, -5, -1, -3, ladderNorth);
+            set(level, origin, -5, 0, -3, ladderNorth);
+            set(level, origin, -5, -1, 3, ladderSouth);
+            set(level, origin, -5, 0, 3, ladderSouth);
+
+            // Rear flatcar side boarding ladders (dx = -13, dz = ±3) — always open even if airlock doors are shut!
+            set(level, origin, -13, -1, -3, ladderNorth);
+            set(level, origin, -13, 0, -3, ladderNorth);
+            set(level, origin, -13, -1, 3, ladderSouth);
+            set(level, origin, -13, 0, 3, ladderSouth);
+
+            // Rear central tail boarding ladder (dx = -16, dz = 0) — climb straight up the back deck!
+            set(level, origin, -16, -1, 0, ladderWest);
+            set(level, origin, -16, 0, 0, ladderWest);
 
             // Place forward dynamic headlight beam on viaduct
             updateHeadlightBeam(level, origin, true);
@@ -753,39 +797,48 @@ public final class TrainBuilder {
         level.setBlock(origin.offset(dx, dy, dz), state, SILENT_SET_FLAGS);
     }
 
-    private static void stockFuelChest(ServerLevel level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof ChestBlockEntity c) {
-            c.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 32));
-            c.setItem(1, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 24));
-            c.setItem(2, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 4));
-            c.setItem(3, new ItemStack(ModItems.ABYSS_SCRAP.get(), 16));
+    private static void stockFuelLocker(ServerLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof SupplyLockerBlockEntity c) {
+            // Rebalanced v2.3: just enough fuel reserve to reach the first canyon sectors — NO free upgrade hoard!
+            com.deadreckoning.world.ExpeditionDifficulty diff = GameStateSavedData.get(level).getDifficulty();
+            int coal = switch (diff) {
+                case EASY -> 16;
+                case NORMAL -> 10;
+                case HARD -> 6;
+            };
+            c.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), coal));
+            if (diff == com.deadreckoning.world.ExpeditionDifficulty.EASY) {
+                c.setItem(1, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 1));
+            }
+            c.setItem(2, new ItemStack(ModItems.ABYSS_SCRAP.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.HARD ? 0 : 2));
             c.setChanged();
         }
     }
 
-    private static void stockGearChest(ServerLevel level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof ChestBlockEntity c) {
-            c.setItem(0, new ItemStack(ModItems.MED_INJECTOR.get(), 4));
-            c.setItem(1, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 4));
-            c.setItem(2, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
-            c.setItem(3, new ItemStack(ModItems.RATION_PACK.get(), 16));
-            c.setItem(4, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
-            c.setItem(5, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-            c.setItem(6, new ItemStack(ModItems.ABYSS_SCRAP.get(), 12));
-            c.setItem(7, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
-            c.setItem(8, new ItemStack(ModItems.SIGNAL_FLARE.get(), 16));
-            c.setItem(9, new ItemStack(ModItems.CAB_LAMP_ITEM.get(), 12));
+    private static void stockGearLocker(ServerLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof SupplyLockerBlockEntity c) {
+            com.deadreckoning.world.ExpeditionDifficulty diff = GameStateSavedData.get(level).getDifficulty();
+            int meds = diff == com.deadreckoning.world.ExpeditionDifficulty.EASY ? 2 : 1;
+            int oxy = diff == com.deadreckoning.world.ExpeditionDifficulty.EASY ? 2 : 1;
+            int rations = switch (diff) {
+                case EASY -> 6;
+                case NORMAL -> 4;
+                case HARD -> 2;
+            };
+            c.setItem(0, new ItemStack(ModItems.MED_INJECTOR.get(), meds));
+            c.setItem(1, new ItemStack(ModItems.OXYGEN_CANISTER.get(), oxy));
+            c.setItem(2, new ItemStack(ModItems.RATION_PACK.get(), rations));
+            c.setItem(3, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
+            c.setItem(4, new ItemStack(ModItems.CAB_LAMP_ITEM.get(), 4));
+            c.setItem(5, new ItemStack(ModItems.TRAIN_LADDER_ITEM.get(), 4));
             c.setChanged();
         }
     }
 
-    private static void stockTransferBarrel(ServerLevel level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof BarrelBlockEntity b) {
-            b.setItem(0, new ItemStack(ModItems.RATION_PACK.get(), 6));
-            b.setItem(1, new ItemStack(ModItems.MED_INJECTOR.get(), 2));
-            b.setItem(2, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 2));
-            b.setItem(3, new ItemStack(ModItems.SIGNAL_FLARE.get(), 8));
-            b.setItem(4, new ItemStack(ModItems.LORE_CASSETTE_1.get(), 1));
+    private static void stockTransferCrate(ServerLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof CargoCrateBlockEntity b) {
+            b.setItem(0, new ItemStack(ModItems.LORE_CASSETTE_1.get(), 1));
+            b.setItem(1, new ItemStack(ModItems.RATION_PACK.get(), 2));
             b.setChanged();
         }
     }

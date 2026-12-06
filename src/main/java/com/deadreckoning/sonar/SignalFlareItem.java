@@ -120,21 +120,26 @@ public class SignalFlareItem extends Item {
             List<Component> tooltipComponents,
             TooltipFlag isAdvanced
     ) {
-        tooltipComponents.add(Component.literal("ПКМ по блоку или сундуку — установить радиомаяк.")
-                .withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.literal("Подсвечивается на сонаре Диспетчера и издаёт писк.")
-                .withStyle(ChatFormatting.GOLD));
+        com.deadreckoning.item.DescribedItem.appendStandard(tooltipComponents, "РАЗВЕДКА", ChatFormatting.RED,
+                "Радиомаяк, который подсвечивается на сонаре Диспетчера и издаёт сигнал.",
+                "ПКМ по блоку или контейнеру — закрепить метку");
     }
 
     private static String resolveBeaconLabel(BlockState state) {
+        if (state.getBlock() instanceof com.deadreckoning.train.SupplyLockerBlock) {
+            return "Шкаф снабжения";
+        }
+        if (state.getBlock() instanceof com.deadreckoning.train.CargoCrateBlock) {
+            return "Контейнер";
+        }
         if (state.is(Tags.Blocks.CHESTS)) {
-            return "Сундук";
+            return "Ящик";
         }
         if (state.is(Tags.Blocks.BARRELS)) {
-            return "Бочка";
+            return "Контейнер";
         }
         if (state.getBlock() instanceof ShulkerBoxBlock) {
-            return "Шалкер";
+            return "Кейс";
         }
         if (state.is(Tags.Blocks.ORES)) {
             return "Руда";

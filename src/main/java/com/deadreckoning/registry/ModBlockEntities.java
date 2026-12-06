@@ -6,8 +6,10 @@ import com.deadreckoning.train.CabControlsBlockEntity;
 import com.deadreckoning.train.CabCrtPanelBlockEntity;
 import com.deadreckoning.train.CabGaugesBlockEntity;
 import com.deadreckoning.train.CabLineMapBlockEntity;
+import com.deadreckoning.train.CargoCrateBlockEntity;
 import com.deadreckoning.train.CassetteDeckBlockEntity;
 import com.deadreckoning.train.RepairNodeBlockEntity;
+import com.deadreckoning.train.SupplyLockerBlockEntity;
 import com.deadreckoning.train.UpgradeStationBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -50,6 +52,14 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<UpgradeStationBlockEntity>> UPGRADE_STATION = BLOCK_ENTITIES.register(
             "upgrade_station",
             () -> BlockEntityType.Builder.of(UpgradeStationBlockEntity::new, ModBlocks.UPGRADE_STATION.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<SupplyLockerBlockEntity>> SUPPLY_LOCKER = BLOCK_ENTITIES.register(
+            "supply_locker",
+            () -> BlockEntityType.Builder.of(SupplyLockerBlockEntity::new, ModBlocks.SUPPLY_LOCKER.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<CargoCrateBlockEntity>> CARGO_CRATE = BLOCK_ENTITIES.register(
+            "cargo_crate",
+            () -> BlockEntityType.Builder.of(CargoCrateBlockEntity::new, ModBlocks.CARGO_CRATE.get()).build(null));
 
     private ModBlockEntities() {
     }

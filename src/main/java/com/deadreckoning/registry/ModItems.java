@@ -1,6 +1,7 @@
 package com.deadreckoning.registry;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.item.DescribedItem;
 import com.deadreckoning.item.LoreCassetteItem;
 import com.deadreckoning.item.MedInjectorItem;
 import com.deadreckoning.item.ModToolTiers;
@@ -9,12 +10,10 @@ import com.deadreckoning.item.ReviveBeaconItem;
 import com.deadreckoning.item.SkyShieldVisorItem;
 import com.deadreckoning.lobby.LobbyRemoteItem;
 import com.deadreckoning.sonar.SignalFlareItem;
+import net.minecraft.ChatFormatting;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -26,7 +25,7 @@ public final class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, DeadReckoningMod.MOD_ID);
 
-    // Core survival equipment (replaces vanilla gear/food/fuel!)
+    // ── Core survival equipment — unified 3D models & clear Russian descriptions ──
     public static final RegistryObject<Item> MED_INJECTOR = ITEMS.register(
             "med_injector", () -> new MedInjectorItem(new Item.Properties().stacksTo(8).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> REVIVE_BEACON = ITEMS.register(
@@ -36,22 +35,57 @@ public final class ModItems {
     public static final RegistryObject<Item> OXYGEN_CANISTER = ITEMS.register(
             "oxygen_canister", () -> new OxygenCanisterItem(new Item.Properties().stacksTo(6).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> RATION_PACK = ITEMS.register(
-            "ration_pack", () -> new Item(new Item.Properties().stacksTo(16).food(
-                    new FoodProperties.Builder().nutrition(8).saturationMod(0.85F).meat().build())));
+            "ration_pack", () -> new DescribedItem(
+                    new Item.Properties().stacksTo(16).food(
+                            new FoodProperties.Builder().nutrition(8).saturationMod(0.85F).meat().build()),
+                    "ПРОВИЗИЯ", ChatFormatting.GOLD,
+                    "Герметичный армейский паёк экипажа DR-1047 (+4 сытости).",
+                    "Удерживайте ПКМ, чтобы перекусить в дороге"
+            ));
     public static final RegistryObject<Item> COAL_BRIQUETTE = ITEMS.register(
-            "coal_briquette", () -> new Item(new Item.Properties().stacksTo(64)));
+            "coal_briquette", () -> new DescribedItem(
+                    new Item.Properties().stacksTo(64),
+                    "ТОПЛИВО", ChatFormatting.GOLD,
+                    "Прессованный угольно-шлаковый брикет для котла локомотива.",
+                    "ПКМ по топке в кабине (Shift+ПКМ — загрузить всю стопку)"
+            ));
     public static final RegistryObject<Item> REFINED_FUEL_CELL = ITEMS.register(
-            "refined_fuel_cell", () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+            "refined_fuel_cell", () -> new DescribedItem(
+                    new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON),
+                    "ТОПЛИВО", ChatFormatting.GREEN,
+                    "Концентрированный энергоэлемент с большим запасом хода.",
+                    "ПКМ по топке — даёт в разы больше топлива, чем брикет"
+            ));
     public static final RegistryObject<Item> ABYSS_SCRAP = ITEMS.register(
-            "abyss_scrap", () -> new Item(new Item.Properties().stacksTo(64)));
+            "abyss_scrap", () -> new DescribedItem(
+                    new Item.Properties().stacksTo(64),
+                    "РЕСУРС", ChatFormatting.AQUA,
+                    "Клёпаный сплав Бездны для ремонта узлов, апгрейдов и крафта.",
+                    "ПКМ по ремонтному узлу (+50% прочности) или на станции апгрейда"
+            ));
     public static final RegistryObject<Item> ABYSS_CORE = ITEMS.register(
-            "abyss_core", () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+            "abyss_core", () -> new DescribedItem(
+                    new Item.Properties().stacksTo(16).rarity(Rarity.RARE),
+                    "РЕДКОЕ ЯДРО", ChatFormatting.LIGHT_PURPLE,
+                    "Стабилизированный кристалл Разлома из тайников и сильных мобов.",
+                    "Нужно для апгрейдов DR-1047 и крафта Реаниматора «Импульс»"
+            ));
     public static final RegistryObject<Item> WRENCH_BLADE = ITEMS.register(
-            "wrench_blade", () -> new SwordItem(ModToolTiers.ABYSS_ALLOY, 4, -2.3F, new Item.Properties()));
+            "wrench_blade", () -> new DescribedItem.DescribedSword(
+                    ModToolTiers.ABYSS_ALLOY, 4, -2.3F, new Item.Properties(),
+                    "ОРУЖИЕ", ChatFormatting.RED,
+                    "Тяжёлый разводной ключ-клинок с закалённой кромкой.",
+                    "ЛКМ — ближний бой против сталкеров, надзирателей и клещей"
+            ));
     public static final RegistryObject<Item> RIVET_PICK = ITEMS.register(
-            "rivet_pick", () -> new PickaxeItem(ModToolTiers.ABYSS_ALLOY, 1, -2.7F, new Item.Properties()));
+            "rivet_pick", () -> new DescribedItem.DescribedPickaxe(
+                    ModToolTiers.ABYSS_ALLOY, 1, -2.7F, new Item.Properties(),
+                    "ИНСТРУМЕНТ", ChatFormatting.YELLOW,
+                    "Пневматическая путевая кирка с латунным усилителем.",
+                    "ЛКМ — разбор завалов, сланца и конструкций каньона"
+            ));
 
-    // Spawn eggs for custom Abyssal Canyon mobs
+    // ── Spawn eggs for custom Abyssal Canyon mobs ──
     public static final RegistryObject<Item> CINDER_STALKER_EGG = ITEMS.register(
             "cinder_stalker_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.CINDER_STALKER, 0x1E1A20, 0xFF6A1E, new Item.Properties()));
     public static final RegistryObject<Item> RAIL_WRAITH_EGG = ITEMS.register(
@@ -59,7 +93,7 @@ public final class ModItems {
     public static final RegistryObject<Item> RAIL_TICK_EGG = ITEMS.register(
             "rail_tick_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.RAIL_TICK, 0x202228, 0xF5B82E, new Item.Properties()));
 
-    // Voiced Lore Cassettes salvaged from Canyon Black Boxes (#01..#04)
+    // ── Voiced Lore Cassettes salvaged from Canyon Black Boxes (#01..#04) ──
     public static final RegistryObject<Item> LORE_CASSETTE_1 = ITEMS.register(
             "lore_cassette_1", () -> new LoreCassetteItem(1, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> LORE_CASSETTE_2 = ITEMS.register(
@@ -69,52 +103,94 @@ public final class ModItems {
     public static final RegistryObject<Item> LORE_CASSETTE_4 = ITEMS.register(
             "lore_cassette_4", () -> new LoreCassetteItem(4, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
-    // Core gameplay tools & block items
-    public static final RegistryObject<Item> TETHER_ANCHOR_ITEM = blockItem("tether_anchor", ModBlocks.TETHER_ANCHOR);
-    public static final RegistryObject<Item> SONAR_CONSOLE_ITEM = blockItem("sonar_console", ModBlocks.SONAR_CONSOLE);
-    public static final RegistryObject<Item> BASE_DRIVE_ITEM = blockItem("base_drive", ModBlocks.BASE_DRIVE);
+    // ── Core gameplay tools & interactive block items ──
+    public static final RegistryObject<Item> TETHER_ANCHOR_ITEM = describedBlock("tether_anchor", ModBlocks.TETHER_ANCHOR,
+            "СИСТЕМА ПОЕЗДА", ChatFormatting.AQUA, "Лебёдка кислородного троса Ныряльщика.", "ПКМ — пристегнуть/подтянуть трос");
+    public static final RegistryObject<Item> SONAR_CONSOLE_ITEM = describedBlock("sonar_console", ModBlocks.SONAR_CONSOLE,
+            "СИСТЕМА ПОЕЗДА", ChatFormatting.GREEN, "Бортовой радар Диспетчера для поиска POI и мобов.", "ПКМ — открыть экран сонара");
+    public static final RegistryObject<Item> BASE_DRIVE_ITEM = describedBlock("base_drive", ModBlocks.BASE_DRIVE,
+            "СИСТЕМА ПОЕЗДА", ChatFormatting.GOLD, "Топка котла локомотива DR-1047.", "ПКМ топливом — заправить состав");
     public static final RegistryObject<Item> SIGNAL_FLARE = ITEMS.register(
             "signal_flare", () -> new SignalFlareItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> LOBBY_REMOTE = ITEMS.register(
             "lobby_remote", () -> new LobbyRemoteItem(new Item.Properties().stacksTo(1)));
 
-    // World & viaduct block items
-    public static final RegistryObject<Item> ABYSS_SLATE_ITEM = blockItem("abyss_slate", ModBlocks.ABYSS_SLATE);
-    public static final RegistryObject<Item> WET_LOBBY_TILE_ITEM = blockItem("wet_lobby_tile", ModBlocks.WET_LOBBY_TILE);
-    public static final RegistryObject<Item> EMBER_SLATE_ITEM = blockItem("ember_slate", ModBlocks.EMBER_SLATE);
-    public static final RegistryObject<Item> MOSSY_ABYSS_STONE_ITEM = blockItem("mossy_abyss_stone", ModBlocks.MOSSY_ABYSS_STONE);
-    public static final RegistryObject<Item> VIADUCT_MASONRY_ITEM = blockItem("viaduct_masonry", ModBlocks.VIADUCT_MASONRY);
-    public static final RegistryObject<Item> VIADUCT_RAIL_ITEM = blockItem("viaduct_rail", ModBlocks.VIADUCT_RAIL);
-    public static final RegistryObject<Item> CATENARY_STRUT_ITEM = blockItem("catenary_strut", ModBlocks.CATENARY_STRUT);
-    public static final RegistryObject<Item> SIGNAL_LAMP_ITEM = blockItem("signal_lamp", ModBlocks.SIGNAL_LAMP);
-    public static final RegistryObject<Item> WATCHER_EYE_ITEM = blockItem("watcher_eye", ModBlocks.WATCHER_EYE);
-    public static final RegistryObject<Item> HAZARD_STEEL_ITEM = blockItem("hazard_steel", ModBlocks.HAZARD_STEEL);
-    public static final RegistryObject<Item> CAUTION_SIGN_ITEM = blockItem("caution_sign", ModBlocks.CAUTION_SIGN);
-    public static final RegistryObject<Item> TRACK_SWITCH_ITEM = blockItem("track_switch", ModBlocks.TRACK_SWITCH);
+    // ── Stylized storage & boarding ladders (v2.3) ──
+    public static final RegistryObject<Item> SUPPLY_LOCKER_ITEM = describedBlock("supply_locker", ModBlocks.SUPPLY_LOCKER,
+            "ХРАНИЛИЩЕ", ChatFormatting.GOLD, "Бронированный стальной шкаф снабжения на 27 слотов.", "ПКМ — открыть бортовой шкаф");
+    public static final RegistryObject<Item> CARGO_CRATE_ITEM = describedBlock("cargo_crate", ModBlocks.CARGO_CRATE,
+            "ХРАНИЛИЩЕ", ChatFormatting.GOLD, "Герметичный грузовой контейнер Бездны на 27 слотов.", "ПКМ — открыть контейнер");
+    public static final RegistryObject<Item> TRAIN_LADDER_ITEM = describedBlock("train_ladder", ModBlocks.TRAIN_LADDER,
+            "ДОСТУП", ChatFormatting.YELLOW, "Самонесущая стальная лестница с жёлтыми ступенями.", "Крепится на борт вагона для подъёма с виадука");
 
-    // Train hull & cab block items
-    public static final RegistryObject<Item> TRAIN_HULL_DARK_ITEM = blockItem("train_hull_dark", ModBlocks.TRAIN_HULL_DARK);
-    public static final RegistryObject<Item> TRAIN_HULL_CRIMSON_ITEM = blockItem("train_hull_crimson", ModBlocks.TRAIN_HULL_CRIMSON);
-    public static final RegistryObject<Item> TRAIN_GRATE_FLOOR_ITEM = blockItem("train_grate_floor", ModBlocks.TRAIN_GRATE_FLOOR);
-    public static final RegistryObject<Item> TRAIN_WINDOW_ITEM = blockItem("train_window", ModBlocks.TRAIN_WINDOW);
-    public static final RegistryObject<Item> TRAIN_HEADLIGHT_ITEM = blockItem("train_headlight", ModBlocks.TRAIN_HEADLIGHT);
-    public static final RegistryObject<Item> CAB_LAMP_ITEM = blockItem("cab_lamp", ModBlocks.CAB_LAMP);
-    public static final RegistryObject<Item> CAB_SEAT_ITEM = blockItem("cab_seat", ModBlocks.CAB_SEAT);
-    public static final RegistryObject<Item> CAB_CONTROLS_ITEM = blockItem("cab_controls", ModBlocks.CAB_CONTROLS);
-    public static final RegistryObject<Item> CAB_GAUGES_ITEM = blockItem("cab_gauges", ModBlocks.CAB_GAUGES);
-    public static final RegistryObject<Item> CAB_CRT_PANEL_ITEM = blockItem("cab_crt_panel", ModBlocks.CAB_CRT_PANEL);
-    public static final RegistryObject<Item> CAB_LINE_MAP_ITEM = blockItem("cab_line_map", ModBlocks.CAB_LINE_MAP);
-    public static final RegistryObject<Item> LOBBY_PANEL_ITEM = blockItem("lobby_panel", ModBlocks.LOBBY_PANEL);
-    public static final RegistryObject<Item> CASSETTE_DECK_ITEM = blockItem("cassette_deck", ModBlocks.CASSETTE_DECK);
-    public static final RegistryObject<Item> BLACK_BOX_ITEM = blockItem("black_box", ModBlocks.BLACK_BOX);
-    public static final RegistryObject<Item> REPAIR_NODE_ITEM = blockItem("repair_node", ModBlocks.REPAIR_NODE);
-    public static final RegistryObject<Item> UPGRADE_STATION_ITEM = blockItem("upgrade_station", ModBlocks.UPGRADE_STATION);
+    // ── World & viaduct block items ──
+    public static final RegistryObject<Item> ABYSS_SLATE_ITEM = describedBlock("abyss_slate", ModBlocks.ABYSS_SLATE,
+            "ПОРОДА", ChatFormatting.DARK_GRAY, "Плотный тёмный сланец Каньона Бездны.", null);
+    public static final RegistryObject<Item> WET_LOBBY_TILE_ITEM = describedBlock("wet_lobby_tile", ModBlocks.WET_LOBBY_TILE,
+            "КОНСТРУКЦИЯ", ChatFormatting.DARK_GRAY, "Влажная станционная плитка глубокого депо.", null);
+    public static final RegistryObject<Item> EMBER_SLATE_ITEM = describedBlock("ember_slate", ModBlocks.EMBER_SLATE,
+            "ПОРОДА", ChatFormatting.RED, "Раскалённый сланец с тлеющими прожилками лавы.", null);
+    public static final RegistryObject<Item> MOSSY_ABYSS_STONE_ITEM = describedBlock("mossy_abyss_stone", ModBlocks.MOSSY_ABYSS_STONE,
+            "ПОРОДА", ChatFormatting.DARK_AQUA, "Сырой камень с биолюминесцентным налётом.", null);
+    public static final RegistryObject<Item> VIADUCT_MASONRY_ITEM = describedBlock("viaduct_masonry", ModBlocks.VIADUCT_MASONRY,
+            "МОСТОВОЙ БЛОК", ChatFormatting.GRAY, "Усиленный бетонный блок для настила и переходов.", "Подходит для ремонта мостов и вылазок");
+    public static final RegistryObject<Item> VIADUCT_RAIL_ITEM = describedBlock("viaduct_rail", ModBlocks.VIADUCT_RAIL,
+            "ПУТЬ", ChatFormatting.GRAY, "Тяжёлый стальной рельс на пропитанных шпалах.", null);
+    public static final RegistryObject<Item> CATENARY_STRUT_ITEM = describedBlock("catenary_strut", ModBlocks.CATENARY_STRUT,
+            "КОНСТРУКЦИЯ", ChatFormatting.GRAY, "Стальная опора контактной сети и ферм.", null);
+    public static final RegistryObject<Item> SIGNAL_LAMP_ITEM = describedBlock("signal_lamp", ModBlocks.SIGNAL_LAMP,
+            "СИГНАЛИЗАЦИЯ", ChatFormatting.RED, "Путевой сигнальный фонарь виадука.", null);
+    public static final RegistryObject<Item> WATCHER_EYE_ITEM = describedBlock("watcher_eye", ModBlocks.WATCHER_EYE,
+            "ОБЪЕКТ", ChatFormatting.DARK_RED, "Модуль наблюдения сторожевых башен каньона.", null);
+    public static final RegistryObject<Item> HAZARD_STEEL_ITEM = describedBlock("hazard_steel", ModBlocks.HAZARD_STEEL,
+            "БРОНЯ", ChatFormatting.YELLOW, "Усиленная сталь с предупредительной разметкой.", null);
+    public static final RegistryObject<Item> CAUTION_SIGN_ITEM = describedBlock("caution_sign", ModBlocks.CAUTION_SIGN,
+            "СИГНАЛИЗАЦИЯ", ChatFormatting.YELLOW, "Информационная табличка опасной зоны.", null);
+    public static final RegistryObject<Item> TRACK_SWITCH_ITEM = describedBlock("track_switch", ModBlocks.TRACK_SWITCH,
+            "СИГНАЛИЗАЦИЯ", ChatFormatting.GREEN, "Стрелочный пульт открытия семафорных ворот.", "ПКМ — открыть путь поезду");
+
+    // ── Train hull & cab block items ──
+    public static final RegistryObject<Item> TRAIN_HULL_DARK_ITEM = describedBlock("train_hull_dark", ModBlocks.TRAIN_HULL_DARK,
+            "БРОНЯ", ChatFormatting.GRAY, "Тёмный клёпаный бронелист состава DR-1047.", null);
+    public static final RegistryObject<Item> TRAIN_HULL_CRIMSON_ITEM = describedBlock("train_hull_crimson", ModBlocks.TRAIN_HULL_CRIMSON,
+            "БРОНЯ", ChatFormatting.RED, "Алый бронепояс экспедиционного локомотива.", null);
+    public static final RegistryObject<Item> TRAIN_GRATE_FLOOR_ITEM = describedBlock("train_grate_floor", ModBlocks.TRAIN_GRATE_FLOOR,
+            "КОНСТРУКЦИЯ", ChatFormatting.GRAY, "Противоскользящий стальной решётчатый настил.", null);
+    public static final RegistryObject<Item> TRAIN_WINDOW_ITEM = describedBlock("train_window", ModBlocks.TRAIN_WINDOW,
+            "БРОНЯ", ChatFormatting.AQUA, "Армированный бронестеклопакет вагона.", null);
+    public static final RegistryObject<Item> TRAIN_HEADLIGHT_ITEM = describedBlock("train_headlight", ModBlocks.TRAIN_HEADLIGHT,
+            "ОСВЕЩЕНИЕ", ChatFormatting.YELLOW, "Головной прожектор локомотива DR-1047.", null);
+    public static final RegistryObject<Item> CAB_LAMP_ITEM = describedBlock("cab_lamp", ModBlocks.CAB_LAMP,
+            "ОСВЕЩЕНИЕ", ChatFormatting.GOLD, "Тёплый промышленный светильник в защитной клетке.", "Можно ставить в тёмных секторах и на поезде");
+    public static final RegistryObject<Item> CAB_SEAT_ITEM = describedBlock("cab_seat", ModBlocks.CAB_SEAT,
+            "КАБИНА", ChatFormatting.GOLD, "Кресло машиниста бронепоезда.", "ПКМ — сесть за пульт (Shift — встать)");
+    public static final RegistryObject<Item> CAB_CONTROLS_ITEM = describedBlock("cab_controls", ModBlocks.CAB_CONTROLS,
+            "КАБИНА", ChatFormatting.GOLD, "Консоль рычагов тяги и пневмотормоза.", "Колёсико / ПКМ / ЛКМ по рычагам");
+    public static final RegistryObject<Item> CAB_GAUGES_ITEM = describedBlock("cab_gauges", ModBlocks.CAB_GAUGES,
+            "КАБИНА", ChatFormatting.GOLD, "Аналоговая панель манометров, скорости и тяги.", null);
+    public static final RegistryObject<Item> CAB_CRT_PANEL_ITEM = describedBlock("cab_crt_panel", ModBlocks.CAB_CRT_PANEL,
+            "КАБИНА", ChatFormatting.GREEN, "ЭЛТ-монитор и блок тумблеров кабины.", "ПКМ по тумблерам — фары, двери, песок, гудок");
+    public static final RegistryObject<Item> CAB_LINE_MAP_ITEM = describedBlock("cab_line_map", ModBlocks.CAB_LINE_MAP,
+            "КАБИНА", ChatFormatting.GOLD, "Схема маршрута и индикатор приближения Стены.", null);
+    public static final RegistryObject<Item> LOBBY_PANEL_ITEM = describedBlock("lobby_panel", ModBlocks.LOBBY_PANEL,
+            "ТЕРМИНАЛ", ChatFormatting.GRAY, "Настенный терминал брифинга депо.", null);
+    public static final RegistryObject<Item> CASSETTE_DECK_ITEM = describedBlock("cassette_deck", ModBlocks.CASSETTE_DECK,
+            "АРХИВ", ChatFormatting.GOLD, "Бортовой кассетный магнитофон DR-1047.", "ПКМ кассетой — вставить и прослушать запись");
+    public static final RegistryObject<Item> BLACK_BOX_ITEM = describedBlock("black_box", ModBlocks.BLACK_BOX,
+            "АРХИВ", ChatFormatting.GOLD, "Аварийный бортовой самописец пропавших составов.", "ПКМ — вскрыть и извлечь озвученную аудиокассету");
+    public static final RegistryObject<Item> REPAIR_NODE_ITEM = describedBlock("repair_node", ModBlocks.REPAIR_NODE,
+            "СИСТЕМА ПОЕЗДА", ChatFormatting.YELLOW, "Узел диагностики и ремонта (котёл/тормоза/сонар).", "ПКМ Ломом Бездны (+50%) или рукой (+15%)");
+    public static final RegistryObject<Item> UPGRADE_STATION_ITEM = describedBlock("upgrade_station", ModBlocks.UPGRADE_STATION,
+            "СИСТЕМА ПОЕЗДА", ChatFormatting.LIGHT_PURPLE, "Верстак постоянных улучшений DR-1047.", "ПКМ — открыть меню апгрейдов состава");
 
     private ModItems() {
     }
 
-    private static RegistryObject<Item> blockItem(String name, RegistryObject<Block> block) {
-        return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+    private static RegistryObject<Item> describedBlock(String name, RegistryObject<Block> block,
+                                                       String category, ChatFormatting color,
+                                                       String summary, String usage) {
+        return ITEMS.register(name, () -> new DescribedItem.DescribedBlock(
+                block.get(), new Item.Properties(), category, color, summary, usage));
     }
 
     public static void register(IEventBus eventBus) {

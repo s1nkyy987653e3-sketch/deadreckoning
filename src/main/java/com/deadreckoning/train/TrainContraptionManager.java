@@ -96,15 +96,19 @@ public final class TrainContraptionManager {
                 s.discard();
             }
 
-            // Snapshot every non-air block & BlockEntity NBT inside train bounds (dy = 0..5, leaving viaduct rails intact!)
+            // Snapshot every non-air block & BlockEntity NBT inside train bounds (including hanging boarding ladders!)
             ListTag savedList = new ListTag();
             List<SyncTrainContraptionPacket.BlockEntry> clientEntries = new ArrayList<>();
-            for (int dx = TrainBuilder.MIN_REL_X; dx <= TrainBuilder.MAX_REL_X; dx++) {
-                for (int dy = 0; dy <= TrainBuilder.MAX_REL_Y; dy++) {
-                    for (int dz = TrainBuilder.MIN_REL_Z; dz <= TrainBuilder.MAX_REL_Z; dz++) {
+            for (int dx = TrainBuilder.MIN_REL_X - 1; dx <= TrainBuilder.MAX_REL_X; dx++) {
+                for (int dy = -1; dy <= TrainBuilder.MAX_REL_Y; dy++) {
+                    for (int dz = TrainBuilder.MIN_REL_Z - 1; dz <= TrainBuilder.MAX_REL_Z + 1; dz++) {
                         BlockPos bp = origin.offset(dx, dy, dz);
                         BlockState bs = level.getBlockState(bp);
                         if (bs.isAir() || bs.getBlock() instanceof LightBlock) {
+                            continue;
+                        }
+                        if ((dy == -1 || Math.abs(dz) > TrainBuilder.MAX_REL_Z || dx < TrainBuilder.MIN_REL_X)
+                                && !(bs.getBlock() instanceof TrainLadderBlock)) {
                             continue;
                         }
                         CompoundTag entry = new CompoundTag();
@@ -419,7 +423,17 @@ public final class TrainContraptionManager {
                 }
             }
             case STORAGE_HINT -> player.displayClientMessage(
-                    Component.literal("📦 Остановите поезд для доступа к ящикам и верстаку").withStyle(ChatFormatting.GRAY), true);
+                    Component.literal("📦 Остановите поезд для доступа к шкафам (или установите Valkyrien Skies 2)").withStyle(ChatFormatting.GRAY), true);
+            case BOARD -> {
+                double ex = state.getExactTrainX();
+                double ty = origin.getY() + 1.15D;
+                double tz = origin.getZ() + 0.5D;
+                double targetX = Math.max(ex - 13.0D, Math.min(ex + 2.5D, player.getX()));
+                player.teleportTo(level, targetX, ty, tz, player.getYRot(), player.getXRot());
+                player.resetFallDistance();
+                player.playNotifySound(SoundEvents.LADDER_STEP, SoundSource.BLOCKS, 0.8F, 1.0F);
+                player.displayClientMessage(Component.literal("▸ Вы поднялись на борт DR-1047").withStyle(ChatFormatting.GREEN), true);
+            }
         }
     }
 

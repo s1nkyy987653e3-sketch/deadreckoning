@@ -32,8 +32,9 @@ public class LoreCassetteItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         CassetteMeta meta = getMeta(cassetteId);
-        tooltip.add(Component.literal(meta.titleRu()).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.literal("Вставьте ПКМ в проигрыватель кассет в кабине").withStyle(ChatFormatting.GRAY));
+        DescribedItem.appendStandard(tooltip, "АУДИОАРХИВ", ChatFormatting.GOLD,
+                meta.titleRu() + " — озвученная запись бортового самописца.",
+                "ПКМ по магнитофону в кабине — вставить и прослушать");
     }
 
     public static ItemStack createStackForId(int id) {

@@ -39,7 +39,8 @@ public class LobbyRemoteItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("ПКМ — меню лобби и настроек").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Быстрый вызов: клавиша [K]").withStyle(ChatFormatting.DARK_GREEN));
+        com.deadreckoning.item.DescribedItem.appendStandard(tooltip, "СВЯЗЬ", ChatFormatting.GREEN,
+                "Полевой пульт управления рейсом и выбора ролей экипажа.",
+                "ПКМ или клавиша [K] — открыть бортовое меню");
     }
 }

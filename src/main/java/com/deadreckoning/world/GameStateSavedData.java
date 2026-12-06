@@ -39,12 +39,23 @@ public class GameStateSavedData extends SavedData {
     private boolean lobbyBuilt = false;
     private boolean wallArmedPendingMove = false;
     private int wallSpeedPreset = 1; // NORMAL
+    private ExpeditionDifficulty difficulty = ExpeditionDifficulty.NORMAL;
+    private PendingExpeditionConfig.AnomalyPreset anomalyPreset = PendingExpeditionConfig.AnomalyPreset.STANDARD;
+    private boolean soloMode = false;
     private boolean pvpEnabled = false;
     private boolean switchesEnabled = true;
     private boolean trapsEnabled = true;
     private boolean rainEnabled = true;
-    private int startFuel = DEFAULT_START_FUEL;
+    private int startFuel = ExpeditionDifficulty.NORMAL.getStartFuel();
     private final Map<UUID, PlayerRole> lobbyRoles = new HashMap<>();
+
+    // Optional Valkyrien Skies 2 persistent ship tracking
+    private long vsShipId = -1L;
+    @Nullable
+    private BlockPos vsShipOrigin = null;
+    private double vsComOffX = 0.0D;
+    private double vsComOffY = 0.0D;
+    private double vsComOffZ = 0.0D;
 
     // Expedition Train (DR-1047) state
     private boolean trainBuilt = false;
@@ -127,11 +138,28 @@ public class GameStateSavedData extends SavedData {
         d.lobbyBuilt = tag.getBoolean("LobbyBuilt");
         d.wallArmedPendingMove = tag.getBoolean("WallArmed");
         d.wallSpeedPreset = tag.contains("WallSpeedPreset") ? Mth.clamp(tag.getInt("WallSpeedPreset"), 0, 3) : 1;
+        d.difficulty = tag.contains("ExpDifficulty")
+                ? ExpeditionDifficulty.byIndex(tag.getInt("ExpDifficulty"))
+                : ExpeditionDifficulty.NORMAL;
+        d.anomalyPreset = tag.contains("AnomalyPreset")
+                ? PendingExpeditionConfig.AnomalyPreset.byIndex(tag.getInt("AnomalyPreset"))
+                : PendingExpeditionConfig.AnomalyPreset.STANDARD;
+        d.soloMode = tag.getBoolean("SoloMode");
         d.pvpEnabled = tag.getBoolean("PvpEnabled");
         d.switchesEnabled = !tag.contains("SwitchesEnabled") || tag.getBoolean("SwitchesEnabled");
         d.trapsEnabled = !tag.contains("TrapsEnabled") || tag.getBoolean("TrapsEnabled");
         d.rainEnabled = !tag.contains("RainEnabled") || tag.getBoolean("RainEnabled");
-        d.startFuel = tag.contains("StartFuel") ? Mth.clamp(tag.getInt("StartFuel"), 100, DEFAULT_MAX_FUEL) : DEFAULT_START_FUEL;
+        d.startFuel = tag.contains("StartFuel") ? Mth.clamp(tag.getInt("StartFuel"), 80, DEFAULT_MAX_FUEL) : d.difficulty.getStartFuel();
+
+        if (tag.contains("VsShipId")) {
+            d.vsShipId = tag.getLong("VsShipId");
+            if (d.vsShipId >= 0L && tag.contains("VsOriginX")) {
+                d.vsShipOrigin = new BlockPos(tag.getInt("VsOriginX"), tag.getInt("VsOriginY"), tag.getInt("VsOriginZ"));
+                d.vsComOffX = tag.getDouble("VsComOffX");
+                d.vsComOffY = tag.getDouble("VsComOffY");
+                d.vsComOffZ = tag.getDouble("VsComOffZ");
+            }
+        }
 
         ListTag roleList = tag.getList("LobbyRoles", Tag.TAG_COMPOUND);
         for (int i = 0; i < roleList.size(); i++) {
@@ -216,11 +244,24 @@ public class GameStateSavedData extends SavedData {
         tag.putBoolean("LobbyBuilt", lobbyBuilt);
         tag.putBoolean("WallArmed", wallArmedPendingMove);
         tag.putInt("WallSpeedPreset", wallSpeedPreset);
+        tag.putInt("ExpDifficulty", difficulty.getIndex());
+        tag.putInt("AnomalyPreset", anomalyPreset.getIndex());
+        tag.putBoolean("SoloMode", soloMode);
         tag.putBoolean("PvpEnabled", pvpEnabled);
         tag.putBoolean("SwitchesEnabled", switchesEnabled);
         tag.putBoolean("TrapsEnabled", trapsEnabled);
         tag.putBoolean("RainEnabled", rainEnabled);
         tag.putInt("StartFuel", startFuel);
+
+        if (vsShipId >= 0L && vsShipOrigin != null) {
+            tag.putLong("VsShipId", vsShipId);
+            tag.putInt("VsOriginX", vsShipOrigin.getX());
+            tag.putInt("VsOriginY", vsShipOrigin.getY());
+            tag.putInt("VsOriginZ", vsShipOrigin.getZ());
+            tag.putDouble("VsComOffX", vsComOffX);
+            tag.putDouble("VsComOffY", vsComOffY);
+            tag.putDouble("VsComOffZ", vsComOffZ);
+        }
 
         ListTag roleList = new ListTag();
         for (Map.Entry<UUID, PlayerRole> e : lobbyRoles.entrySet()) {
@@ -317,6 +358,57 @@ public class GameStateSavedData extends SavedData {
     public boolean isPvpEnabled() { return pvpEnabled; }
     public void setPvpEnabled(boolean enabled) { this.pvpEnabled = enabled; setDirty(); }
 
+    public ExpeditionDifficulty getDifficulty() { return difficulty; }
+    public void setDifficulty(ExpeditionDifficulty diff) {
+        this.difficulty = diff != null ? diff : ExpeditionDifficulty.NORMAL;
+        this.wallSpeedPreset = this.difficulty.toWallSpeedPreset();
+        this.startFuel = this.difficulty.getStartFuel();
+        setDirty();
+    }
+
+    public PendingExpeditionConfig.AnomalyPreset getAnomalyPreset() { return anomalyPreset; }
+    public void setAnomalyPreset(PendingExpeditionConfig.AnomalyPreset preset) {
+        this.anomalyPreset = preset != null ? preset : PendingExpeditionConfig.AnomalyPreset.STANDARD;
+        setDirty();
+    }
+
+    public boolean isSoloMode() { return soloMode; }
+    public void setSoloMode(boolean solo) { this.soloMode = solo; setDirty(); }
+
+    public boolean hasVsShip() { return vsShipId >= 0L && vsShipOrigin != null; }
+    public long getVsShipId() { return vsShipId; }
+    @Nullable public BlockPos getVsShipOrigin() { return vsShipOrigin; }
+    public double getVsComOffX() { return vsComOffX; }
+    public double getVsComOffY() { return vsComOffY; }
+    public double getVsComOffZ() { return vsComOffZ; }
+
+    public void setVsShip(long shipId, BlockPos shipOrigin, double offX, double offY, double offZ) {
+        this.vsShipId = shipId;
+        this.vsShipOrigin = shipOrigin.immutable();
+        this.vsComOffX = offX;
+        this.vsComOffY = offY;
+        this.vsComOffZ = offZ;
+        setDirty();
+    }
+
+    public void clearVsShip() {
+        this.vsShipId = -1L;
+        this.vsShipOrigin = null;
+        this.vsComOffX = 0.0D;
+        this.vsComOffY = 0.0D;
+        this.vsComOffZ = 0.0D;
+        setDirty();
+    }
+
+    /**
+     * Returns the {@link BlockPos} origin where the train's actual blocks live:
+     * inside the Valkyrien Skies 2 shipyard when VS2 is active, or world {@code trainOrigin} otherwise.
+     */
+    @Nullable
+    public BlockPos getTrainBlockOrigin() {
+        return hasVsShip() ? vsShipOrigin : trainOrigin;
+    }
+
     public boolean isSwitchesEnabled() { return switchesEnabled; }
     public void setSwitchesEnabled(boolean enabled) { this.switchesEnabled = enabled; setDirty(); }
 
@@ -359,6 +451,7 @@ public class GameStateSavedData extends SavedData {
         this.trainOrigin = origin.immutable();
         this.trainAssembled = false;
         this.trainEntityUuid = null;
+        clearVsShip();
         this.exactTrainX = origin.getX();
         this.savedTrainBlocks = new ListTag();
         this.walkerBuilt = false;
@@ -411,6 +504,7 @@ public class GameStateSavedData extends SavedData {
     public void resetToLobby() {
         this.gameStarted = false;
         this.wallArmedPendingMove = false;
+        clearVsShip();
         this.throttle = 0;
         this.brake = 1;
         this.velocityBps = 0.0F;
@@ -637,12 +731,13 @@ public class GameStateSavedData extends SavedData {
     }
 
     public float getWearMultiplier() {
-        return switch (upgradeLevels[TrainUpgradeType.HULL.getIndex()]) {
+        float hull = switch (upgradeLevels[TrainUpgradeType.HULL.getIndex()]) {
             case 1 -> 0.75F;
             case 2 -> 0.55F;
             case 3 -> 0.35F;
             default -> 1.0F;
         };
+        return hull * difficulty.getWearMult();
     }
 
     public float getOxygenDrainMultiplier() {

@@ -367,33 +367,38 @@ public final class CanyonPoiGenerator {
     }
 
     private static void placeLootChest(ServerLevel level, BlockPos pos, Direction facing, RandomSource rnd, boolean fuelHeavy) {
-        level.setBlock(pos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing),
+        float lm = GameStateSavedData.get(level).getDifficulty().getPoiLootMult();
+        level.setBlock(pos, ModBlocks.SUPPLY_LOCKER.get().defaultBlockState()
+                        .setValue(com.deadreckoning.train.SupplyLockerBlock.FACING, facing),
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        if (level.getBlockEntity(pos) instanceof ChestBlockEntity c) {
+        if (level.getBlockEntity(pos) instanceof com.deadreckoning.train.SupplyLockerBlockEntity c) {
             if (fuelHeavy) {
-                c.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 8 + rnd.nextInt(12)));
-                c.setItem(1, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 1 + rnd.nextInt(3)));
-                c.setItem(2, new ItemStack(ModItems.ABYSS_SCRAP.get(), 5 + rnd.nextInt(8)));
-                c.setItem(3, new ItemStack(ModItems.RATION_PACK.get(), 3 + rnd.nextInt(4)));
-                c.setItem(4, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1 + rnd.nextInt(2)));
+                c.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.max(2, Math.round((5 + rnd.nextInt(7)) * lm))));
+                if (rnd.nextFloat() < 0.70F * lm) {
+                    c.setItem(1, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 1 + (rnd.nextInt(3) == 0 ? 1 : 0)));
+                }
+                c.setItem(2, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.max(1, Math.round((3 + rnd.nextInt(5)) * lm))));
+                c.setItem(3, new ItemStack(ModItems.RATION_PACK.get(), 2 + rnd.nextInt(3)));
+                if (rnd.nextBoolean()) {
+                    c.setItem(4, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
+                }
                 if (rnd.nextInt(3) == 0) {
                     c.setItem(5, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
                 }
             } else {
-                c.setItem(0, new ItemStack(ModItems.ABYSS_SCRAP.get(), 6 + rnd.nextInt(10)));
-                c.setItem(1, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4 + rnd.nextInt(6)));
-                c.setItem(2, new ItemStack(ModItems.RATION_PACK.get(), 4 + rnd.nextInt(6)));
-                c.setItem(3, new ItemStack(ModItems.MED_INJECTOR.get(), 1 + rnd.nextInt(3)));
-                c.setItem(4, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1 + rnd.nextInt(2)));
-                c.setItem(5, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 4 + rnd.nextInt(8)));
+                c.setItem(0, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.max(2, Math.round((4 + rnd.nextInt(6)) * lm))));
+                c.setItem(1, new ItemStack(ModItems.SIGNAL_FLARE.get(), 2 + rnd.nextInt(4)));
+                c.setItem(2, new ItemStack(ModItems.RATION_PACK.get(), 2 + rnd.nextInt(3)));
+                c.setItem(3, new ItemStack(ModItems.MED_INJECTOR.get(), 1 + (rnd.nextInt(3) == 0 ? 1 : 0)));
+                c.setItem(4, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
+                c.setItem(5, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.max(2, Math.round((3 + rnd.nextInt(5)) * lm))));
                 if (rnd.nextInt(2) == 0) {
-                    c.setItem(6, new ItemStack(ModItems.ABYSS_CORE.get(), 1 + rnd.nextInt(2)));
+                    c.setItem(6, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
                 }
                 if (rnd.nextInt(6) == 0) {
                     c.setItem(7, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
                 }
-                if (rnd.nextInt(10) == 0) {
-                    // Very rare vault find — normally crafted from 2 Abyss Cores + Fuel Cell!
+                if (rnd.nextInt(12) == 0) {
                     c.setItem(8, new ItemStack(ModItems.REVIVE_BEACON.get(), 1));
                 }
             }
@@ -402,12 +407,17 @@ public final class CanyonPoiGenerator {
     }
 
     private static void placeLootBarrel(ServerLevel level, BlockPos pos, RandomSource rnd) {
-        level.setBlock(pos, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP),
+        float lm = GameStateSavedData.get(level).getDifficulty().getPoiLootMult();
+        Direction f = Direction.Plane.HORIZONTAL.getRandomDirection(rnd);
+        level.setBlock(pos, ModBlocks.CARGO_CRATE.get().defaultBlockState()
+                        .setValue(com.deadreckoning.train.CargoCrateBlock.FACING, f),
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        if (level.getBlockEntity(pos) instanceof BarrelBlockEntity b) {
-            b.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 5 + rnd.nextInt(8)));
-            b.setItem(1, new ItemStack(ModItems.ABYSS_SCRAP.get(), 4 + rnd.nextInt(6)));
-            b.setItem(2, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+        if (level.getBlockEntity(pos) instanceof com.deadreckoning.train.CargoCrateBlockEntity b) {
+            b.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.max(2, Math.round((3 + rnd.nextInt(5)) * lm))));
+            b.setItem(1, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.max(1, Math.round((2 + rnd.nextInt(4)) * lm))));
+            if (rnd.nextInt(3) == 0) {
+                b.setItem(2, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+            }
             b.setChanged();
         }
     }

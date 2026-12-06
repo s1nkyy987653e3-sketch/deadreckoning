@@ -78,6 +78,18 @@ public class CabSeatBlock extends HorizontalDirectionalBlock {
             return InteractionResult.PASS;
         }
 
+        Direction facing = state.getValue(FACING);
+        // Native Valkyrien Skies 2 ShipMountingEntity when train is running as a VS2 ship!
+        if (com.deadreckoning.compat.ValkyrienCompat.tryMountShipSeat(level, pos, player, facing)) {
+            level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.45F, 0.8F);
+            player.displayClientMessage(
+                    Component.literal("▸ Вы за пультом DR-1047 | Наведите на рычаг ТЯГИ/ТОРМОЗА (колёсико / ПКМ / ЛКМ) | Shift — встать")
+                            .withStyle(ChatFormatting.GREEN),
+                    true
+            );
+            return InteractionResult.CONSUME;
+        }
+
         List<SeatEntity> existing = level.getEntitiesOfClass(SeatEntity.class, new AABB(pos).inflate(0.2D));
         SeatEntity seat;
         if (!existing.isEmpty()) {
@@ -92,7 +104,6 @@ public class CabSeatBlock extends HorizontalDirectionalBlock {
             level.addFreshEntity(seat);
         }
 
-        Direction facing = state.getValue(FACING);
         float yaw = facing.toYRot();
         player.setYRot(yaw);
         player.setYHeadRot(yaw);

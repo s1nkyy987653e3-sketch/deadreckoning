@@ -130,8 +130,9 @@ public final class TrainPhysicsManager {
             case SW_HEADLIGHTS -> {
                 boolean on = !state.isHeadlightsOn();
                 state.setHeadlightsOn(on);
-                if (!state.isTrainAssembled()) {
-                    TrainBuilder.applyHeadlights(level, origin, on);
+                BlockPos blockOrigin = state.getTrainBlockOrigin();
+                if (!state.isTrainAssembled() && blockOrigin != null) {
+                    TrainBuilder.applyHeadlights(level, blockOrigin, on);
                 }
                 playSwitch(level, sfxPos, on);
                 sender.displayClientMessage(Component.literal("💡 ФАРЫ: " + (on ? "ВКЛ" : "ВЫКЛ"))
@@ -140,8 +141,9 @@ public final class TrainPhysicsManager {
             case SW_CAB_LIGHT -> {
                 boolean on = !state.isCabLightOn();
                 state.setCabLightOn(on);
-                if (!state.isTrainAssembled()) {
-                    TrainBuilder.applyCabLights(level, origin, on);
+                BlockPos blockOrigin = state.getTrainBlockOrigin();
+                if (!state.isTrainAssembled() && blockOrigin != null) {
+                    TrainBuilder.applyCabLights(level, blockOrigin, on);
                 }
                 playSwitch(level, sfxPos, on);
                 sender.displayClientMessage(Component.literal("🕯 СВЕТ КАБИНЫ: " + (on ? "ВКЛ" : "ВЫКЛ"))
@@ -175,8 +177,9 @@ public final class TrainPhysicsManager {
             case SW_DOORS -> {
                 boolean open = !state.isDoorsOpen();
                 state.setDoorsOpen(open);
-                if (!state.isTrainAssembled()) {
-                    TrainBuilder.applyAirlockDoors(level, origin, open);
+                BlockPos blockOrigin = state.getTrainBlockOrigin();
+                if (!state.isTrainAssembled() && blockOrigin != null) {
+                    TrainBuilder.applyAirlockDoors(level, blockOrigin, open);
                 }
                 BlockPos doorCenter = origin.offset(-5, 1, 0);
                 level.playSound(null, doorCenter,
@@ -384,11 +387,14 @@ public final class TrainPhysicsManager {
 
         state.setVelocityBps(vel);
 
-        // Fuel burn + Rail Tick siphon + Boiler damage penalty + Boiler upgrade savings
+        // Fuel burn + Rail Tick siphon + Boiler damage penalty + Boiler upgrade savings + difficulty scaling
         if ((throttle != 0 && hasFuel) || (latched > 0 && hasFuel)) {
             float dmgPenalty = boilerHp < 35 ? 1.38F : 1.0F;
-            float baseBurn = throttle != 0 ? (0.045F + Math.abs(throttle) * 0.040F) * state.getBoilerFuelBurnMultiplier() * dmgPenalty : 0.0F;
-            float tickBurn = latched * 0.065F;
+            float diffBurn = state.getDifficulty().getFuelBurnMult();
+            float baseBurn = throttle != 0
+                    ? (0.045F + Math.abs(throttle) * 0.040F) * state.getBoilerFuelBurnMultiplier() * dmgPenalty * diffBurn
+                    : 0.0F;
+            float tickBurn = latched * 0.065F * diffBurn;
             float burnAcc = state.getFuelBurnAccumulator() + baseBurn + tickBurn;
             if (burnAcc >= 1.0F) {
                 int used = (int) burnAcc;
@@ -423,34 +429,57 @@ public final class TrainPhysicsManager {
         }
 
         // ═══════════════════════════════════════════════════════════════════════
-        // SMOOTH FLOATING-POINT CONTRAPTION MOVEMENT (ZERO TELEPORT / ZERO JITTER!)
+        // SMOOTH RAIL MOVEMENT:
+        // 1) Native Valkyrien Skies 2 persistent ServerShip (when VS2 is installed)
+        // 2) Upgraded built-in floating-point contraption entity (standalone fallback)
         // ═══════════════════════════════════════════════════════════════════════
-        boolean wantsMove = Math.abs(vel) >= 0.025F || (throttle != 0 && hasFuel && brake < 4);
-        if (wantsMove) {
-            state.setStopHoldTicks(0);
-            if (!state.isTrainAssembled()) {
-                TrainContraptionManager.assemble(level, state);
-            }
-            if (Math.abs(vel) > 0.001F) {
-                double deltaX = vel * 0.05D;
-                TrainContraptionManager.advanceSmooth(level, state, deltaX);
+        if (state.hasVsShip() && com.deadreckoning.compat.ValkyrienCompat.isLoaded()) {
+            double deltaX = Math.abs(vel) > 0.001F ? vel * 0.05D : 0.0D;
+            if (com.deadreckoning.compat.ValkyrienCompat.tickTrainShip(level, state, vel, deltaX)) {
                 exactX = state.getExactTrainX();
                 origin = state.getTrainOrigin();
-
-                // Awaken Void Wall once the train glides forward past 1.5 blocks
                 if (state.isWallArmedPendingMove() && exactX >= state.getStartX() + 1.5D) {
                     awakenVoidWall(level, state, origin);
                 }
+            } else {
+                state.clearVsShip();
             }
-        } else if (state.isTrainAssembled()) {
-            // Brief settle delay (8 ticks = 0.4s) before snapping cleanly back into world blocks
-            int hold = state.getStopHoldTicks() + 1;
-            state.setStopHoldTicks(hold);
-            if (hold >= 8) {
+        } else {
+            boolean wantsMove = Math.abs(vel) >= 0.025F || (throttle != 0 && hasFuel && brake < 4);
+            if (wantsMove) {
                 state.setStopHoldTicks(0);
-                TrainContraptionManager.disassemble(level, state);
-                origin = state.getTrainOrigin();
-                exactX = state.getExactTrainX();
+                if (!state.isTrainAssembled()) {
+                    // If VS2 is installed on an older world whose train wasn't yet converted, assemble it once now!
+                    if (com.deadreckoning.compat.ValkyrienCompat.isLoaded()
+                            && com.deadreckoning.compat.ValkyrienCompat.assembleTrainShip(level, origin, state)) {
+                        com.deadreckoning.compat.ValkyrienCompat.tickTrainShip(level, state, vel, vel * 0.05D);
+                        exactX = state.getExactTrainX();
+                        origin = state.getTrainOrigin();
+                    } else {
+                        TrainContraptionManager.assemble(level, state);
+                    }
+                }
+                if (state.isTrainAssembled() && Math.abs(vel) > 0.001F) {
+                    double deltaX = vel * 0.05D;
+                    TrainContraptionManager.advanceSmooth(level, state, deltaX);
+                    exactX = state.getExactTrainX();
+                    origin = state.getTrainOrigin();
+
+                    // Awaken Void Wall once the train glides forward past 1.5 blocks
+                    if (state.isWallArmedPendingMove() && exactX >= state.getStartX() + 1.5D) {
+                        awakenVoidWall(level, state, origin);
+                    }
+                }
+            } else if (state.isTrainAssembled()) {
+                // Brief settle delay (8 ticks = 0.4s) before snapping cleanly back into world blocks
+                int hold = state.getStopHoldTicks() + 1;
+                state.setStopHoldTicks(hold);
+                if (hold >= 8) {
+                    state.setStopHoldTicks(0);
+                    TrainContraptionManager.disassemble(level, state);
+                    origin = state.getTrainOrigin();
+                    exactX = state.getExactTrainX();
+                }
             }
         }
 

@@ -10,8 +10,11 @@ import com.deadreckoning.train.CabCrtPanelBlock;
 import com.deadreckoning.train.CabGaugesBlock;
 import com.deadreckoning.train.CabLineMapBlock;
 import com.deadreckoning.train.CabSeatBlock;
+import com.deadreckoning.train.CargoCrateBlock;
 import com.deadreckoning.train.CassetteDeckBlock;
 import com.deadreckoning.train.RepairNodeBlock;
+import com.deadreckoning.train.SupplyLockerBlock;
+import com.deadreckoning.train.TrainLadderBlock;
 import com.deadreckoning.train.UpgradeStationBlock;
 import com.deadreckoning.train.CatenaryStrutBlock;
 import com.deadreckoning.train.CautionSignBlock;
@@ -338,6 +341,36 @@ public final class ModBlocks {
                     .sound(SoundType.METAL)
                     .noOcclusion()
                     .lightLevel(state -> 10))
+    );
+
+    // v2.3 stylized custom storage containers & freestanding steel boarding ladder
+    public static final RegistryObject<Block> SUPPLY_LOCKER = BLOCKS.register(
+            "supply_locker",
+            () -> new SupplyLockerBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY)
+                    .strength(4.0F, 16.0F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(SupplyLockerBlock.OPEN) ? 5 : 2))
+    );
+
+    public static final RegistryObject<Block> CARGO_CRATE = BLOCKS.register(
+            "cargo_crate",
+            () -> new CargoCrateBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(3.5F, 14.0F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(CargoCrateBlock.OPEN) ? 4 : 2))
+    );
+
+    public static final RegistryObject<Block> TRAIN_LADDER = BLOCKS.register(
+            "train_ladder",
+            () -> new TrainLadderBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(2.5F, 12.0F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion())
     );
 
     private ModBlocks() {

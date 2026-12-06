@@ -217,7 +217,12 @@ public final class CabControlClientHandler {
                 {"UPGRADE",  new AABB(-7.0, 1.0, -1.0, -6.0, 2.05, 0.0)},
                 {"TETHER",   new AABB(-6.0, 1.0, -1.0, -5.0, 2.0, 0.0)},
                 {"STORAGE",  new AABB(-4.0, 1.0, 1.0, -1.0, 2.0, 2.0)},
-                {"WORK",     new AABB(-4.0, 1.0, -1.0, -1.0, 2.0, 0.0)}
+                {"WORK",     new AABB(-4.0, 1.0, -1.0, -1.0, 2.0, 0.0)},
+                {"BOARD_L1", new AABB(-5.2, -1.0, -3.2, -3.8, 1.2, -2.0)},
+                {"BOARD_R1", new AABB(-5.2, -1.0,  3.0, -3.8, 1.2,  4.2)},
+                {"BOARD_L2", new AABB(-13.2, -1.0, -3.2, -11.8, 1.2, -2.0)},
+                {"BOARD_R2", new AABB(-13.2, -1.0,  3.0, -11.8, 1.2,  4.2)},
+                {"BOARD_BK", new AABB(-16.2, -1.0, -0.2, -14.8, 1.2,  1.2)}
         };
 
         for (Object[] row : boxes) {
@@ -261,7 +266,9 @@ public final class CabControlClientHandler {
             case "TETHER" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_TETHER), null,
                     TrainInteractPacket.Target.TETHER, "ЯКОРЬ-ЛЕБЁДКА", "ПКМ — трос / подмотка");
             case "STORAGE", "WORK" -> new HoveredControl(origin, null,
-                    TrainInteractPacket.Target.STORAGE_HINT, "СКЛАД / МАСТЕРСКАЯ", "Остановите поезд для доступа");
+                    TrainInteractPacket.Target.STORAGE_HINT, "ШКАФЫ / МАСТЕРСКАЯ", "Остановите поезд для доступа");
+            case "BOARD_L1", "BOARD_R1", "BOARD_L2", "BOARD_R2", "BOARD_BK" -> new HoveredControl(origin, null,
+                    TrainInteractPacket.Target.BOARD, "БОРТОВАЯ ЛЕСТНИЦА", "ПКМ — подняться на поезд");
             default -> null;
         };
     }

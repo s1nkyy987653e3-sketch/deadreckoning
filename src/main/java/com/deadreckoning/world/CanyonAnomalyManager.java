@@ -28,6 +28,12 @@ public final class CanyonAnomalyManager {
     private CanyonAnomalyManager() {
     }
 
+    private static int nextCooldown(RandomSource rnd, GameStateSavedData state) {
+        int base = MIN_COOLDOWN_TICKS + rnd.nextInt(MAX_COOLDOWN_TICKS - MIN_COOLDOWN_TICKS);
+        float mult = state.getDifficulty().getAnomalyCooldownMult() * state.getAnomalyPreset().getCooldownMult();
+        return Math.max(35 * 20, Math.round(base * mult));
+    }
+
     public static void tick(ServerLevel level, GameStateSavedData state) {
         if (!state.isGameStarted() || !state.isTrainBuilt() || state.isWallArmedPendingMove()) {
             if (state.getAnomalyType() != CanyonAnomalyType.NONE) {
@@ -43,7 +49,7 @@ public final class CanyonAnomalyManager {
         if (active == CanyonAnomalyType.NONE) {
             int cd = state.getAnomalyCooldownTicks();
             if (cd <= 0) {
-                state.setAnomalyCooldownTicks(MIN_COOLDOWN_TICKS + rnd.nextInt(MAX_COOLDOWN_TICKS - MIN_COOLDOWN_TICKS));
+                state.setAnomalyCooldownTicks(nextCooldown(rnd, state));
                 return;
             }
             cd--;
@@ -69,7 +75,7 @@ public final class CanyonAnomalyManager {
         if (rem <= 0) {
             announceAnomaly(level, active, false);
             state.setAnomaly(CanyonAnomalyType.NONE, 0);
-            state.setAnomalyCooldownTicks(MIN_COOLDOWN_TICKS + rnd.nextInt(MAX_COOLDOWN_TICKS - MIN_COOLDOWN_TICKS));
+            state.setAnomalyCooldownTicks(nextCooldown(rnd, state));
             TrainPhysicsManager.syncTrainStateToAll(level, state);
             return;
         }

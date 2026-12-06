@@ -71,7 +71,8 @@ public class MedInjectorItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("Авто-лечение при ударе моба (в инвентаре)").withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.literal("ПКМ — ввести вручную (+3 ❤ и регенерация)").withStyle(ChatFormatting.GRAY));
+        DescribedItem.appendStandard(tooltip, "МЕДИЦИНА", ChatFormatting.GREEN,
+                "Авто-лечение при ударе моба, пока лежит в инвентаре (+3 ❤ и регенерация).",
+                "ПКМ — ввести вручную при ранении (перезарядка 4 сек.)");
     }
 }

@@ -61,6 +61,8 @@ public class OxygenCanisterItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("ПКМ — восполнить +55% кислорода скафандра").withStyle(ChatFormatting.AQUA));
+        DescribedItem.appendStandard(tooltip, "КИСЛОРОД", ChatFormatting.AQUA,
+                "Запасной баллон высокого давления для скафандра Ныряльщика.",
+                "ПКМ — мгновенно восполнить +55% кислорода");
     }
 }

@@ -1,5 +1,6 @@
 package com.deadreckoning.world;
 
+import com.deadreckoning.registry.ModBlocks;
 import com.deadreckoning.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -179,24 +180,21 @@ public final class WorldCorridorGenerator {
         level.setBlock(base.offset(-1, 2, -1), Blocks.LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(base.offset(1, 2, 1), Blocks.SOUL_LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
 
-        // Central loot chest packed with fuel & expedition goods
+        // Central stylized supply locker packed with fuel & expedition goods
         BlockPos chestPos = base.offset(0, 1, 0);
-        level.setBlock(chestPos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
-            chest.setItem(0, new ItemStack(Items.COAL, 10 + rng.nextInt(14)));
-            chest.setItem(1, new ItemStack(Items.IRON_INGOT, 3 + rng.nextInt(7)));
-            chest.setItem(2, new ItemStack(Items.COPPER_INGOT, 4 + rng.nextInt(8)));
-            chest.setItem(3, new ItemStack(Items.COOKED_BEEF, 4 + rng.nextInt(7)));
-            chest.setItem(4, new ItemStack(Items.TORCH, 8 + rng.nextInt(12)));
-            chest.setItem(5, new ItemStack(ModItems.SIGNAL_FLARE.get(), 2 + rng.nextInt(4)));
-            if (rng.nextFloat() < 0.45F) {
-                chest.setItem(6, new ItemStack(Items.GOLD_INGOT, 2 + rng.nextInt(4)));
-            }
-            if (rng.nextFloat() < 0.28F) {
-                chest.setItem(7, new ItemStack(Items.DIAMOND, 1 + rng.nextInt(2)));
-            }
+        level.setBlock(chestPos, ModBlocks.SUPPLY_LOCKER.get().defaultBlockState()
+                .setValue(com.deadreckoning.train.SupplyLockerBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        if (level.getBlockEntity(chestPos) instanceof com.deadreckoning.train.SupplyLockerBlockEntity chest) {
+            chest.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 5 + rng.nextInt(7)));
+            chest.setItem(1, new ItemStack(ModItems.ABYSS_SCRAP.get(), 3 + rng.nextInt(5)));
+            chest.setItem(2, new ItemStack(ModItems.RATION_PACK.get(), 2 + rng.nextInt(3)));
+            chest.setItem(3, new ItemStack(ModItems.CAB_LAMP_ITEM.get(), 2 + rng.nextInt(3)));
+            chest.setItem(4, new ItemStack(ModItems.SIGNAL_FLARE.get(), 2 + rng.nextInt(3)));
             if (rng.nextFloat() < 0.35F) {
-                chest.setItem(8, new ItemStack(Items.COAL_BLOCK, 1 + rng.nextInt(2)));
+                chest.setItem(5, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
+            }
+            if (rng.nextFloat() < 0.40F) {
+                chest.setItem(6, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 1));
             }
             chest.setChanged();
         }
@@ -244,34 +242,31 @@ public final class WorldCorridorGenerator {
         level.setBlock(base.offset(2, 4, 2), Blocks.LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(base.offset(-1, 1, -1), Blocks.COBWEB.defaultBlockState(), Block.UPDATE_CLIENTS);
 
-        // Loot chest + supply barrel
+        // Stylized locker + cargo crate
         BlockPos chestPos = base.offset(1, 1, 0);
-        level.setBlock(chestPos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
-            chest.setItem(0, new ItemStack(Items.COAL, 12 + rng.nextInt(16)));
-            chest.setItem(1, new ItemStack(Items.IRON_INGOT, 4 + rng.nextInt(8)));
-            chest.setItem(2, new ItemStack(Items.REDSTONE, 6 + rng.nextInt(10)));
-            chest.setItem(3, new ItemStack(Items.ARROW, 12 + rng.nextInt(16)));
-            chest.setItem(4, new ItemStack(Items.BREAD, 6 + rng.nextInt(8)));
-            chest.setItem(5, new ItemStack(ModItems.SIGNAL_FLARE.get(), 2 + rng.nextInt(3)));
-            if (rng.nextFloat() < 0.4F) {
-                chest.setItem(6, new ItemStack(Items.BOW, 1));
+        level.setBlock(chestPos, ModBlocks.SUPPLY_LOCKER.get().defaultBlockState()
+                .setValue(com.deadreckoning.train.SupplyLockerBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        if (level.getBlockEntity(chestPos) instanceof com.deadreckoning.train.SupplyLockerBlockEntity chest) {
+            chest.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 5 + rng.nextInt(7)));
+            chest.setItem(1, new ItemStack(ModItems.ABYSS_SCRAP.get(), 3 + rng.nextInt(5)));
+            chest.setItem(2, new ItemStack(ModItems.RATION_PACK.get(), 2 + rng.nextInt(3)));
+            chest.setItem(3, new ItemStack(ModItems.SIGNAL_FLARE.get(), 2 + rng.nextInt(3)));
+            if (rng.nextFloat() < 0.45F) {
+                chest.setItem(4, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
             }
             if (rng.nextFloat() < 0.35F) {
-                chest.setItem(7, new ItemStack(Items.IRON_CHESTPLATE, 1));
-            }
-            if (rng.nextFloat() < 0.30F) {
-                chest.setItem(8, new ItemStack(Items.EMERALD, 2 + rng.nextInt(4)));
+                chest.setItem(5, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
             }
             chest.setChanged();
         }
 
         BlockPos barrelPos = base.offset(1, 1, -1);
-        level.setBlock(barrelPos, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), Block.UPDATE_ALL);
-        if (level.getBlockEntity(barrelPos) instanceof BarrelBlockEntity barrel) {
-            barrel.setItem(0, new ItemStack(Items.OAK_LOG, 8 + rng.nextInt(12)));
-            barrel.setItem(1, new ItemStack(Items.CHARCOAL, 8 + rng.nextInt(10)));
-            barrel.setItem(2, new ItemStack(Items.TORCH, 10 + rng.nextInt(10)));
+        level.setBlock(barrelPos, ModBlocks.CARGO_CRATE.get().defaultBlockState()
+                .setValue(com.deadreckoning.train.CargoCrateBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        if (level.getBlockEntity(barrelPos) instanceof com.deadreckoning.train.CargoCrateBlockEntity barrel) {
+            barrel.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 4 + rng.nextInt(5)));
+            barrel.setItem(1, new ItemStack(ModItems.ABYSS_SCRAP.get(), 2 + rng.nextInt(3)));
+            barrel.setItem(2, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
             barrel.setChanged();
         }
 
@@ -349,17 +344,15 @@ public final class WorldCorridorGenerator {
         level.setBlock(base.offset(2, 4, 2), Blocks.SPRUCE_PLANKS.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(base.offset(2, 5, 2), Blocks.LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
 
-        // Miner's barrel beside the rig
+        // Miner's stylized cargo crate beside the rig
         BlockPos barrelPos = base.offset(-2, 1, 0);
-        fillColumnDown(level, base.offset(-2, 0, 0), 3, Blocks.COBBLESTONE.defaultBlockState());
-        level.setBlock(barrelPos, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), Block.UPDATE_ALL);
-        if (level.getBlockEntity(barrelPos) instanceof BarrelBlockEntity barrel) {
-            barrel.setItem(0, new ItemStack(Items.COAL, 14 + rng.nextInt(14)));
-            barrel.setItem(1, new ItemStack(Items.RAW_IRON, 5 + rng.nextInt(8)));
-            barrel.setItem(2, new ItemStack(Items.TORCH, 12 + rng.nextInt(12)));
-            if (rng.nextFloat() < 0.5F) {
-                barrel.setItem(3, new ItemStack(Items.IRON_PICKAXE, 1));
-            }
+        fillColumnDown(level, base.offset(-2, 0, 0), 3, ModBlocks.VIADUCT_MASONRY.get().defaultBlockState());
+        level.setBlock(barrelPos, ModBlocks.CARGO_CRATE.get().defaultBlockState()
+                .setValue(com.deadreckoning.train.CargoCrateBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
+        if (level.getBlockEntity(barrelPos) instanceof com.deadreckoning.train.CargoCrateBlockEntity barrel) {
+            barrel.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 4 + rng.nextInt(6)));
+            barrel.setItem(1, new ItemStack(ModItems.ABYSS_SCRAP.get(), 3 + rng.nextInt(4)));
+            barrel.setItem(2, new ItemStack(ModItems.CAB_LAMP_ITEM.get(), 2));
             barrel.setChanged();
         }
     }
@@ -393,21 +386,18 @@ public final class WorldCorridorGenerator {
         level.setBlock(base.offset(2, 4, 0), Blocks.RED_CONCRETE.defaultBlockState(), Block.UPDATE_CLIENTS);
 
         BlockPos chestPos = base.offset(1, 1, 0);
-        level.setBlock(chestPos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
-        if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
-            chest.setItem(0, new ItemStack(Items.GOLDEN_APPLE, 1 + rng.nextInt(2)));
-            chest.setItem(1, new ItemStack(Items.COOKED_BEEF, 8 + rng.nextInt(8)));
-            chest.setItem(2, new ItemStack(Items.COAL_BLOCK, 1 + rng.nextInt(3)));
-            chest.setItem(3, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4 + rng.nextInt(5)));
-            chest.setItem(4, new ItemStack(Items.GLOWSTONE_DUST, 4 + rng.nextInt(6)));
-            if (rng.nextFloat() < 0.45F) {
-                chest.setItem(5, new ItemStack(Items.SHIELD, 1));
-            }
+        level.setBlock(chestPos, com.deadreckoning.registry.ModBlocks.SUPPLY_LOCKER.get().defaultBlockState()
+                .setValue(com.deadreckoning.train.SupplyLockerBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        if (level.getBlockEntity(chestPos) instanceof com.deadreckoning.train.SupplyLockerBlockEntity chest) {
+            chest.setItem(0, new ItemStack(ModItems.MED_INJECTOR.get(), 1 + rng.nextInt(2)));
+            chest.setItem(1, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1 + rng.nextInt(2)));
+            chest.setItem(2, new ItemStack(ModItems.RATION_PACK.get(), 3 + rng.nextInt(3)));
+            chest.setItem(3, new ItemStack(ModItems.SIGNAL_FLARE.get(), 2 + rng.nextInt(3)));
             if (rng.nextFloat() < 0.35F) {
-                chest.setItem(6, new ItemStack(Items.IRON_HELMET, 1));
+                chest.setItem(4, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
             }
-            if (rng.nextFloat() < 0.35F) {
-                chest.setItem(7, new ItemStack(Items.IRON_BOOTS, 1));
+            if (rng.nextFloat() < 0.25F) {
+                chest.setItem(5, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
             }
             chest.setChanged();
         }

@@ -2,22 +2,23 @@ package com.deadreckoning.train;
 
 /**
  * Persistent cooperative upgrades installed at the Train Upgrade Station inside Car 2.
+ * Tuned so Level 1 requires looting real canyon POIs (never free at expedition start!).
  */
 public enum TrainUpgradeType {
     TETHER(0, "Удлинитель троса", "Дальность троса + быстрая лебёдка",
-            new int[]{6, 12, 18}, new int[]{0, 1, 2},
+            new int[]{10, 18, 28}, new int[]{1, 2, 4},
             new String[]{"60м", "75м", "90м", "110м"}),
     BOILER(1, "Усиленный котёл", "Макс. топливо, скорость и экономия",
-            new int[]{8, 14, 22}, new int[]{1, 2, 3},
+            new int[]{12, 22, 34}, new int[]{1, 3, 5},
             new String[]{"База", "+10% / 620", "+20% / 760", "+30% / 920"}),
     HEADLIGHT(2, "Дуговой прожектор", "Дальность радара + ослабление мобов",
-            new int[]{6, 10, 16}, new int[]{0, 1, 2},
+            new int[]{8, 16, 26}, new int[]{1, 2, 3},
             new String[]{"100м", "125м", "150м", "180м"}),
     HULL(3, "Бронеобшивка", "Стойкость узлов к поломкам и клещам",
-            new int[]{8, 14, 20}, new int[]{0, 1, 2},
+            new int[]{10, 20, 32}, new int[]{1, 2, 4},
             new String[]{"0%", "-25% износа", "-45% износа", "-65% износа"}),
     OXYGEN(4, "Компрессор O₂", "Экономия кислорода Ныряльщика",
-            new int[]{6, 12, 18}, new int[]{0, 1, 2},
+            new int[]{9, 18, 28}, new int[]{1, 2, 3},
             new String[]{"База", "-20% O₂", "-35% O₂", "-50% O₂"});
 
     public static final int MAX_LEVEL = 3;
