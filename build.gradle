@@ -66,12 +66,23 @@ repositories {
             includeGroup "maven.modrinth"
         }
     }
+    maven {
+        name = "Valkyrien Skies"
+        url = "https://maven.valkyrienskies.org"
+        content {
+            includeGroup "org.valkyrienskies"
+            includeGroup "org.valkyrienskies.core"
+        }
+    }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     // Optional native Valkyrien Skies 2 (1.20.1-forge-2.4.11) physics backend for smooth moving train ship
     compileOnly fg.deobf("maven.modrinth:V5ujR2yw:pOkdwuUh")
+    compileOnly("org.valkyrienskies.core:api:1.1.0+cf208d8b56") { transitive = false }
+    compileOnly("org.valkyrienskies.core:internal:1.1.0+cf208d8b56") { transitive = false }
+    compileOnly("org.valkyrienskies.core:util:1.1.0+cf208d8b56") { transitive = false }
     compileOnly "org.jetbrains.kotlin:kotlin-stdlib:1.9.22"
 }
 
