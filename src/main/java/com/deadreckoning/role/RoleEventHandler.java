@@ -174,7 +174,12 @@ public final class RoleEventHandler {
             return;
         }
         ServerLevel level = player.serverLevel();
-        boolean exposed = isExposedToOpenSky(level, player);
+        // While the train glides smoothly as a TrainContraptionEntity, its covered armored cars shield the Dispatcher!
+        com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(level);
+        boolean shelteredInTrain = gs.isTrainAssembled()
+                && (player.getVehicle() instanceof com.deadreckoning.train.TrainContraptionEntity
+                || gs.isInsideTrainShelter(player.getX(), player.getY(), player.getZ()));
+        boolean exposed = !shelteredInTrain && isExposedToOpenSky(level, player);
 
         if (exposed) {
             int counter = data.getExposureTickCounter() + 1;

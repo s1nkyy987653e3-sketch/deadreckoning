@@ -3,6 +3,8 @@ package com.deadreckoning.client;
 import com.deadreckoning.DeadReckoningMod;
 import com.deadreckoning.client.entity.CinderStalkerModel;
 import com.deadreckoning.client.entity.CinderStalkerRenderer;
+import com.deadreckoning.client.entity.RailTickModel;
+import com.deadreckoning.client.entity.RailTickRenderer;
 import com.deadreckoning.client.entity.RailWraithModel;
 import com.deadreckoning.client.entity.RailWraithRenderer;
 import com.deadreckoning.client.entity.SlagBoltRenderer;
@@ -37,13 +39,16 @@ public final class ClientModEvents {
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(CinderStalkerModel.LAYER_LOCATION, CinderStalkerModel::createBodyLayer);
         event.registerLayerDefinition(RailWraithModel.LAYER_LOCATION, RailWraithModel::createBodyLayer);
+        event.registerLayerDefinition(RailTickModel.LAYER_LOCATION, RailTickModel::createBodyLayer);
     }
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SEAT.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.TRAIN_CONTRAPTION.get(), TrainContraptionRenderer::new);
         event.registerEntityRenderer(ModEntities.CINDER_STALKER.get(), CinderStalkerRenderer::new);
         event.registerEntityRenderer(ModEntities.RAIL_WRAITH.get(), RailWraithRenderer::new);
+        event.registerEntityRenderer(ModEntities.RAIL_TICK.get(), RailTickRenderer::new);
         event.registerEntityRenderer(ModEntities.SLAG_BOLT.get(), SlagBoltRenderer::new);
 
         event.registerBlockEntityRenderer(ModBlockEntities.CAB_CONTROLS.get(), CabControlsRenderer::new);
@@ -51,6 +56,9 @@ public final class ClientModEvents {
         event.registerBlockEntityRenderer(ModBlockEntities.CAB_CRT_PANEL.get(), CabCrtRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CAB_LINE_MAP.get(), CabLineMapRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.LOBBY_PANEL.get(), LobbyPanelRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CASSETTE_DECK.get(), CassetteDeckRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.REPAIR_NODE.get(), RepairNodeRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.UPGRADE_STATION.get(), UpgradeStationRenderer::new);
     }
 
     @SubscribeEvent
@@ -75,6 +83,7 @@ public final class ClientModEvents {
             ClientSonarState.reset();
             ClientLobbyState.reset();
             ClientTrainState.reset();
+            SmoothTrainClientHandler.stopAll();
         }
     }
 }

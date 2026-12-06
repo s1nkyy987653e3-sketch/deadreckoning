@@ -28,9 +28,14 @@ public class CabGaugesRenderer implements BlockEntityRenderer<CabGaugesBlockEnti
     @Override
     public void render(CabGaugesBlockEntity be, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
+        Direction facing = be.getBlockState().getValue(CabGaugesBlock.FACING);
+        renderModel(facing, font, pose, buffers, packedLight);
+    }
+
+    public static void renderModel(Direction facing, Font font, PoseStack pose,
+                                   MultiBufferSource buffers, int packedLight) {
         ClientTrainState.stepAnimation();
 
-        Direction facing = be.getBlockState().getValue(CabGaugesBlock.FACING);
         long now = System.currentTimeMillis();
         boolean blinkFast = ((now / 280L) & 1L) == 0L;
 
@@ -143,7 +148,7 @@ public class CabGaugesRenderer implements BlockEntityRenderer<CabGaugesBlockEnti
         pose.popPose();
     }
 
-    private void drawDial(PoseStack pose, MultiBufferSource buffers, net.minecraft.resources.ResourceLocation tex,
+    private static void drawDial(PoseStack pose, MultiBufferSource buffers, net.minecraft.resources.ResourceLocation tex,
                           float cx, float y0, float y1, float size, float needleDeg, int needleColor) {
         float half = size * 0.5F;
         VertexConsumer tv = Render3DUtil.textured(buffers, tex);

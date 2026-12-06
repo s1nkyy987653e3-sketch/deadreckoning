@@ -1,6 +1,9 @@
 package com.deadreckoning.world;
 
+import com.deadreckoning.item.LoreCassetteItem;
 import com.deadreckoning.role.PlayerRole;
+import com.deadreckoning.train.RepairNodeType;
+import com.deadreckoning.train.TrainUpgradeType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -18,8 +21,9 @@ import java.util.UUID;
 
 /**
  * Persistent server-side state storing Lobby settings, player role picks,
- * Armored Expedition Train (DR-1047) physics/switches, Void Wall delayed awakening,
- * active canyon signal gates, and legacy Walker Base fields.
+ * Armored Expedition Train (DR-1047) continuous contraption snapshot & physics,
+ * subsystem repair health, 5 persistent upgrades, canyon anomalies, lore cassette playback,
+ * Void Wall delayed awakening, active signal gates, and legacy Walker Base fields.
  */
 public class GameStateSavedData extends SavedData {
     public static final String DATA_NAME = "deadreckoning_game_state";
@@ -46,8 +50,14 @@ public class GameStateSavedData extends SavedData {
     private boolean trainBuilt = false;
     @Nullable
     private BlockPos trainOrigin = null;
+    private boolean trainAssembled = false;
+    @Nullable
+    private UUID trainEntityUuid = null;
+    private double exactTrainX = 0.0D;
+    private ListTag savedTrainBlocks = new ListTag();
+
     private int throttle = 0;         // -1 (REV), 0 (N), 1..4 (FWD)
-    private int brake = 1;            // 0..4 (start with gentle parking brake engaged)
+    private int brake = 1;            // 0..4
     private float velocityBps = 0.0F;
     private float tractionKn = 0.0F;
     private float brakeBar = 8.4F;
@@ -60,7 +70,30 @@ public class GameStateSavedData extends SavedData {
     private int sanderTicks = 0;
     private int hornTicks = 0;
     private int radarPingTicks = 0;
+    private int stopHoldTicks = 0;
     private final List<Integer> closedGateXs = new ArrayList<>();
+
+    // v2.2 Subsystem Repair Integrity (0..100%)
+    private int boilerHp = 100;
+    private int brakesHp = 100;
+    private int sonarHp = 100;
+    private float boilerWearAcc = 0.0F;
+    private float brakesWearAcc = 0.0F;
+    private float sonarWearAcc = 0.0F;
+    private int latchedTickCount = 0;
+
+    // v2.2 Persistent Train Upgrades (Lv 0..3)
+    private final int[] upgradeLevels = new int[5];
+
+    // v2.2 Weather / Anomaly Events
+    private CanyonAnomalyType anomalyType = CanyonAnomalyType.NONE;
+    private int anomalyTicksRemaining = 0;
+    private int anomalyCooldownTicks = 110 * 20;
+
+    // v2.2 3D Cassette Deck Playback State
+    private int loadedCassetteId = 0; // 0 = empty, 1..4 = tape
+    private boolean cassettePlaying = false;
+    private int cassettePlayTick = 0;
 
     // Shared fuel / distance / legacy walker fields
     private boolean walkerBuilt = false;
@@ -112,6 +145,17 @@ public class GameStateSavedData extends SavedData {
         if (d.trainBuilt) {
             d.trainOrigin = new BlockPos(tag.getInt("TrainX"), tag.getInt("TrainY"), tag.getInt("TrainZ"));
         }
+        d.trainAssembled = tag.getBoolean("TrainAssembled");
+        if (tag.hasUUID("TrainEntityUuid")) {
+            d.trainEntityUuid = tag.getUUID("TrainEntityUuid");
+        }
+        d.exactTrainX = tag.contains("ExactTrainX")
+                ? tag.getDouble("ExactTrainX")
+                : (d.trainOrigin != null ? d.trainOrigin.getX() : 0.0D);
+        if (tag.contains("SavedTrainBlocks", Tag.TAG_LIST)) {
+            d.savedTrainBlocks = tag.getList("SavedTrainBlocks", Tag.TAG_COMPOUND).copy();
+        }
+
         d.throttle = Mth.clamp(tag.getInt("Throttle"), -1, 4);
         d.brake = tag.contains("Brake") ? Mth.clamp(tag.getInt("Brake"), 0, 4) : 1;
         d.velocityBps = tag.getFloat("VelocityBps");
@@ -126,6 +170,23 @@ public class GameStateSavedData extends SavedData {
         d.sanderTicks = tag.getInt("SanderTicks");
         d.hornTicks = tag.getInt("HornTicks");
         d.radarPingTicks = tag.getInt("RadarPingTicks");
+
+        d.boilerHp = tag.contains("BoilerHp") ? Mth.clamp(tag.getInt("BoilerHp"), 0, 100) : 100;
+        d.brakesHp = tag.contains("BrakesHp") ? Mth.clamp(tag.getInt("BrakesHp"), 0, 100) : 100;
+        d.sonarHp = tag.contains("SonarHp") ? Mth.clamp(tag.getInt("SonarHp"), 0, 100) : 100;
+
+        int[] upg = tag.getIntArray("UpgradeLevels");
+        for (int i = 0; i < Math.min(5, upg.length); i++) {
+            d.upgradeLevels[i] = Mth.clamp(upg[i], 0, TrainUpgradeType.MAX_LEVEL);
+        }
+
+        d.anomalyType = CanyonAnomalyType.byId(tag.getInt("AnomalyType"));
+        d.anomalyTicksRemaining = Math.max(0, tag.getInt("AnomalyTicks"));
+        d.anomalyCooldownTicks = tag.contains("AnomalyCooldown") ? Math.max(0, tag.getInt("AnomalyCooldown")) : 110 * 20;
+
+        d.loadedCassetteId = Mth.clamp(tag.getInt("LoadedCassette"), 0, 4);
+        d.cassettePlaying = false; // Don't auto-play audio across world reload
+        d.cassettePlayTick = 0;
 
         int[] gates = tag.getIntArray("ClosedGates");
         for (int gx : gates) {
@@ -176,6 +237,15 @@ public class GameStateSavedData extends SavedData {
             tag.putInt("TrainY", trainOrigin.getY());
             tag.putInt("TrainZ", trainOrigin.getZ());
         }
+        tag.putBoolean("TrainAssembled", trainAssembled);
+        if (trainEntityUuid != null) {
+            tag.putUUID("TrainEntityUuid", trainEntityUuid);
+        }
+        tag.putDouble("ExactTrainX", exactTrainX);
+        if (trainAssembled && !savedTrainBlocks.isEmpty()) {
+            tag.put("SavedTrainBlocks", savedTrainBlocks.copy());
+        }
+
         tag.putInt("Throttle", throttle);
         tag.putInt("Brake", brake);
         tag.putFloat("VelocityBps", velocityBps);
@@ -190,6 +260,15 @@ public class GameStateSavedData extends SavedData {
         tag.putInt("SanderTicks", sanderTicks);
         tag.putInt("HornTicks", hornTicks);
         tag.putInt("RadarPingTicks", radarPingTicks);
+
+        tag.putInt("BoilerHp", boilerHp);
+        tag.putInt("BrakesHp", brakesHp);
+        tag.putInt("SonarHp", sonarHp);
+        tag.putIntArray("UpgradeLevels", upgradeLevels.clone());
+        tag.putInt("AnomalyType", anomalyType.getId());
+        tag.putInt("AnomalyTicks", anomalyTicksRemaining);
+        tag.putInt("AnomalyCooldown", anomalyCooldownTicks);
+        tag.putInt("LoadedCassette", loadedCassetteId);
 
         int[] gates = new int[closedGateXs.size()];
         for (int i = 0; i < closedGateXs.size(); i++) {
@@ -273,14 +352,18 @@ public class GameStateSavedData extends SavedData {
         setDirty();
     }
 
-    // ── Train State ─────────────────────────────────────────────────────────────
+    // ── Train & Smooth Contraption State ────────────────────────────────────────
     public void initializeTrainRun(BlockPos origin) {
         this.gameStarted = true;
         this.trainBuilt = true;
         this.trainOrigin = origin.immutable();
+        this.trainAssembled = false;
+        this.trainEntityUuid = null;
+        this.exactTrainX = origin.getX();
+        this.savedTrainBlocks = new ListTag();
         this.walkerBuilt = false;
         this.walkerOrigin = null;
-        this.wallArmedPendingMove = true; // Awakens ONLY when Dispatcher starts moving the train!
+        this.wallArmedPendingMove = true;
         this.throttle = 0;
         this.brake = 0;
         this.velocityBps = 0.0F;
@@ -295,7 +378,23 @@ public class GameStateSavedData extends SavedData {
         this.sanderTicks = 0;
         this.hornTicks = 0;
         this.radarPingTicks = 0;
+        this.stopHoldTicks = 0;
         this.closedGateXs.clear();
+
+        this.boilerHp = 100;
+        this.brakesHp = 100;
+        this.sonarHp = 100;
+        this.boilerWearAcc = 0.0F;
+        this.brakesWearAcc = 0.0F;
+        this.sonarWearAcc = 0.0F;
+        this.latchedTickCount = 0;
+        for (int i = 0; i < 5; i++) this.upgradeLevels[i] = 0;
+        this.anomalyType = CanyonAnomalyType.NONE;
+        this.anomalyTicksRemaining = 0;
+        this.anomalyCooldownTicks = 105 * 20;
+        this.loadedCassetteId = 0;
+        this.cassettePlaying = false;
+        this.cassettePlayTick = 0;
 
         this.walkerMaxFuel = DEFAULT_MAX_FUEL;
         this.walkerFuel = Mth.clamp(this.startFuel, 50, DEFAULT_MAX_FUEL);
@@ -318,6 +417,9 @@ public class GameStateSavedData extends SavedData {
         this.tractionKn = 0.0F;
         this.moveAccumulator = 0.0F;
         this.autoDriveEnabled = false;
+        this.anomalyType = CanyonAnomalyType.NONE;
+        this.anomalyTicksRemaining = 0;
+        this.cassettePlaying = false;
         setDirty();
     }
 
@@ -327,7 +429,50 @@ public class GameStateSavedData extends SavedData {
     public void setTrainOrigin(BlockPos origin) {
         this.trainOrigin = origin.immutable();
         this.trainBuilt = true;
+        if (!this.trainAssembled) {
+            this.exactTrainX = origin.getX();
+        }
         setDirty();
+    }
+
+    public boolean isTrainAssembled() { return trainAssembled; }
+    @Nullable
+    public UUID getTrainEntityUuid() { return trainEntityUuid; }
+    public void setTrainEntityUuid(@Nullable UUID id) { this.trainEntityUuid = id; setDirty(); }
+    public double getExactTrainX() {
+        if (trainAssembled) return exactTrainX;
+        return trainOrigin != null ? trainOrigin.getX() : exactTrainX;
+    }
+    public void setExactTrainX(double x) { this.exactTrainX = x; }
+    public ListTag getSavedTrainBlocks() { return savedTrainBlocks; }
+
+    public void setTrainAssembled(boolean assembled, @Nullable UUID entityUuid, double exactX, ListTag blocks) {
+        this.trainAssembled = assembled;
+        this.trainEntityUuid = entityUuid;
+        this.exactTrainX = exactX;
+        this.savedTrainBlocks = blocks != null ? blocks : new ListTag();
+        setDirty();
+    }
+
+    public void clearTrainAssembled() {
+        this.trainAssembled = false;
+        this.trainEntityUuid = null;
+        this.savedTrainBlocks = new ListTag();
+        setDirty();
+    }
+
+    /**
+     * Returns true when world position {@code (x, y, z)} lies inside the covered roofed cars
+     * (Locomotive Cab + Coupler 1 + Car 2 Workshop, {@code dx = -9..+9, dy = 0..4, dz = -2..+2}).
+     */
+    public boolean isInsideTrainShelter(double x, double y, double z) {
+        if (!isTrainBuilt() || trainOrigin == null) return false;
+        double relX = x - getExactTrainX();
+        double relY = y - trainOrigin.getY();
+        double relZ = z - trainOrigin.getZ();
+        return relX >= -9.2D && relX <= 9.2D
+                && relY >= 0.0D && relY <= 4.3D
+                && relZ >= -2.2D && relZ <= 3.2D;
     }
 
     public int getThrottle() { return throttle; }
@@ -351,6 +496,9 @@ public class GameStateSavedData extends SavedData {
     public float getFuelBurnAccumulator() { return fuelBurnAccumulator; }
     public void setFuelBurnAccumulator(float a) { this.fuelBurnAccumulator = a; }
 
+    public int getStopHoldTicks() { return stopHoldTicks; }
+    public void setStopHoldTicks(int t) { this.stopHoldTicks = Math.max(0, t); }
+
     public boolean isHeadlightsOn() { return headlightsOn; }
     public void setHeadlightsOn(boolean on) { this.headlightsOn = on; setDirty(); }
 
@@ -372,6 +520,190 @@ public class GameStateSavedData extends SavedData {
     public int getRadarPingTicks() { return radarPingTicks; }
     public void setRadarPingTicks(int ticks) { this.radarPingTicks = Math.max(0, ticks); }
 
+    // ── v2.2 Subsystem Repair Integrity ─────────────────────────────────────────
+    public int getBoilerHp() { return boilerHp; }
+    public int getBrakesHp() { return brakesHp; }
+    public int getSonarHp() { return sonarHp; }
+
+    public int getSystemHealth(RepairNodeType type) {
+        return switch (type) {
+            case BOILER -> boilerHp;
+            case BRAKES -> brakesHp;
+            case SONAR -> sonarHp;
+        };
+    }
+
+    public void setSystemHealth(RepairNodeType type, int hp) {
+        int c = Mth.clamp(hp, 0, 100);
+        switch (type) {
+            case BOILER -> boilerHp = c;
+            case BRAKES -> brakesHp = c;
+            case SONAR -> sonarHp = c;
+        }
+        setDirty();
+    }
+
+    /**
+     * Applies fractional wear (scaled by Hull upgrade). Returns true when integer HP drops across 30% or 0%.
+     */
+    public boolean addSystemWear(RepairNodeType type, float rawWear) {
+        float w = rawWear * getWearMultiplier();
+        if (w <= 0.0F) return false;
+        int prev = getSystemHealth(type);
+        if (prev <= 0) return false;
+        switch (type) {
+            case BOILER -> {
+                boilerWearAcc += w;
+                if (boilerWearAcc >= 1.0F) {
+                    int drop = (int) boilerWearAcc;
+                    boilerWearAcc -= drop;
+                    boilerHp = Math.max(0, boilerHp - drop);
+                    setDirty();
+                }
+            }
+            case BRAKES -> {
+                brakesWearAcc += w;
+                if (brakesWearAcc >= 1.0F) {
+                    int drop = (int) brakesWearAcc;
+                    brakesWearAcc -= drop;
+                    brakesHp = Math.max(0, brakesHp - drop);
+                    setDirty();
+                }
+            }
+            case SONAR -> {
+                sonarWearAcc += w;
+                if (sonarWearAcc >= 1.0F) {
+                    int drop = (int) sonarWearAcc;
+                    sonarWearAcc -= drop;
+                    sonarHp = Math.max(0, sonarHp - drop);
+                    setDirty();
+                }
+            }
+        }
+        int now = getSystemHealth(type);
+        return (prev > 30 && now <= 30) || (prev > 0 && now == 0);
+    }
+
+    public int getLatchedTickCount() { return latchedTickCount; }
+    public void setLatchedTickCount(int count) { this.latchedTickCount = Math.max(0, count); }
+
+    // ── v2.2 Upgrades ───────────────────────────────────────────────────────────
+    public int getUpgradeLevel(TrainUpgradeType type) {
+        return upgradeLevels[type.getIndex()];
+    }
+
+    public void setUpgradeLevel(TrainUpgradeType type, int lvl) {
+        upgradeLevels[type.getIndex()] = Mth.clamp(lvl, 0, TrainUpgradeType.MAX_LEVEL);
+        setDirty();
+    }
+
+    public int[] getUpgradeLevelsCopy() { return upgradeLevels.clone(); }
+
+    public double getMaxTetherLength() {
+        return switch (upgradeLevels[TrainUpgradeType.TETHER.getIndex()]) {
+            case 1 -> 75.0D;
+            case 2 -> 90.0D;
+            case 3 -> 110.0D;
+            default -> 60.0D;
+        };
+    }
+
+    public double getSnapTetherLength() { return getMaxTetherLength() + 12.0D; }
+
+    public double getWinchSpeedMultiplier() {
+        return 1.0D + upgradeLevels[TrainUpgradeType.TETHER.getIndex()] * 0.22D;
+    }
+
+    public float getBoilerSpeedMultiplier() {
+        return 1.0F + upgradeLevels[TrainUpgradeType.BOILER.getIndex()] * 0.10F;
+    }
+
+    public float getBoilerFuelBurnMultiplier() {
+        return switch (upgradeLevels[TrainUpgradeType.BOILER.getIndex()]) {
+            case 1 -> 0.88F;
+            case 2 -> 0.76F;
+            case 3 -> 0.64F;
+            default -> 1.0F;
+        };
+    }
+
+    public int getSonarRadius() {
+        return switch (upgradeLevels[TrainUpgradeType.HEADLIGHT.getIndex()]) {
+            case 1 -> 125;
+            case 2 -> 150;
+            case 3 -> 180;
+            default -> 100;
+        };
+    }
+
+    public float getWearMultiplier() {
+        return switch (upgradeLevels[TrainUpgradeType.HULL.getIndex()]) {
+            case 1 -> 0.75F;
+            case 2 -> 0.55F;
+            case 3 -> 0.35F;
+            default -> 1.0F;
+        };
+    }
+
+    public float getOxygenDrainMultiplier() {
+        return switch (upgradeLevels[TrainUpgradeType.OXYGEN.getIndex()]) {
+            case 1 -> 0.80F;
+            case 2 -> 0.65F;
+            case 3 -> 0.50F;
+            default -> 1.0F;
+        };
+    }
+
+    // ── v2.2 Anomalies ──────────────────────────────────────────────────────────
+    public CanyonAnomalyType getAnomalyType() { return anomalyType; }
+    public int getAnomalyTicksRemaining() { return anomalyTicksRemaining; }
+    public void setAnomalyTicksRemaining(int ticks) { this.anomalyTicksRemaining = Math.max(0, ticks); }
+    public int getAnomalyCooldownTicks() { return anomalyCooldownTicks; }
+    public void setAnomalyCooldownTicks(int ticks) { this.anomalyCooldownTicks = Math.max(0, ticks); }
+    public void setAnomaly(CanyonAnomalyType type, int durationTicks) {
+        this.anomalyType = type;
+        this.anomalyTicksRemaining = Math.max(0, durationTicks);
+        setDirty();
+    }
+
+    // ── v2.2 Cassette Deck Playback ─────────────────────────────────────────────
+    public int getLoadedCassetteId() { return loadedCassetteId; }
+    public boolean isCassettePlaying() { return cassettePlaying; }
+    public int getCassettePlayTick() { return cassettePlayTick; }
+
+    public void insertCassette(int id) {
+        this.loadedCassetteId = Mth.clamp(id, 1, 4);
+        this.cassettePlaying = true;
+        this.cassettePlayTick = 0;
+        setDirty();
+    }
+
+    public void ejectCassette() {
+        this.loadedCassetteId = 0;
+        this.cassettePlaying = false;
+        this.cassettePlayTick = 0;
+        setDirty();
+    }
+
+    public void setCassettePlaying(boolean playing) {
+        this.cassettePlaying = playing && this.loadedCassetteId > 0;
+    }
+
+    public void setCassettePlayTick(int tick) {
+        this.cassettePlayTick = Math.max(0, tick);
+    }
+
+    public void tickCassette() {
+        if (!cassettePlaying || loadedCassetteId <= 0) return;
+        cassettePlayTick++;
+        int maxTicks = LoreCassetteItem.getMeta(loadedCassetteId).durationTicks() + 18;
+        if (cassettePlayTick >= maxTicks) {
+            cassettePlaying = false;
+            cassettePlayTick = 0;
+        }
+    }
+
+    // ── Closed Signal Gates ─────────────────────────────────────────────────────
     public void registerClosedGate(int gateX) {
         if (!closedGateXs.contains(gateX)) {
             closedGateXs.add(gateX);
@@ -422,6 +754,10 @@ public class GameStateSavedData extends SavedData {
 
     public int getWalkerFuel() { return walkerFuel; }
     public int getWalkerMaxFuel() { return walkerMaxFuel; }
+    public void setWalkerMaxFuel(int max) {
+        this.walkerMaxFuel = Math.max(DEFAULT_MAX_FUEL, max);
+        setDirty();
+    }
 
     public int addFuel(int amount) {
         int before = this.walkerFuel;

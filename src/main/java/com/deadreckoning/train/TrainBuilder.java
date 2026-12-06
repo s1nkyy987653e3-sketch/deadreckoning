@@ -76,6 +76,12 @@ public final class TrainBuilder {
     public static final BlockPos OFFSET_SMOKESTACK = new BlockPos(2, 5, 0);
     public static final BlockPos OFFSET_DISPATCHER_SPAWN = new BlockPos(3, 1, 0);
     public static final BlockPos OFFSET_DIVER_SPAWN = new BlockPos(-5, 1, 0);
+    // v2.2 onboard 3D devices
+    public static final BlockPos OFFSET_CASSETTE_DECK = new BlockPos(3, 1, 1);
+    public static final BlockPos OFFSET_UPGRADE_STATION = new BlockPos(-7, 1, -1);
+    public static final BlockPos OFFSET_REPAIR_BOILER = new BlockPos(3, 1, -1);
+    public static final BlockPos OFFSET_REPAIR_BRAKES = new BlockPos(-6, 1, 1);
+    public static final BlockPos OFFSET_REPAIR_SONAR = new BlockPos(2, 2, 1);
 
     private static final int SILENT_SET_FLAGS =
             Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
@@ -89,6 +95,10 @@ public final class TrainBuilder {
 
     public static boolean isMovingTrain() {
         return movingTrain;
+    }
+
+    public static void setMovingFlag(boolean moving) {
+        movingTrain = moving;
     }
 
     public static boolean isInsideTrainFootprint(@Nullable BlockPos origin, BlockPos target) {
@@ -294,11 +304,21 @@ public final class TrainBuilder {
             set(level, origin, OFFSET_CRT.getX(), OFFSET_CRT.getY(), OFFSET_CRT.getZ(),
                     ModBlocks.CAB_CRT_PANEL.get().defaultBlockState().setValue(CabCrtPanelBlock.FACING, Direction.WEST));
 
-            // Rear cab systems: Boiler Firebox fuel loader + Sonar Console
+            // Rear cab systems: Boiler Firebox fuel loader, Sonar Console, 3D Cassette Deck & Repair Nodes!
             set(level, origin, OFFSET_FIREBOX.getX(), OFFSET_FIREBOX.getY(), OFFSET_FIREBOX.getZ(),
                     ModBlocks.BASE_DRIVE.get().defaultBlockState().setValue(BaseDriveBlock.FACING, Direction.EAST));
             set(level, origin, OFFSET_SONAR.getX(), OFFSET_SONAR.getY(), OFFSET_SONAR.getZ(),
                     ModBlocks.SONAR_CONSOLE.get().defaultBlockState().setValue(SonarConsoleBlock.FACING, Direction.EAST));
+            set(level, origin, OFFSET_CASSETTE_DECK.getX(), OFFSET_CASSETTE_DECK.getY(), OFFSET_CASSETTE_DECK.getZ(),
+                    ModBlocks.CASSETTE_DECK.get().defaultBlockState().setValue(CassetteDeckBlock.FACING, Direction.NORTH));
+            set(level, origin, OFFSET_REPAIR_BOILER.getX(), OFFSET_REPAIR_BOILER.getY(), OFFSET_REPAIR_BOILER.getZ(),
+                    ModBlocks.REPAIR_NODE.get().defaultBlockState()
+                            .setValue(RepairNodeBlock.FACING, Direction.SOUTH)
+                            .setValue(RepairNodeBlock.NODE_TYPE, RepairNodeType.BOILER));
+            set(level, origin, OFFSET_REPAIR_SONAR.getX(), OFFSET_REPAIR_SONAR.getY(), OFFSET_REPAIR_SONAR.getZ(),
+                    ModBlocks.REPAIR_NODE.get().defaultBlockState()
+                            .setValue(RepairNodeBlock.FACING, Direction.EAST)
+                            .setValue(RepairNodeBlock.NODE_TYPE, RepairNodeType.SONAR));
             set(level, origin, 3, 3, 0, hangLantern);
 
             // ═══════════════════════════════════════════════════════════════════
@@ -378,10 +398,12 @@ public final class TrainBuilder {
             set(level, origin, -4, 1, -1, Blocks.ANVIL.defaultBlockState());
             set(level, origin, OFFSET_TETHER.getX(), OFFSET_TETHER.getY(), OFFSET_TETHER.getZ(),
                     ModBlocks.TETHER_ANCHOR.get().defaultBlockState().setValue(TetherAnchorBlock.ACTIVE, false));
+            set(level, origin, OFFSET_UPGRADE_STATION.getX(), OFFSET_UPGRADE_STATION.getY(), OFFSET_UPGRADE_STATION.getZ(),
+                    ModBlocks.UPGRADE_STATION.get().defaultBlockState().setValue(UpgradeStationBlock.FACING, Direction.SOUTH));
             set(level, origin, -8, 1, -1, hullDark);
             set(level, origin, -8, 2, -1, cabLamp);
 
-            // Right wall (+Z) stocked supply chests, transfer barrel, and bed
+            // Right wall (+Z) stocked supply chests, transfer barrel, brake repair node, and bed
             BlockPos fuelChestPos = origin.offset(-2, 1, 1);
             level.setBlock(fuelChestPos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH), SILENT_SET_FLAGS);
             stockFuelChest(level, fuelChestPos);
@@ -394,8 +416,11 @@ public final class TrainBuilder {
             level.setBlock(barrelPos, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.NORTH), SILENT_SET_FLAGS);
             stockTransferBarrel(level, barrelPos);
 
-            // Spare barrel & cozy red crew bed
-            set(level, origin, -6, 1, 1, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.NORTH));
+            // Brakes Repair Node & cozy red crew bed
+            set(level, origin, OFFSET_REPAIR_BRAKES.getX(), OFFSET_REPAIR_BRAKES.getY(), OFFSET_REPAIR_BRAKES.getZ(),
+                    ModBlocks.REPAIR_NODE.get().defaultBlockState()
+                            .setValue(RepairNodeBlock.FACING, Direction.NORTH)
+                            .setValue(RepairNodeBlock.NODE_TYPE, RepairNodeType.BRAKES));
             set(level, origin, -7, 1, 1, Blocks.RED_BED.defaultBlockState()
                     .setValue(BedBlock.FACING, Direction.WEST)
                     .setValue(BedBlock.PART, BedPart.FOOT));
@@ -437,7 +462,7 @@ public final class TrainBuilder {
                 bbe.setItem(2, new ItemStack(ModItems.ABYSS_SCRAP.get(), 12));
                 bbe.setChanged();
             }
-            set(level, origin, -12, 1, 1, Blocks.COAL_BLOCK.defaultBlockState());
+            set(level, origin, -12, 1, 1, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
             set(level, origin, -15, 2, -2, tailRed);
             set(level, origin, -15, 2, 2, tailRed);
 
@@ -684,7 +709,7 @@ public final class TrainBuilder {
         }
     }
 
-    private static void updateHeadlightBeam(ServerLevel level, BlockPos origin, boolean on) {
+    public static void updateHeadlightBeam(ServerLevel level, BlockPos origin, boolean on) {
         clearHeadlightBeam(level, origin);
         if (!on) {
             return;
@@ -760,6 +785,7 @@ public final class TrainBuilder {
             b.setItem(1, new ItemStack(ModItems.MED_INJECTOR.get(), 2));
             b.setItem(2, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 2));
             b.setItem(3, new ItemStack(ModItems.SIGNAL_FLARE.get(), 8));
+            b.setItem(4, new ItemStack(ModItems.LORE_CASSETTE_1.get(), 1));
             b.setChanged();
         }
     }

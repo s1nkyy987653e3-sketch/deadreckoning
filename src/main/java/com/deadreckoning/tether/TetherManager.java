@@ -172,40 +172,39 @@ public final class TetherManager {
         if (data.isTethered()) {
             BlockPos anchorPos = data.getTetherPos();
             ResourceKey<Level> anchorDim = data.getTetherDimension();
+            com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(level);
+            double maxLen = gs.getMaxTetherLength();
+            double snapLen = gs.getSnapTetherLength();
+            boolean isTrainAssembled = gs.isTrainAssembled() && gs.getTrainOrigin() != null;
 
             if (anchorPos != null && anchorDim != null && level.dimension().equals(anchorDim)) {
-                // Verify the anchor block still exists if its chunk is currently loaded
-                if (level.isLoaded(anchorPos) && !level.getBlockState(anchorPos).is(ModBlocks.TETHER_ANCHOR.get())) {
+                // Skip real-block check when the tether anchor is currently gliding inside TrainContraptionEntity!
+                if (!isTrainAssembled && level.isLoaded(anchorPos) && !level.getBlockState(anchorPos).is(ModBlocks.TETHER_ANCHOR.get())) {
                     data.detachTether();
                     diver.playNotifySound(SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 1.0F, 0.75F);
                     diver.sendSystemMessage(Component.literal(
                             "⚠ Якорь-лебёдка исчез! Трос отсоединён."
                     ).withStyle(ChatFormatting.RED));
                 } else {
-                    Vec3 anchorPoint = new Vec3(
-                            anchorPos.getX() + 0.5D,
-                            anchorPos.getY() + 0.65D,
-                            anchorPos.getZ() + 0.5D
-                    );
-                    Vec3 diverPoint = new Vec3(
-                            diver.getX(),
-                            diver.getY() + 1.0D,
-                            diver.getZ()
-                    );
+                    Vec3 anchorPoint = isTrainAssembled
+                            ? new Vec3(
+                                    gs.getExactTrainX() + com.deadreckoning.train.TrainBuilder.OFFSET_TETHER.getX() + 0.5D,
+                                    gs.getTrainOrigin().getY() + com.deadreckoning.train.TrainBuilder.OFFSET_TETHER.getY() + 0.65D,
+                                    gs.getTrainOrigin().getZ() + com.deadreckoning.train.TrainBuilder.OFFSET_TETHER.getZ() + 0.5D)
+                            : new Vec3(anchorPos.getX() + 0.5D, anchorPos.getY() + 0.65D, anchorPos.getZ() + 0.5D);
+                    Vec3 diverPoint = new Vec3(diver.getX(), diver.getY() + 1.0D, diver.getZ());
                     distance = diverPoint.distanceTo(anchorPoint);
 
                     if (data.isWinching()) {
                         connectedInSameDim = true;
                         tickEmergencyWinch(diver, data, level, anchorPos, anchorPoint, diverPoint, distance);
-                    } else if (distance > SNAP_TETHER_LENGTH) {
-                        // Cable snapped beyond 70 blocks
+                    } else if (distance > snapLen) {
                         snapTether(diver, data, level, anchorPos, distance);
                         distance = -1.0D;
-                    } else if (distance > MAX_TETHER_LENGTH) {
-                        // Between 60m and 70m: taut cable pulls diver gently back toward the anchor
+                    } else if (distance > maxLen) {
                         connectedInSameDim = true;
                         tensionActive = true;
-                        applyElasticPull(diver, anchorPoint, diverPoint, distance);
+                        applyElasticPull(diver, anchorPoint, diverPoint, distance, maxLen, snapLen);
 
                         if (diver.tickCount % 3 == 0) {
                             spawnCableParticles(level, anchorPoint, diverPoint, true, false);
@@ -214,7 +213,6 @@ public final class TetherManager {
                             diver.playNotifySound(SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.4F, 1.5F);
                         }
                     } else {
-                        // Safe range <= 60m: refill oxygen and render energy tether cable
                         connectedInSameDim = true;
                         if (diver.tickCount % 4 == 0) {
                             spawnCableParticles(level, anchorPoint, diverPoint, false, false);
@@ -234,12 +232,13 @@ public final class TetherManager {
         }
 
         if (!connectedInSameDim) {
-            // Untethered (or in another dimension): drain oxygen at 1% per second
+            // Untethered (or in another dimension): drain oxygen scaled by Oxygen Compressor upgrade!
             if (!diver.isCreative()) {
                 int oxTicks = data.getOxygenTickCounter() + 1;
                 if (oxTicks >= 20) {
                     oxTicks = 0;
-                    data.addOxygen(-OXYGEN_DRAIN_PER_SECOND);
+                    float drainMult = com.deadreckoning.world.GameStateSavedData.get(level).getOxygenDrainMultiplier();
+                    data.addOxygen(-OXYGEN_DRAIN_PER_SECOND * drainMult);
                 }
                 data.setOxygenTickCounter(oxTicks);
 
@@ -286,7 +285,7 @@ public final class TetherManager {
         int remaining = data.getWinchTicksRemaining() - 1;
         data.setWinchTicksRemaining(remaining);
 
-        Vec3 target = new Vec3(anchorPos.getX() + 0.5D, anchorPos.getY() + 1.35D, anchorPos.getZ() + 0.5D);
+        Vec3 target = new Vec3(anchorPoint.x, anchorPoint.y + 0.70D, anchorPoint.z);
         Vec3 toAnchor = target.subtract(diver.position());
         double distToTarget = toAnchor.length();
 
@@ -310,7 +309,8 @@ public final class TetherManager {
         }
 
         Vec3 dir = toAnchor.normalize();
-        double speed = Math.min(WINCH_PULL_SPEED, Math.max(0.55D, distToTarget * 0.35D));
+        double pullMult = com.deadreckoning.world.GameStateSavedData.get(level).getWinchSpeedMultiplier();
+        double speed = Math.min(WINCH_PULL_SPEED * pullMult, Math.max(0.55D, distToTarget * 0.35D));
         double verticalLift = dir.y * speed;
         if (distToTarget > 5.0D && verticalLift < 0.22D) {
             // Keep the diver lifted slightly above terrain obstacles while reeling in through the air
@@ -329,11 +329,12 @@ public final class TetherManager {
         }
     }
 
-    private static void applyElasticPull(ServerPlayer diver, Vec3 anchorPoint, Vec3 diverPoint, double distance) {
+    private static void applyElasticPull(ServerPlayer diver, Vec3 anchorPoint, Vec3 diverPoint, double distance,
+                                         double maxLen, double snapLen) {
         if (diver.isCreative() && diver.getAbilities().flying) {
             return;
         }
-        double overExtension = Mth.clamp((distance - MAX_TETHER_LENGTH) / (SNAP_TETHER_LENGTH - MAX_TETHER_LENGTH), 0.0D, 1.0D);
+        double overExtension = Mth.clamp((distance - maxLen) / Math.max(1.0D, snapLen - maxLen), 0.0D, 1.0D);
         double pullStrength = 0.06D + overExtension * 0.16D;
 
         Vec3 direction = anchorPoint.subtract(diverPoint).normalize();

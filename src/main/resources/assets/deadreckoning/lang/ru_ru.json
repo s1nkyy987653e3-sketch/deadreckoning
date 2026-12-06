@@ -56,5 +56,22 @@
   "role.deadreckoning.none": "Не назначена",
   "role.deadreckoning.dispatcher": "Диспетчер",
   "role.deadreckoning.diver": "Ныряльщик",
-  "message.deadreckoning.diver_cannot_craft": "Перчатки скафандра слишком грубые для крафта. Попросите Диспетчера!"
+  "message.deadreckoning.diver_cannot_craft": "Перчатки скафандра слишком грубые для крафта. Попросите Диспетчера!",
+  "block.deadreckoning.cassette_deck": "Кассетный магнитофон DR",
+  "block.deadreckoning.black_box": "Чёрный ящик",
+  "block.deadreckoning.repair_node": "Ремонтный узел поезда",
+  "block.deadreckoning.upgrade_station": "Станция апгрейда DR-1047",
+  "item.deadreckoning.lore_cassette_1": "Аудиокассета #01 · Первый Разлом",
+  "item.deadreckoning.lore_cassette_2": "Аудиокассета #02 · Око на башнях",
+  "item.deadreckoning.lore_cassette_3": "Аудиокассета #03 · Прилив шлака",
+  "item.deadreckoning.lore_cassette_4": "Аудиокассета #04 · Сигнал с востока",
+  "item.deadreckoning.rail_tick_spawn_egg": "Яйцо призыва: Клещ-путеец",
+  "entity.deadreckoning.rail_tick": "Клещ-путеец",
+  "entity.deadreckoning.train_contraption": "Бронепоезд DR-1047",
+  "subtitles.deadreckoning.intro_narration": "Бортовой самописец DR-1047",
+  "subtitles.deadreckoning.intro_briefing": "Инструктаж по снаряжению DR-1047",
+  "subtitles.deadreckoning.cassette_01": "Кассета #01 · Первый Разлом",
+  "subtitles.deadreckoning.cassette_02": "Кассета #02 · Око на башнях",
+  "subtitles.deadreckoning.cassette_03": "Кассета #03 · Прилив шлака",
+  "subtitles.deadreckoning.cassette_04": "Кассета #04 · Сигнал с востока"
 }

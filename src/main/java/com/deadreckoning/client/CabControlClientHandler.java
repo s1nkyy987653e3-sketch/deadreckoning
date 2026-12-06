@@ -4,13 +4,20 @@ import com.deadreckoning.DeadReckoningMod;
 import com.deadreckoning.network.CabControlPacket;
 import com.deadreckoning.network.CabControlPacket.ControlTarget;
 import com.deadreckoning.network.ModNetwork;
+import com.deadreckoning.network.TrainInteractPacket;
 import com.deadreckoning.registry.ModBlocks;
+import com.deadreckoning.train.BlackBoxBlock;
+import com.deadreckoning.train.RepairNodeBlock;
+import com.deadreckoning.train.RepairNodeType;
+import com.deadreckoning.train.TrainBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -21,15 +28,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
+
 /**
- * Direct first-person 3D crosshair interaction for the Dispatcher locomotive cab:
- * <ul>
- *   <li>Aim at the left half of {@code cab_controls} → <b>THROTTLE lever</b> (Scroll / RMB forward, Scroll down / LMB back)</li>
- *   <li>Aim at the right half of {@code cab_controls} → <b>BRAKE lever</b> (Scroll / RMB apply, Scroll down / LMB release)</li>
- *   <li>Aim at the lower half of {@code cab_crt_panel} → <b>8 individual backlit toggle switches</b> (4×2 grid!)</li>
- *   <li>Aim at the upper half of {@code cab_crt_panel} → <b>Green CRT Monitor</b> (RMB triggers sonar scan report)</li>
- * </ul>
- * Prevents accidental hotbar scrolling or block breaking while operating levers with Mouse Wheel / LMB!
+ * Direct first-person 3D crosshair interaction for DR-1047 BOTH when parked (real blocks)
+ * AND while smoothly gliding ({@link com.deadreckoning.train.TrainContraptionEntity} local-space raycast!).
  */
 @Mod.EventBusSubscriber(modid = DeadReckoningMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class CabControlClientHandler {
@@ -59,22 +62,17 @@ public final class CabControlClientHandler {
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+        if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) {
             currentHover = null;
             return;
         }
-
-        // Open Lobby Settings GUI on keybind [K]
         if (mc.screen == null && ClientModEvents.KEY_LOBBY_MENU != null) {
             while (ClientModEvents.KEY_LOBBY_MENU.consumeClick()) {
                 ClientPacketHandlers.openLobbyMenu();
             }
         }
-
         if (mc.screen != null) {
             currentHover = null;
             return;
@@ -85,23 +83,17 @@ public final class CabControlClientHandler {
     @SubscribeEvent
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || mc.player == null) {
-            return;
-        }
+        if (mc.screen != null || mc.player == null) return;
         HoveredControl hover = computeHover(mc);
-        if (hover == null) {
-            return;
-        }
+        if (hover == null || hover.target() == null) return;
         double scroll = event.getScrollDelta();
-        if (Math.abs(scroll) < 0.01D) {
-            return;
-        }
+        if (Math.abs(scroll) < 0.01D) return;
+
         int dir = scroll > 0.0D ? 1 : -1;
         if (hover.target() == ControlTarget.THROTTLE || hover.target() == ControlTarget.BRAKE) {
             ModNetwork.sendToServer(new CabControlPacket(hover.pos(), hover.target(), dir));
             event.setCanceled(true);
         } else if (hover.target() != ControlTarget.CRT_SCREEN) {
-            // Allow flicking switches cleanly with scroll wheel too
             ModNetwork.sendToServer(new CabControlPacket(hover.pos(), hover.target(), 0));
             event.setCanceled(true);
         }
@@ -110,17 +102,25 @@ public final class CabControlClientHandler {
     @SubscribeEvent
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || mc.player == null) {
-            return;
-        }
-        // Sneak + LMB still lets creative builders break cab blocks intentionally
-        if (mc.player.isShiftKeyDown() && mc.player.isCreative() && event.isAttack()) {
-            return;
-        }
+        if (mc.screen != null || mc.player == null) return;
+        if (mc.player.isShiftKeyDown() && mc.player.isCreative() && event.isAttack()) return;
+
         HoveredControl hover = computeHover(mc);
-        if (hover == null) {
+        if (hover == null) return;
+
+        // Virtual non-cab contraption device interaction (while gliding!)
+        if (hover.virtualTarget() != null) {
+            if (event.isUseItem()) {
+                ModNetwork.sendToServer(new TrainInteractPacket(hover.virtualTarget(), event.getHand() != null ? event.getHand() : InteractionHand.MAIN_HAND));
+                event.setSwingHand(true);
+                event.setCanceled(true);
+            }
             return;
         }
+
+        // Info-only hover tooltip on real parked blocks (let vanilla Block#use handle click!)
+        if (hover.target() == null) return;
+
         if (event.isUseItem()) {
             int delta = (hover.target() == ControlTarget.THROTTLE || hover.target() == ControlTarget.BRAKE) ? 1 : 0;
             ModNetwork.sendToServer(new CabControlPacket(hover.pos(), hover.target(), delta));
@@ -132,7 +132,6 @@ public final class CabControlClientHandler {
                 event.setSwingHand(true);
                 event.setCanceled(true);
             } else if (!mc.player.isCreative()) {
-                // Protect survival player from accidentally mining their CRT/switch panel
                 ModNetwork.sendToServer(new CabControlPacket(hover.pos(), hover.target(), 0));
                 event.setSwingHand(false);
                 event.setCanceled(true);
@@ -142,6 +141,11 @@ public final class CabControlClientHandler {
 
     @Nullable
     private static HoveredControl computeHover(Minecraft mc) {
+        if (ClientTrainState.isTrainAssembled()) {
+            HoveredControl virtual = raycastAssembledTrain(mc);
+            if (virtual != null) return virtual;
+        }
+
         HitResult hr = mc.hitResult;
         if (!(hr instanceof BlockHitResult bhr) || hr.getType() != HitResult.Type.BLOCK) {
             return null;
@@ -152,55 +156,171 @@ public final class CabControlClientHandler {
 
         if (state.is(ModBlocks.CAB_CONTROLS.get())) {
             Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
-            double lx = toLocalRight(hit, pos, facing); // -0.5 (viewer left) .. +0.5 (viewer right)
-            if (lx < 0.0D) {
-                int idx = Mth.clamp(ClientTrainState.getThrottle() + 1, 0, THROTTLE_TAGS.length - 1);
-                return new HoveredControl(pos, ControlTarget.THROTTLE,
-                        "ТЯГА (THROTTLE): " + THROTTLE_TAGS[idx],
-                        "Колёсико ↑↓  |  ПКМ +  |  ЛКМ −");
-            } else {
-                int idx = Mth.clamp(ClientTrainState.getBrake(), 0, BRAKE_TAGS.length - 1);
-                return new HoveredControl(pos, ControlTarget.BRAKE,
-                        "ТОРМОЗ (BRAKE): " + BRAKE_TAGS[idx],
-                        "Колёсико ↑↓  |  ПКМ +  |  ЛКМ −");
-            }
+            double lx = toLocalRight(hit, pos, facing);
+            return buildControlsHover(pos, lx);
         }
-
         if (state.is(ModBlocks.CAB_CRT_PANEL.get())) {
             Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
-            double lx = toLocalRight(hit, pos, facing); // -0.5 .. +0.5
-            double ly = hit.y - pos.getY();             // 0.0 .. 1.0
-            if (ly >= 0.72D) {
-                return new HoveredControl(pos, ControlTarget.CRT_SCREEN,
-                        "ТЕРМИНАЛ СОНАРА",
-                        "ПКМ — открыть экран сонара");
-            }
-            // Lower 4x2 switchboard grid
-            int col = Mth.clamp((int) Math.floor(((lx + 0.44D) / 0.88D) * 4.0D), 0, 3);
-            int row = ly >= 0.36D ? 0 : 1;
-            int idx = row * 4 + col;
-            ControlTarget target = SWITCH_GRID[idx];
-            String status = switchStatusText(target);
-            return new HoveredControl(pos, target,
-                    "ТУМБЛЕР [" + SWITCH_LABELS[idx] + "]: " + status,
-                    "ПКМ / Колёсико — переключить");
+            double lx = toLocalRight(hit, pos, facing);
+            double ly = hit.y - pos.getY();
+            return buildCrtHover(pos, lx, ly);
         }
-
+        if (state.is(ModBlocks.CASSETTE_DECK.get())) {
+            return buildCassetteHover(pos, null);
+        }
+        if (state.is(ModBlocks.REPAIR_NODE.get())) {
+            return buildRepairHover(pos, state.getValue(RepairNodeBlock.NODE_TYPE), null);
+        }
+        if (state.is(ModBlocks.UPGRADE_STATION.get())) {
+            return new HoveredControl(pos, null, null, "СТАНЦИЯ АПГРЕЙДА DR-1047", "ПКМ — открыть улучшения");
+        }
+        if (state.is(ModBlocks.BLACK_BOX.get())) {
+            boolean opened = state.getValue(BlackBoxBlock.OPENED);
+            return new HoveredControl(pos, null, null,
+                    opened ? "ЧЁРНЫЙ ЯЩИК (ВСКРЫТ)" : "ЧЁРНЫЙ ЯЩИК #0" + state.getValue(BlackBoxBlock.CASSETTE),
+                    opened ? "Пусто" : "ПКМ — извлечь кассету и лом");
+        }
         return null;
     }
 
     /**
-     * Converts world hit position into local viewer-right coordinate {@code [-0.5, +0.5]}
-     * matching {@link Render3DUtil#orientToFacing}.
+     * Exact local-space raycast against interactive consoles aboard the gliding {@link com.deadreckoning.train.TrainContraptionEntity}.
      */
+    @Nullable
+    private static HoveredControl raycastAssembledTrain(Minecraft mc) {
+        if (mc.player == null) return null;
+        Vec3 eye = mc.player.getEyePosition(1.0F);
+        Vec3 look = mc.player.getViewVector(1.0F);
+        double reach = 4.6D;
+        double tx = ClientTrainState.getRenderTrainX();
+        double ty = ClientTrainState.getTrainY();
+        double tz = ClientTrainState.getTrainZ();
+
+        // Transform world ray into train-local coordinates!
+        Vec3 start = new Vec3(eye.x - tx, eye.y - ty, eye.z - tz);
+        Vec3 end = start.add(look.scale(reach));
+
+        record HitCandidate(double distSq, Vec3 hitLocal, String id) {}
+        HitCandidate best = null;
+
+        // Interactive train-local boxes
+        Object[][] boxes = {
+                {"CONTROLS", new AABB(5.0, 1.0, 0.0, 6.0, 2.0, 1.0)},
+                {"CRT",      new AABB(5.0, 1.0, 1.0, 6.0, 2.55, 2.0)},
+                {"SEAT",     new AABB(4.1, 1.0, 0.1, 4.9, 1.9, 0.9)},
+                {"SONAR",    new AABB(2.0, 1.0, 1.0, 3.0, 2.0, 2.0)},
+                {"FIREBOX",  new AABB(2.0, 1.0, -1.0, 3.0, 2.0, 0.0)},
+                {"CASSETTE", new AABB(3.05, 1.0, 1.05, 3.95, 1.78, 1.95)},
+                {"R_BOILER", new AABB(3.05, 1.05, -0.95, 3.95, 1.95, -0.05)},
+                {"R_SONAR",  new AABB(2.05, 2.05, 1.05, 2.95, 2.95, 1.95)},
+                {"R_BRAKES", new AABB(-5.95, 1.05, 1.05, -5.05, 1.95, 1.95)},
+                {"UPGRADE",  new AABB(-7.0, 1.0, -1.0, -6.0, 2.05, 0.0)},
+                {"TETHER",   new AABB(-6.0, 1.0, -1.0, -5.0, 2.0, 0.0)},
+                {"STORAGE",  new AABB(-4.0, 1.0, 1.0, -1.0, 2.0, 2.0)},
+                {"WORK",     new AABB(-4.0, 1.0, -1.0, -1.0, 2.0, 0.0)}
+        };
+
+        for (Object[] row : boxes) {
+            String id = (String) row[0];
+            if (id.equals("SEAT") && mc.player.isPassenger()) continue;
+            AABB box = (AABB) row[1];
+            Optional<Vec3> clip = box.clip(start, end);
+            if (clip.isPresent()) {
+                double dSq = clip.get().distanceToSqr(start);
+                if (best == null || dSq < best.distSq()) {
+                    best = new HitCandidate(dSq, clip.get(), id);
+                }
+            }
+        }
+        if (best == null) return null;
+
+        BlockPos origin = new BlockPos(ClientTrainState.getTrainX(), ClientTrainState.getTrainY(), ClientTrainState.getTrainZ());
+        Vec3 h = best.hitLocal();
+
+        return switch (best.id()) {
+            case "CONTROLS" -> buildControlsHover(origin.offset(TrainBuilder.OFFSET_CONTROLS), h.z - 0.5D);
+            case "CRT" -> buildCrtHover(origin.offset(TrainBuilder.OFFSET_CRT), h.z - 1.5D, h.y - 1.0D);
+            case "SEAT" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_SEAT), null,
+                    TrainInteractPacket.Target.SEAT, "КРЕСЛО МАШИНИСТА", "ПКМ — сесть за пульт");
+            case "SONAR" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_SONAR), null,
+                    TrainInteractPacket.Target.SONAR, "КОНСОЛЬ СОНАРА", "ПКМ — открыть экран сонара");
+            case "FIREBOX" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_FIREBOX), null,
+                    TrainInteractPacket.Target.FIREBOX,
+                    "ТОПКА (" + ClientTrainState.getFuel() + "/" + ClientTrainState.getMaxFuel() + ")",
+                    "ПКМ брикетом / ячейкой (Shift — всё)");
+            case "CASSETTE" -> buildCassetteHover(origin.offset(TrainBuilder.OFFSET_CASSETTE_DECK),
+                    TrainInteractPacket.Target.CASSETTE_DECK);
+            case "R_BOILER" -> buildRepairHover(origin.offset(TrainBuilder.OFFSET_REPAIR_BOILER),
+                    RepairNodeType.BOILER, TrainInteractPacket.Target.REPAIR_BOILER);
+            case "R_BRAKES" -> buildRepairHover(origin.offset(TrainBuilder.OFFSET_REPAIR_BRAKES),
+                    RepairNodeType.BRAKES, TrainInteractPacket.Target.REPAIR_BRAKES);
+            case "R_SONAR" -> buildRepairHover(origin.offset(TrainBuilder.OFFSET_REPAIR_SONAR),
+                    RepairNodeType.SONAR, TrainInteractPacket.Target.REPAIR_SONAR);
+            case "UPGRADE" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_UPGRADE_STATION), null,
+                    TrainInteractPacket.Target.UPGRADE_STATION, "СТАНЦИЯ АПГРЕЙДА DR-1047", "ПКМ — открыть улучшения");
+            case "TETHER" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_TETHER), null,
+                    TrainInteractPacket.Target.TETHER, "ЯКОРЬ-ЛЕБЁДКА", "ПКМ — трос / подмотка");
+            case "STORAGE", "WORK" -> new HoveredControl(origin, null,
+                    TrainInteractPacket.Target.STORAGE_HINT, "СКЛАД / МАСТЕРСКАЯ", "Остановите поезд для доступа");
+            default -> null;
+        };
+    }
+
+    private static HoveredControl buildControlsHover(BlockPos pos, double lx) {
+        if (lx < 0.0D) {
+            int idx = Mth.clamp(ClientTrainState.getThrottle() + 1, 0, THROTTLE_TAGS.length - 1);
+            return new HoveredControl(pos, ControlTarget.THROTTLE, null,
+                    "ТЯГА (THROTTLE): " + THROTTLE_TAGS[idx],
+                    "Колёсико ↑↓  |  ПКМ +  |  ЛКМ −");
+        } else {
+            int idx = Mth.clamp(ClientTrainState.getBrake(), 0, BRAKE_TAGS.length - 1);
+            return new HoveredControl(pos, ControlTarget.BRAKE, null,
+                    "ТОРМОЗ (BRAKE): " + BRAKE_TAGS[idx],
+                    "Колёсико ↑↓  |  ПКМ +  |  ЛКМ −");
+        }
+    }
+
+    private static HoveredControl buildCrtHover(BlockPos pos, double lx, double ly) {
+        if (ly >= 0.72D) {
+            return new HoveredControl(pos, ControlTarget.CRT_SCREEN, null,
+                    "ТЕРМИНАЛ СОНАРА", "ПКМ — открыть экран сонара");
+        }
+        int col = Mth.clamp((int) Math.floor(((lx + 0.44D) / 0.88D) * 4.0D), 0, 3);
+        int row = ly >= 0.36D ? 0 : 1;
+        int idx = row * 4 + col;
+        ControlTarget target = SWITCH_GRID[idx];
+        return new HoveredControl(pos, target, null,
+                "ТУМБЛЕР [" + SWITCH_LABELS[idx] + "]: " + switchStatusText(target),
+                "ПКМ / Колёсико — переключить");
+    }
+
+    private static HoveredControl buildCassetteHover(BlockPos pos, @Nullable TrainInteractPacket.Target vt) {
+        int loaded = ClientTrainState.getLoadedCassetteId();
+        boolean playing = ClientTrainState.isCassettePlaying();
+        if (loaded > 0) {
+            return new HoveredControl(pos, null, vt,
+                    "КАССЕТНИК [" + (playing ? "▶ ИГРАЕТ" : "⏹ ПАУЗА") + " #0" + loaded + "]",
+                    "ПКМ — извлечь  |  Shift+ПКМ — повтор/стоп");
+        }
+        return new HoveredControl(pos, null, vt,
+                "КАССЕТНЫЙ МАГНИТОФОН", "ПКМ аудиокассетой — вставить");
+    }
+
+    private static HoveredControl buildRepairHover(BlockPos pos, RepairNodeType type, @Nullable TrainInteractPacket.Target vt) {
+        int hp = ClientTrainState.getSystemHp(type);
+        return new HoveredControl(pos, null, vt,
+                "УЗЕЛ [" + type.getLabelRu() + "]: " + hp + "%",
+                hp < 100 ? "ПКМ Ломом (+50%) или Тесаком (+18%)" : "Система исправна");
+    }
+
     private static double toLocalRight(Vec3 hit, BlockPos pos, Direction facing) {
         double rx = hit.x - (pos.getX() + 0.5D);
         double rz = hit.z - (pos.getZ() + 0.5D);
         return switch (facing) {
-            case WEST -> rz;   // Viewer looks East (+X): South (+Z) is RIGHT
-            case EAST -> -rz;  // Viewer looks West (-X): North (-Z) is RIGHT
-            case SOUTH -> rx;  // Viewer looks North (-Z): East (+X) is RIGHT
-            case NORTH -> -rx; // Viewer looks South (+Z): West (-X) is RIGHT
+            case WEST -> rz;
+            case EAST -> -rz;
+            case SOUTH -> rx;
+            case NORTH -> -rx;
             default -> rz;
         };
     }
@@ -219,6 +339,12 @@ public final class CabControlClientHandler {
         };
     }
 
-    public record HoveredControl(BlockPos pos, ControlTarget target, String title, String hint) {
+    public record HoveredControl(
+            BlockPos pos,
+            @Nullable ControlTarget target,
+            @Nullable TrainInteractPacket.Target virtualTarget,
+            String title,
+            String hint
+    ) {
     }
 }

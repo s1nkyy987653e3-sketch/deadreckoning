@@ -185,7 +185,9 @@ public class SonarConsoleScreen extends Screen {
                     }
                 } else if (b.type() == BlipType.HOSTILE && showHostiles) {
                     int[] p = project(cx, cy, maxR, b.x() - origin.getX(), b.z() - origin.getZ(), rad, false);
-                    if (p != null) g.fill(p[0] - 2, p[1] - 2, p[0] + 2, p[1] + 2, pulseFast ? COL_DANGER : 0xFFAA1111);
+                    boolean isEcho = b.label().startsWith("ЭХО");
+                    int hc = isEcho ? (pulseFast ? 0xFFC866FF : 0xFF662299) : (pulseFast ? COL_DANGER : 0xFFAA1111);
+                    if (p != null) g.fill(p[0] - 2, p[1] - 2, p[0] + 2, p[1] + 2, hc);
                 }
             }
 
@@ -203,10 +205,32 @@ public class SonarConsoleScreen extends Screen {
             }
         }
 
+        // CRT static interference during ASH_STORM or low Sonar node integrity
+        boolean staticOn = ClientTrainState.getAnomalyType() == com.deadreckoning.world.CanyonAnomalyType.ASH_STORM
+                || ClientTrainState.getSonarHp() < 45;
+        if (staticOn) {
+            int dots = ClientTrainState.getSonarHp() <= 0 ? 140 : 65;
+            long seed = now / 60L;
+            for (int i = 0; i < dots; i++) {
+                seed = seed * 6364136223846793005L + 1442695040888963407L;
+                int nx = sx + 2 + (int) (Math.abs(seed >>> 16) % Math.max(1, ss - 4));
+                int ny = sy + 2 + (int) (Math.abs(seed >>> 32) % Math.max(1, ss - 4));
+                g.fill(nx, ny, nx + 2, ny + 1, 0x5588FFAA);
+            }
+        }
+
         // Train marker (+)
         g.fill(cx - 3, cy, cx + 4, cy + 1, 0xFFFFFFFF);
         g.fill(cx, cy - 3, cx + 1, cy + 4, 0xFFFFFFFF);
         drawBorder(g, sx, sy, ss, ss, COL_BORDER_DIM);
+
+        // Compact live subsystem integrity & latched tick bar along very bottom
+        String sysLine = "КОТ:" + ClientTrainState.getBoilerHp() + "%  ТОРМ:" + ClientTrainState.getBrakesHp()
+                + "%  СОН:" + ClientTrainState.getSonarHp() + "%  ·  КЛЕЩИ:" + ClientTrainState.getLatchedTickCount();
+        int sysCol = (ClientTrainState.getBoilerHp() < 35 || ClientTrainState.getBrakesHp() < 35
+                || ClientTrainState.getSonarHp() < 35 || ClientTrainState.getLatchedTickCount() > 0)
+                ? COL_WARN : COL_DIM;
+        g.drawString(this.font, sysLine, px + 14, py + WIN_H - 13, sysCol, false);
 
         // Filter toggles under scope
         drawFilterBtn(g, find("flt_hostile"), mouseX, mouseY, "Враги", showHostiles, COL_DANGER);

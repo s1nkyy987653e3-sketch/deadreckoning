@@ -34,6 +34,11 @@ public class CabLineMapRenderer implements BlockEntityRenderer<CabLineMapBlockEn
     public void render(CabLineMapBlockEntity be, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
         Direction facing = be.getBlockState().getValue(CabLineMapBlock.FACING);
+        renderModel(facing, font, pose, buffers, packedLight);
+    }
+
+    public static void renderModel(Direction facing, Font font, PoseStack pose,
+                                   MultiBufferSource buffers, int packedLight) {
         long now = System.currentTimeMillis();
         boolean pulse = ((now / 360L) & 1L) == 0L;
 

@@ -2,9 +2,11 @@ package com.deadreckoning.registry;
 
 import com.deadreckoning.DeadReckoningMod;
 import com.deadreckoning.entity.CinderStalkerEntity;
+import com.deadreckoning.entity.RailTickEntity;
 import com.deadreckoning.entity.RailWraithEntity;
 import com.deadreckoning.entity.SlagBoltEntity;
 import com.deadreckoning.train.SeatEntity;
+import com.deadreckoning.train.TrainContraptionEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
@@ -31,6 +33,17 @@ public final class ModEntities {
                     .build(DeadReckoningMod.id("seat").toString())
     );
 
+    public static final RegistryObject<EntityType<TrainContraptionEntity>> TRAIN_CONTRAPTION = ENTITY_TYPES.register(
+            "train_contraption",
+            () -> EntityType.Builder.<TrainContraptionEntity>of(TrainContraptionEntity::new, MobCategory.MISC)
+                    .sized(25.0F, 1.0F)
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(20)
+                    .build(DeadReckoningMod.id("train_contraption").toString())
+    );
+
     public static final RegistryObject<EntityType<CinderStalkerEntity>> CINDER_STALKER = ENTITY_TYPES.register(
             "cinder_stalker",
             () -> EntityType.Builder.<CinderStalkerEntity>of(CinderStalkerEntity::new, MobCategory.MONSTER)
@@ -47,6 +60,15 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(12)
                     .build(DeadReckoningMod.id("rail_wraith").toString())
+    );
+
+    public static final RegistryObject<EntityType<RailTickEntity>> RAIL_TICK = ENTITY_TYPES.register(
+            "rail_tick",
+            () -> EntityType.Builder.<RailTickEntity>of(RailTickEntity::new, MobCategory.MONSTER)
+                    .sized(0.85F, 0.58F)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(DeadReckoningMod.id("rail_tick").toString())
     );
 
     public static final RegistryObject<EntityType<SlagBoltEntity>> SLAG_BOLT = ENTITY_TYPES.register(
@@ -70,5 +92,6 @@ public final class ModEntities {
     public static void onEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(CINDER_STALKER.get(), CinderStalkerEntity.createAttributes().build());
         event.put(RAIL_WRAITH.get(), RailWraithEntity.createAttributes().build());
+        event.put(RAIL_TICK.get(), RailTickEntity.createAttributes().build());
     }
 }

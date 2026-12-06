@@ -1,6 +1,7 @@
 package com.deadreckoning.registry;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.item.LoreCassetteItem;
 import com.deadreckoning.item.MedInjectorItem;
 import com.deadreckoning.item.ModToolTiers;
 import com.deadreckoning.item.OxygenCanisterItem;
@@ -55,6 +56,18 @@ public final class ModItems {
             "cinder_stalker_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.CINDER_STALKER, 0x1E1A20, 0xFF6A1E, new Item.Properties()));
     public static final RegistryObject<Item> RAIL_WRAITH_EGG = ITEMS.register(
             "rail_wraith_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.RAIL_WRAITH, 0x151A22, 0xE62222, new Item.Properties()));
+    public static final RegistryObject<Item> RAIL_TICK_EGG = ITEMS.register(
+            "rail_tick_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.RAIL_TICK, 0x202228, 0xF5B82E, new Item.Properties()));
+
+    // Voiced Lore Cassettes salvaged from Canyon Black Boxes (#01..#04)
+    public static final RegistryObject<Item> LORE_CASSETTE_1 = ITEMS.register(
+            "lore_cassette_1", () -> new LoreCassetteItem(1, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> LORE_CASSETTE_2 = ITEMS.register(
+            "lore_cassette_2", () -> new LoreCassetteItem(2, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> LORE_CASSETTE_3 = ITEMS.register(
+            "lore_cassette_3", () -> new LoreCassetteItem(3, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> LORE_CASSETTE_4 = ITEMS.register(
+            "lore_cassette_4", () -> new LoreCassetteItem(4, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
     // Core gameplay tools & block items
     public static final RegistryObject<Item> TETHER_ANCHOR_ITEM = blockItem("tether_anchor", ModBlocks.TETHER_ANCHOR);
@@ -92,6 +105,10 @@ public final class ModItems {
     public static final RegistryObject<Item> CAB_CRT_PANEL_ITEM = blockItem("cab_crt_panel", ModBlocks.CAB_CRT_PANEL);
     public static final RegistryObject<Item> CAB_LINE_MAP_ITEM = blockItem("cab_line_map", ModBlocks.CAB_LINE_MAP);
     public static final RegistryObject<Item> LOBBY_PANEL_ITEM = blockItem("lobby_panel", ModBlocks.LOBBY_PANEL);
+    public static final RegistryObject<Item> CASSETTE_DECK_ITEM = blockItem("cassette_deck", ModBlocks.CASSETTE_DECK);
+    public static final RegistryObject<Item> BLACK_BOX_ITEM = blockItem("black_box", ModBlocks.BLACK_BOX);
+    public static final RegistryObject<Item> REPAIR_NODE_ITEM = blockItem("repair_node", ModBlocks.REPAIR_NODE);
+    public static final RegistryObject<Item> UPGRADE_STATION_ITEM = blockItem("upgrade_station", ModBlocks.UPGRADE_STATION);
 
     private ModItems() {
     }

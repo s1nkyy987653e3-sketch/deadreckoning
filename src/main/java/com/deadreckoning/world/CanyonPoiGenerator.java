@@ -1,10 +1,12 @@
 package com.deadreckoning.world;
 
 import com.deadreckoning.entity.CinderStalkerEntity;
+import com.deadreckoning.entity.RailTickEntity;
 import com.deadreckoning.entity.RailWraithEntity;
 import com.deadreckoning.registry.ModBlocks;
 import com.deadreckoning.registry.ModEntities;
 import com.deadreckoning.registry.ModItems;
+import com.deadreckoning.train.BlackBoxBlock;
 import com.deadreckoning.train.CatenaryStrutBlock;
 import com.deadreckoning.train.SignalLampBlock;
 import com.deadreckoning.train.TrackSwitchBlock;
@@ -119,6 +121,7 @@ public final class CanyonPoiGenerator {
         // Rich Fuel & Ore Chests
         placeLootChest(level, new BlockPos(x - 1, DECK_Y + 1, -19), Direction.SOUTH, rnd, true);
         placeLootChest(level, new BlockPos(x + 1, DECK_Y + 1, -19), Direction.SOUTH, rnd, false);
+        placeBlackBox(level, new BlockPos(x, DECK_Y + 1, -19), Direction.SOUTH, state.getPoiSectorIndex());
 
         // Optional fiery monster spawner when TRAPS setting is enabled (Photo #2 left spawners!)
         if (state.isTrapsEnabled()) {
@@ -132,6 +135,7 @@ public final class CanyonPoiGenerator {
 
         spawnRailWraith(level, x - 2, DECK_Y + 1, -17);
         spawnCinderStalker(level, x + 2, DECK_Y + 1, -18);
+        spawnRailTick(level, x, DECK_Y + 1, -10);
     }
 
     /**
@@ -191,6 +195,7 @@ public final class CanyonPoiGenerator {
 
         placeLootChest(level, new BlockPos(x, DECK_Y + 1, 19), Direction.NORTH, rnd, false);
         placeLootBarrel(level, new BlockPos(x - 2, DECK_Y + 1, 19), rnd);
+        placeBlackBox(level, new BlockPos(x + 2, DECK_Y + 1, 19), Direction.NORTH, state.getPoiSectorIndex());
 
         if (state.isTrapsEnabled()) {
             BlockPos sp = new BlockPos(x + 2, DECK_Y + 1, 18);
@@ -203,6 +208,7 @@ public final class CanyonPoiGenerator {
 
         spawnCinderStalker(level, x - 1, DECK_Y + 1, 17);
         spawnRailWraith(level, x + 1, DECK_Y + 1, 17);
+        spawnRailTick(level, x, DECK_Y + 1, 11);
     }
 
     /**
@@ -243,7 +249,12 @@ public final class CanyonPoiGenerator {
             placeLootBarrel(level, new BlockPos(x + 2, DECK_Y + 1, side * 6), rnd);
             if (side == 1) {
                 placeLootChest(level, new BlockPos(x, DECK_Y + 1, 6), Direction.NORTH, rnd, true);
+            } else {
+                placeBlackBox(level, new BlockPos(x, DECK_Y + 1, -6), Direction.SOUTH, Math.abs(x / SECTOR_SPACING));
             }
+        }
+        if (rnd.nextFloat() < 0.70F) {
+            spawnRailTick(level, x + 2, DECK_Y + 1, rnd.nextBoolean() ? -5 : 5);
         }
     }
 
@@ -312,6 +323,7 @@ public final class CanyonPoiGenerator {
 
         spawnCinderStalker(level, x + 1, DECK_Y + 1, side * 11);
         spawnRailWraith(level, x + 1, DECK_Y + 1, side * 13);
+        spawnRailTick(level, x - 1, DECK_Y + 1, side * 7);
 
         state.registerClosedGate(x);
     }
@@ -400,11 +412,20 @@ public final class CanyonPoiGenerator {
         }
     }
 
+    private static void placeBlackBox(ServerLevel level, BlockPos pos, Direction facing, int sectorIndex) {
+        int tapeId = (Math.abs(sectorIndex) % 4) + 1;
+        level.setBlock(pos, ModBlocks.BLACK_BOX.get().defaultBlockState()
+                .setValue(BlackBoxBlock.FACING, facing)
+                .setValue(BlackBoxBlock.OPENED, false)
+                .setValue(BlackBoxBlock.CASSETTE, tapeId), Block.UPDATE_CLIENTS);
+    }
+
     private static void spawnRailWraith(ServerLevel level, int x, int y, int z) {
         RailWraithEntity rw = ModEntities.RAIL_WRAITH.get().create(level);
         if (rw != null) {
             rw.moveTo(x + 0.5D, y + 0.1D, z + 0.5D, 0.0F, 0.0F);
             rw.setPersistenceRequired();
+            MobScalingHelper.applyScaling(level, rw, x);
             level.addFreshEntity(rw);
         }
     }
@@ -414,7 +435,18 @@ public final class CanyonPoiGenerator {
         if (cs != null) {
             cs.moveTo(x + 0.5D, y + 0.1D, z + 0.5D, 0.0F, 0.0F);
             cs.setPersistenceRequired();
+            MobScalingHelper.applyScaling(level, cs, x);
             level.addFreshEntity(cs);
+        }
+    }
+
+    private static void spawnRailTick(ServerLevel level, int x, int y, int z) {
+        RailTickEntity rt = ModEntities.RAIL_TICK.get().create(level);
+        if (rt != null) {
+            rt.moveTo(x + 0.5D, y + 0.1D, z + 0.5D, 0.0F, 0.0F);
+            rt.setPersistenceRequired();
+            MobScalingHelper.applyScaling(level, rt, x);
+            level.addFreshEntity(rt);
         }
     }
 }

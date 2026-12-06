@@ -35,6 +35,16 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ABYSS_CORE.get());
                         output.accept(ModItems.CINDER_STALKER_EGG.get());
                         output.accept(ModItems.RAIL_WRAITH_EGG.get());
+                        output.accept(ModItems.RAIL_TICK_EGG.get());
+                        // Lore Cassettes & Black Box
+                        output.accept(ModItems.LORE_CASSETTE_1.get());
+                        output.accept(ModItems.LORE_CASSETTE_2.get());
+                        output.accept(ModItems.LORE_CASSETTE_3.get());
+                        output.accept(ModItems.LORE_CASSETTE_4.get());
+                        output.accept(ModItems.CASSETTE_DECK_ITEM.get());
+                        output.accept(ModItems.BLACK_BOX_ITEM.get());
+                        output.accept(ModItems.REPAIR_NODE_ITEM.get());
+                        output.accept(ModItems.UPGRADE_STATION_ITEM.get());
                         // Tools & Core Systems
                         output.accept(ModItems.LOBBY_REMOTE.get());
                         output.accept(ModItems.SIGNAL_FLARE.get());

@@ -27,14 +27,19 @@ public class CabControlsRenderer implements BlockEntityRenderer<CabControlsBlock
     @Override
     public void render(CabControlsBlockEntity be, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
-        ClientTrainState.stepAnimation();
-
         Direction facing = be.getBlockState().getValue(CabControlsBlock.FACING);
         CabControlClientHandler.HoveredControl hover = CabControlClientHandler.getHoveredControl();
-        boolean hoverThrottle = hover != null && hover.pos().equals(be.getBlockPos())
-                && hover.target() == ControlTarget.THROTTLE;
-        boolean hoverBrake = hover != null && hover.pos().equals(be.getBlockPos())
-                && hover.target() == ControlTarget.BRAKE;
+        boolean matchBlock = hover != null && hover.pos().equals(be.getBlockPos());
+        renderModel(facing, font, pose, buffers, packedLight, matchBlock);
+    }
+
+    public static void renderModel(Direction facing, Font font, PoseStack pose,
+                                   MultiBufferSource buffers, int packedLight, boolean matchBlock) {
+        ClientTrainState.stepAnimation();
+
+        CabControlClientHandler.HoveredControl hover = CabControlClientHandler.getHoveredControl();
+        boolean hoverThrottle = matchBlock && hover != null && hover.target() == ControlTarget.THROTTLE;
+        boolean hoverBrake = matchBlock && hover != null && hover.target() == ControlTarget.BRAKE;
 
         float smoothThrottle = ClientTrainState.getSmoothThrottle(); // -1 .. +4
         float smoothBrake = ClientTrainState.getSmoothBrake();       // 0 .. 4

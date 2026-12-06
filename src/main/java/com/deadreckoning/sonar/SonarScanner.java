@@ -157,8 +157,26 @@ public final class SonarScanner {
 
         // 4. Chests & Loot Containers across loaded chunks within 100 blocks [LOOT]
         GameStateSavedData gameState = GameStateSavedData.get(level);
-        List<BlipContact> lootBlips = scanLoadedContainers(level, origin, gameState.getWalkerOrigin(), gameState.getTrainOrigin(), SCAN_RADIUS);
+        int effectiveRadius = gameState.getSonarRadius();
+        if (gameState.getSonarHp() <= 0) {
+            effectiveRadius = 35;
+        } else if (gameState.getSonarHp() < 40) {
+            effectiveRadius = Math.max(50, effectiveRadius / 2);
+        }
+        List<BlipContact> lootBlips = scanLoadedContainers(level, origin, gameState.getWalkerOrigin(), gameState.getTrainOrigin(), effectiveRadius);
         appendLimited(allBlips, lootBlips, MAX_LOOT_BLIPS);
+
+        // During VOID_ECHO anomaly, inject 3 shifting phantom hostile blips!
+        if (gameState.getAnomalyType() == com.deadreckoning.world.CanyonAnomalyType.VOID_ECHO) {
+            long seed = (level.getGameTime() / 35L) * 31337L;
+            for (int i = 0; i < 3; i++) {
+                double ang = ((seed + i * 2117L) % 360) * Math.PI / 180.0D;
+                int r = 18 + (int) Math.abs((seed + i * 733L) % 38);
+                int fx = origin.getX() + (int) Math.round(Math.cos(ang) * r);
+                int fz = origin.getZ() + (int) Math.round(Math.sin(ang) * r);
+                allBlips.add(new BlipContact(BlipType.HOSTILE, "ЭХО???", fx, origin.getY(), fz, r));
+            }
+        }
 
         // 5. Exposed/nearby Ores sampled safely around Diver (or origin) [ORE]
         BlockPos oreCenter = nearestDiver != null ? nearestDiver.blockPosition() : origin;
@@ -191,7 +209,7 @@ public final class SonarScanner {
 
         return new SyncSonarDataPacket(
                 origin,
-                SCAN_RADIUS,
+                effectiveRadius,
                 wallData.isActive(),
                 wallData.isInitialized(),
                 wallData.getWallX(),

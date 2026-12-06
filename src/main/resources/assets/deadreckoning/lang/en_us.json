@@ -56,5 +56,22 @@
   "role.deadreckoning.none": "Unassigned",
   "role.deadreckoning.dispatcher": "Dispatcher",
   "role.deadreckoning.diver": "Diver",
-  "message.deadreckoning.diver_cannot_craft": "Your suit gloves are too bulky to craft. Ask the Dispatcher!"
+  "message.deadreckoning.diver_cannot_craft": "Your suit gloves are too bulky to craft. Ask the Dispatcher!",
+  "block.deadreckoning.cassette_deck": "DR Cassette Deck",
+  "block.deadreckoning.black_box": "Flight Recorder Black Box",
+  "block.deadreckoning.repair_node": "Train Repair Node",
+  "block.deadreckoning.upgrade_station": "DR-1047 Upgrade Station",
+  "item.deadreckoning.lore_cassette_1": "Audio Cassette #01 · The First Rift",
+  "item.deadreckoning.lore_cassette_2": "Audio Cassette #02 · Eyes on the Towers",
+  "item.deadreckoning.lore_cassette_3": "Audio Cassette #03 · Slag Surge",
+  "item.deadreckoning.lore_cassette_4": "Audio Cassette #04 · Signal from the East",
+  "item.deadreckoning.rail_tick_spawn_egg": "Rail Tick Spawn Egg",
+  "entity.deadreckoning.rail_tick": "Rail Tick",
+  "entity.deadreckoning.train_contraption": "Armored Train DR-1047",
+  "subtitles.deadreckoning.intro_narration": "DR-1047 Flight Recorder",
+  "subtitles.deadreckoning.intro_briefing": "DR-1047 Equipment Briefing",
+  "subtitles.deadreckoning.cassette_01": "Cassette #01 · The First Rift",
+  "subtitles.deadreckoning.cassette_02": "Cassette #02 · Eyes on the Towers",
+  "subtitles.deadreckoning.cassette_03": "Cassette #03 · Slag Surge",
+  "subtitles.deadreckoning.cassette_04": "Cassette #04 · Signal from the East"
 }

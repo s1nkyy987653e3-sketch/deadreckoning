@@ -1,10 +1,12 @@
 package com.deadreckoning.client;
 
+import com.deadreckoning.network.CassetteAudioPacket;
 import com.deadreckoning.network.LobbyActionPacket;
 import com.deadreckoning.network.ModNetwork;
 import com.deadreckoning.network.SyncLobbyStatePacket;
 import com.deadreckoning.network.SyncPlayerRolePacket;
 import com.deadreckoning.network.SyncSonarDataPacket;
+import com.deadreckoning.network.SyncTrainContraptionPacket;
 import com.deadreckoning.network.SyncTrainStatePacket;
 import com.deadreckoning.network.SyncTrainStepPacket;
 import com.deadreckoning.train.SeatEntity;
@@ -41,27 +43,23 @@ public final class ClientPacketHandlers {
         ClientTrainState.update(packet);
     }
 
+    public static void handleContraptionSnapshot(SyncTrainContraptionPacket packet) {
+        ClientTrainState.updateContraptionSnapshot(packet.getEntries());
+    }
+
+    public static void handleCassetteAudio(CassetteAudioPacket packet) {
+        SmoothTrainClientHandler.handleAudioPacket(packet);
+    }
+
     public static void handleTrainStep(SyncTrainStepPacket packet) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
-            return;
-        }
+        if (mc.level == null) return;
         int seatId = packet.getSeatEntityId();
         if (seatId >= 0) {
             Entity seat = mc.level.getEntity(seatId);
             if (seat instanceof SeatEntity seatEntity) {
                 seatEntity.snapSeatAndPassengers(packet.getSeatX(), packet.getSeatY(), packet.getSeatZ());
             }
-        }
-        // For local player riding the seat, ensure old/current camera positions are perfectly matched
-        if (mc.player != null && mc.player.getVehicle() instanceof SeatEntity seatEntity) {
-            seatEntity.positionRider(mc.player);
-            mc.player.xo = mc.player.getX();
-            mc.player.yo = mc.player.getY();
-            mc.player.zo = mc.player.getZ();
-            mc.player.xOld = mc.player.getX();
-            mc.player.yOld = mc.player.getY();
-            mc.player.zOld = mc.player.getZ();
         }
     }
 
@@ -80,9 +78,17 @@ public final class ClientPacketHandlers {
         }
     }
 
+    public static void openUpgradeScreen() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.setScreen(new UpgradeStationScreen());
+        }
+    }
+
     public static void startIntroCutscene() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
+            SmoothTrainClientHandler.stopAll();
             mc.setScreen(new IntroCutsceneScreen());
         }
     }

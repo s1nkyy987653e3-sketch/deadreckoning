@@ -4,11 +4,15 @@ import com.deadreckoning.DeadReckoningMod;
 import com.deadreckoning.lobby.LobbyPanelBlock;
 import com.deadreckoning.sonar.SonarConsoleBlock;
 import com.deadreckoning.tether.TetherAnchorBlock;
+import com.deadreckoning.train.BlackBoxBlock;
 import com.deadreckoning.train.CabControlsBlock;
 import com.deadreckoning.train.CabCrtPanelBlock;
 import com.deadreckoning.train.CabGaugesBlock;
 import com.deadreckoning.train.CabLineMapBlock;
 import com.deadreckoning.train.CabSeatBlock;
+import com.deadreckoning.train.CassetteDeckBlock;
+import com.deadreckoning.train.RepairNodeBlock;
+import com.deadreckoning.train.UpgradeStationBlock;
 import com.deadreckoning.train.CatenaryStrutBlock;
 import com.deadreckoning.train.CautionSignBlock;
 import com.deadreckoning.train.SignalLampBlock;
@@ -293,6 +297,47 @@ public final class ModBlocks {
                     .sound(SoundType.POLISHED_DEEPSLATE)
                     .noLootTable()
                     .lightLevel(state -> 11))
+    );
+
+    // v2.2 interactive 3D devices & POI black box
+    public static final RegistryObject<Block> CASSETTE_DECK = BLOCKS.register(
+            "cassette_deck",
+            () -> new CassetteDeckBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(4.0F, 16.0F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> 8))
+    );
+
+    public static final RegistryObject<Block> BLACK_BOX = BLOCKS.register(
+            "black_box",
+            () -> new BlackBoxBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(3.5F, 24.0F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(BlackBoxBlock.OPENED) ? 2 : 9))
+    );
+
+    public static final RegistryObject<Block> REPAIR_NODE = BLOCKS.register(
+            "repair_node",
+            () -> new RepairNodeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY)
+                    .strength(5.0F, 18.0F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> 8))
+    );
+
+    public static final RegistryObject<Block> UPGRADE_STATION = BLOCKS.register(
+            "upgrade_station",
+            () -> new UpgradeStationBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(5.0F, 18.0F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> 10))
     );
 
     private ModBlocks() {

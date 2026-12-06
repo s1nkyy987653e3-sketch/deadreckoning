@@ -4,6 +4,8 @@ import com.deadreckoning.DeadReckoningMod;
 import com.deadreckoning.lobby.LobbyBuilder;
 import com.deadreckoning.registry.ModWorldGen;
 import com.deadreckoning.train.SeatEntity;
+import com.deadreckoning.train.TrainContraptionEntity;
+import com.deadreckoning.world.CanyonAnomalyType;
 import com.mojang.blaze3d.shaders.FogShape;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -14,12 +16,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Adds cinematic moody atmosphere matching the Abyssal Rail aesthetic:
+ * Adds cinematic moody atmosphere & dynamic anomaly weather fog palettes:
  * <ul>
- *   <li>Dark crimson-charcoal cathedral mist inside the Start Lobby.</li>
  *   <li>Cold slate-blue industrial canyon mist along the elevated railway viaduct.</li>
- *   <li>Eerie pulsing purple-red terror fog as the Void Wall approaches within 55m.</li>
- *   <li>Subtle realistic steel rail-clack camera sway when driving the moving locomotive.</li>
+ *   <li>{@link CanyonAnomalyType#ASH_STORM}: thick dusty ochre ash fog with sharply reduced visibility.</li>
+ *   <li>{@link CanyonAnomalyType#LAVA_SURGE}: smoldering crimson-orange magma glow rising from below.</li>
+ *   <li>{@link CanyonAnomalyType#VOID_ECHO}: eerie pulsing deep-violet acoustic dread haze.</li>
+ *   <li>Ultra-smooth micro cab sway while seated aboard the gliding DR-1047 contraption.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = DeadReckoningMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
@@ -28,9 +31,7 @@ public final class AtmosphereClientHandler {
     }
 
     private static boolean isInAbyssAtmosphere(Minecraft mc) {
-        if (mc.level == null || mc.player == null) {
-            return false;
-        }
+        if (mc.level == null || mc.player == null) return false;
         return mc.level.dimension().equals(ModWorldGen.ABYSS_CANYON_LEVEL)
                 || ClientTrainState.isTrainBuilt()
                 || LobbyBuilder.isInsideLobby(mc.player.blockPosition());
@@ -39,25 +40,20 @@ public final class AtmosphereClientHandler {
     @SubscribeEvent
     public static void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!isInAbyssAtmosphere(mc)) {
-            return;
-        }
+        if (!isInAbyssAtmosphere(mc)) return;
 
         BlockPos pos = mc.player.blockPosition();
         if (LobbyBuilder.isInsideLobby(pos)) {
-            // Moody wet deepslate cathedral fog with faint crimson redstone tint
             event.setRed(0.08F);
             event.setGreen(0.045F);
             event.setBlue(0.055F);
             return;
         }
 
-        // Base cold slate-blue abyssal canyon mist (Photo #2 sky/fog palette)
         float r = 0.13F;
         float g = 0.165F;
         float b = 0.215F;
 
-        // Subtle warm orange lava underglow when player looks/walks onto the left (-Z) cavern wall
         if (mc.player.getZ() < -8.0D) {
             float lavaMix = Mth.clamp((float) ((-mc.player.getZ() - 8.0D) / 14.0D), 0.0F, 0.45F);
             r = Mth.lerp(lavaMix, r, 0.36F);
@@ -65,10 +61,25 @@ public final class AtmosphereClientHandler {
             b = Mth.lerp(lavaMix, b, 0.08F);
         }
 
-        // Eerie dark purple-crimson dread tint when Void Wall closes within 55m
+        // Dynamic anomaly weather palettes!
+        CanyonAnomalyType anomaly = ClientTrainState.getAnomalyType();
+        float pulse = 0.85F + 0.15F * Mth.sin((System.currentTimeMillis() % 4000L) * 0.008F);
+        if (anomaly == CanyonAnomalyType.ASH_STORM) {
+            r = Mth.lerp(0.65F, r, 0.34F);
+            g = Mth.lerp(0.65F, g, 0.29F);
+            b = Mth.lerp(0.65F, b, 0.23F);
+        } else if (anomaly == CanyonAnomalyType.LAVA_SURGE) {
+            r = Mth.lerp(0.62F, r, 0.48F * pulse);
+            g = Mth.lerp(0.62F, g, 0.16F);
+            b = Mth.lerp(0.62F, b, 0.06F);
+        } else if (anomaly == CanyonAnomalyType.VOID_ECHO) {
+            r = Mth.lerp(0.68F, r, 0.20F * pulse);
+            g = Mth.lerp(0.68F, g, 0.07F);
+            b = Mth.lerp(0.68F, b, 0.32F * pulse);
+        }
+
         if (ClientTrainState.isWallActive() && ClientTrainState.getWallDistance() < 55.0F) {
             float threat = Mth.clamp(1.0F - (ClientTrainState.getWallDistance() / 55.0F), 0.0F, 1.0F);
-            float pulse = 0.85F + 0.15F * Mth.sin((System.currentTimeMillis() % 4000L) * 0.008F);
             r = Mth.lerp(threat * 0.72F, r, 0.34F * pulse);
             g = Mth.lerp(threat * 0.72F, g, 0.04F);
             b = Mth.lerp(threat * 0.72F, b, 0.22F * pulse);
@@ -82,9 +93,7 @@ public final class AtmosphereClientHandler {
     @SubscribeEvent
     public static void onRenderFog(ViewportEvent.RenderFog event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!isInAbyssAtmosphere(mc)) {
-            return;
-        }
+        if (!isInAbyssAtmosphere(mc)) return;
 
         BlockPos pos = mc.player.blockPosition();
         if (LobbyBuilder.isInsideLobby(pos)) {
@@ -97,10 +106,23 @@ public final class AtmosphereClientHandler {
 
         float far = Math.min(event.getFarPlaneDistance(), 118.0F);
         float near = 16.0F;
+
+        CanyonAnomalyType anomaly = ClientTrainState.getAnomalyType();
+        if (anomaly == CanyonAnomalyType.ASH_STORM) {
+            far = Math.min(far, 44.0F);
+            near = 5.0F;
+        } else if (anomaly == CanyonAnomalyType.LAVA_SURGE) {
+            far = Math.min(far, 68.0F);
+            near = 9.0F;
+        } else if (anomaly == CanyonAnomalyType.VOID_ECHO) {
+            far = Math.min(far, 54.0F);
+            near = 7.0F;
+        }
+
         if (ClientTrainState.isWallActive() && ClientTrainState.getWallDistance() < 40.0F) {
             float threat = Mth.clamp(1.0F - (ClientTrainState.getWallDistance() / 40.0F), 0.0F, 1.0F);
-            far = Mth.lerp(threat, far, 42.0F);
-            near = Mth.lerp(threat, near, 6.0F);
+            far = Mth.lerp(threat, far, 40.0F);
+            near = Mth.lerp(threat, near, 5.5F);
         }
         event.setNearPlaneDistance(near);
         event.setFarPlaneDistance(far);
@@ -111,23 +133,16 @@ public final class AtmosphereClientHandler {
     @SubscribeEvent
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !ClientTrainState.isTrainBuilt()) {
-            return;
-        }
+        if (mc.player == null || !ClientTrainState.isTrainBuilt()) return;
         float speed = Math.abs(ClientTrainState.getVelocityBps());
-        if (speed < 0.15F) {
-            return;
-        }
-        boolean seated = mc.player.getVehicle() instanceof SeatEntity;
-        if (!seated) {
-            return;
-        }
-        // Gentle subtle cab sway while driving (kept smooth so gauges & horizon stay steady)
+        if (speed < 0.25F) return;
+        boolean seated = mc.player.getVehicle() instanceof SeatEntity
+                || mc.player.getVehicle() instanceof TrainContraptionEntity;
+        if (!seated) return;
+
         double t = System.currentTimeMillis() * 0.001D;
-        float amp = Mth.clamp(speed / 5.0F, 0.0F, 1.0F);
-        float roll = (float) Math.sin(t * (2.2D + speed * 0.45D)) * 0.14F * amp;
-        float pitchBump = (float) Math.sin(t * (4.4D + speed * 0.9D)) * 0.05F * amp;
+        float amp = Mth.clamp(speed / 5.5F, 0.0F, 1.0F);
+        float roll = (float) Math.sin(t * (2.1D + speed * 0.35D)) * 0.09F * amp;
         event.setRoll(event.getRoll() + roll);
-        event.setPitch(event.getPitch() + pitchBump);
     }
 }

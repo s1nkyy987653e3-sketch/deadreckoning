@@ -1,7 +1,9 @@
 package com.deadreckoning.client;
 
 import com.deadreckoning.lobby.LobbyBuilder;
+import com.deadreckoning.network.CabControlPacket;
 import com.deadreckoning.role.PlayerRole;
+import com.deadreckoning.world.CanyonAnomalyType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,9 +12,9 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
 /**
- * Clean, minimal HUD badges for Dispatcher & Diver.
- * The full interactive radar terminal now lives in {@link SonarConsoleScreen}
- * (opened via RMB on the Sonar Console or cab CRT) so the corner of the screen stays unobstructed!
+ * Clean, minimal HUD pills for Dispatcher & Diver:
+ * compact fuel/O2 badge, dynamic anomaly & breakdown warnings, latched Rail Tick alert,
+ * sector threat tier indicator, crosshair 3D device tooltip, and bottom-center cassette subtitles.
  */
 public class SonarHudOverlay implements IGuiOverlay {
     public static final SonarHudOverlay OVERLAY = new SonarHudOverlay();
@@ -21,24 +23,59 @@ public class SonarHudOverlay implements IGuiOverlay {
     private static final int COLOR_WARN = 0xFFFFCC33;
     private static final int COLOR_DANGER = 0xFFFF4444;
     private static final int COLOR_CYAN = 0xFF4CEEFF;
+    private static final String[] TIER_ROMAN = {"I", "II", "III", "IV", "V", "VI", "MAX"};
 
     @Override
     public void render(ForgeGui gui, GuiGraphics gg, float partialTick, int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || mc.options.renderDebug) {
-            return;
-        }
-        if (mc.screen instanceof IntroCutsceneScreen) {
-            return;
-        }
+        if (mc.player == null || mc.options.hideGui || mc.options.renderDebug) return;
+        if (mc.screen instanceof IntroCutsceneScreen) return;
 
         PlayerRole role = ClientRoleState.getRole();
-        int badgeBottomY = 6;
+        int y = 6;
 
         if (role == PlayerRole.DISPATCHER && ClientTrainState.isTrainBuilt()) {
-            badgeBottomY = renderDispatcherCompactPill(gg, mc.font);
+            y = renderDispatcherCompactPill(gg, mc.font);
         } else if (role == PlayerRole.DIVER) {
-            badgeBottomY = renderDiverStatusBadge(gg, mc.font);
+            y = renderDiverStatusBadge(gg, mc.font);
+        }
+
+        // Threat tier pill when deeper into the canyon (Tier >= 1)
+        int tier = ClientTrainState.getThreatTier();
+        if (ClientTrainState.isTrainBuilt() && tier > 0 && !LobbyBuilder.isInsideLobby(mc.player.blockPosition())) {
+            String tStr = "УГРОЗА СЕКТОРА: " + TIER_ROMAN[Math.min(tier, TIER_ROMAN.length - 1)];
+            int col = tier >= 4 ? COLOR_DANGER : COLOR_WARN;
+            y = drawLeftPill(gg, mc.font, y + 3, tStr, 0xAA1C120E, col, col);
+        }
+
+        // Active canyon weather / anomaly pill
+        CanyonAnomalyType anomaly = ClientTrainState.getAnomalyType();
+        if (anomaly != CanyonAnomalyType.NONE && ClientTrainState.isTrainBuilt()) {
+            int sec = Math.max(1, (ClientTrainState.getAnomalyTicksRemaining() + 19) / 20);
+            int col = 0xFF000000 | anomaly.getHudColor();
+            y = drawLeftPill(gg, mc.font, y + 3, "⚠ " + anomaly.getTitleRu() + " · " + sec + "с", 0xCC181018, col, col);
+        }
+
+        // Latched Rail Tick saboteur warning pill
+        int ticks = ClientTrainState.getLatchedTickCount();
+        if (ticks > 0 && ClientTrainState.isTrainBuilt()) {
+            boolean blink = ((System.currentTimeMillis() / 280L) & 1L) == 0L;
+            y = drawLeftPill(gg, mc.font, y + 3, "🕷 КЛЕЩИ НА КОРПУСЕ: " + ticks + " (ПЕСОК)",
+                    0xCC2C0B0A, blink ? COLOR_DANGER : COLOR_WARN, blink ? 0xFFFF9999 : COLOR_WARN);
+        }
+
+        // Compact breakdown alert if any subsystem drops below 50%
+        int bHp = ClientTrainState.getBoilerHp();
+        int brHp = ClientTrainState.getBrakesHp();
+        int sHp = ClientTrainState.getSonarHp();
+        if (ClientTrainState.isTrainBuilt() && (bHp < 50 || brHp < 50 || sHp < 50)) {
+            StringBuilder sb = new StringBuilder("🔧");
+            if (bHp < 50) sb.append(" КОТ:").append(bHp).append("%");
+            if (brHp < 50) sb.append(" ТОРМ:").append(brHp).append("%");
+            if (sHp < 50) sb.append(" СОН:").append(sHp).append("%");
+            boolean crit = bHp <= 25 || brHp <= 25 || sHp <= 25;
+            y = drawLeftPill(gg, mc.font, y + 3, sb.toString(), 0xCC221508, crit ? COLOR_DANGER : COLOR_WARN,
+                    crit ? 0xFFFF8888 : COLOR_WARN);
         }
 
         // Active Sky-Shield countdown pill for Dispatcher
@@ -46,44 +83,66 @@ public class SonarHudOverlay implements IGuiOverlay {
         if (shieldTicks > 0) {
             int sec = Math.max(1, (shieldTicks + 19) / 20);
             int col = sec <= 8 ? COLOR_WARN : COLOR_CYAN;
-            String txt = "🛡 КУПОЛ: " + sec + "с";
-            int w = mc.font.width(txt) + 12;
-            gg.fill(6, badgeBottomY + 4, 6 + w, badgeBottomY + 18, 0xBB061822);
-            drawRectBorder(gg, 6, badgeBottomY + 4, w, 14, col);
-            gg.drawString(mc.font, txt, 12, badgeBottomY + 7, col, false);
-            badgeBottomY += 18;
+            y = drawLeftPill(gg, mc.font, y + 3, "🛡 КУПОЛ: " + sec + "с", 0xBB061822, col, col);
         }
 
-        // Downed teammate reminder pill (visible so rescuer knows to use Revive Beacon)
+        // Downed teammate reminder pill
         String downedMate = ClientRoleState.getDownedMateName();
         if (!downedMate.isEmpty() && !ClientRoleState.isDowned()) {
             boolean blink = ((System.currentTimeMillis() / 420L) & 1L) == 0L;
-            String txt = "☠ " + downedMate + " повержен (Реаниматор)";
-            int w = mc.font.width(txt) + 12;
-            gg.fill(6, badgeBottomY + 4, 6 + w, badgeBottomY + 18, 0xCC28080A);
-            drawRectBorder(gg, 6, badgeBottomY + 4, w, 14, blink ? COLOR_DANGER : COLOR_WARN);
-            gg.drawString(mc.font, txt, 12, badgeBottomY + 7, blink ? 0xFFFF8888 : COLOR_WARN, false);
+            drawLeftPill(gg, mc.font, y + 3, "☠ " + downedMate + " повержен (Реаниматор)",
+                    0xCC28080A, blink ? COLOR_DANGER : COLOR_WARN, blink ? 0xFFFF8888 : COLOR_WARN);
         }
 
-        // Crosshair tooltip pill when aiming at cab levers / switches / CRT
+        // Crosshair tooltip pill when aiming at 3D cab levers / switches / cassette deck / repair nodes
         CabControlClientHandler.HoveredControl hover = CabControlClientHandler.getHoveredControl();
         if (hover != null && mc.screen == null) {
             renderCabHoverTooltip(gg, mc.font, screenWidth, screenHeight, hover);
         }
 
+        // Voiced lore cassette subtitle strip (bottom-center above hotbar!)
+        SmoothTrainClientHandler.SubtitleInfo sub = SmoothTrainClientHandler.getActiveSubtitle();
+        if (sub != null) {
+            renderCassetteSubtitle(gg, mc.font, screenWidth, screenHeight, sub);
+        }
+
         // Concise top-center contextual banner
         if (ClientRoleState.isDowned()) {
-            String msg = "☠ ВЫ ПОВЕРЖЕНЫ  •  Ожидайте реанимации от напарника";
-            drawTopBanner(gg, mc.font, screenWidth, msg, 0xCC28080A, COLOR_DANGER, 0xFFFFB0B0);
+            drawTopBanner(gg, mc.font, screenWidth, "☠ ВЫ ПОВЕРЖЕНЫ  •  Ожидайте реанимации от напарника",
+                    0xCC28080A, COLOR_DANGER, 0xFFFFB0B0);
         } else if (ClientTrainState.isTrainBuilt() && ClientTrainState.isWallArmed() && !ClientTrainState.isWallActive()) {
-            String msg = "DR-1047 НА СТАРТЕ  •  Стена Пустоты ждёт движения поезда";
-            drawTopBanner(gg, mc.font, screenWidth, msg, 0xCC1C140A, 0xFFFFB833, 0xFFFFE088);
+            drawTopBanner(gg, mc.font, screenWidth, "DR-1047 НА СТАРТЕ  •  Стена Пустоты ждёт движения поезда",
+                    0xCC1C140A, 0xFFFFB833, 0xFFFFE088);
         } else if (!ClientLobbyState.isGameStarted()
                 && LobbyBuilder.isInsideLobby(mc.player.blockPosition())
                 && mc.screen == null) {
-            String hint = "ЛОББИ  •  ПКМ по панелям  или  [K] — Настройки";
-            drawTopBanner(gg, mc.font, screenWidth, hint, 0xCC180B0D, 0xFFCC3333, 0xFFFFD6CE);
+            drawTopBanner(gg, mc.font, screenWidth, "ЛОББИ  •  ПКМ по панелям  или  [K] — Настройки",
+                    0xCC180B0D, 0xFFCC3333, 0xFFFFD6CE);
         }
+    }
+
+    private static int drawLeftPill(GuiGraphics gg, Font font, int y, String text, int bg, int border, int fg) {
+        int w = font.width(text) + 10;
+        gg.fill(6, y, 6 + w, y + 13, bg);
+        drawRectBorder(gg, 6, y, w, 13, border);
+        gg.drawString(font, text, 11, y + 3, fg, false);
+        return y + 13;
+    }
+
+    private static void renderCassetteSubtitle(GuiGraphics gg, Font font, int sw, int sh,
+                                               SmoothTrainClientHandler.SubtitleInfo sub) {
+        int stripe = 0xFF000000 | sub.stripeColor();
+        int w = Math.max(font.width("📼 " + sub.title()), font.width(sub.line())) + 22;
+        int h = 28;
+        int x = (sw - w) / 2;
+        int y = sh - 68;
+        gg.fill(x, y, x + w, y + h, 0xD60C0E12);
+        drawRectBorder(gg, x, y, w, h, stripe);
+        gg.fill(x + 1, y + 1, x + 4, y + h - 1, stripe);
+        gg.drawCenteredString(font, "📼 " + sub.title(), sw / 2, y + 4, stripe);
+        gg.drawCenteredString(font, sub.line(), sw / 2, y + 15, 0xFFF4EDE4);
+        int pw = Math.round((w - 2) * sub.progress());
+        gg.fill(x + 1, y + h - 2, x + 1 + pw, y + h - 1, stripe);
     }
 
     private static int renderDispatcherCompactPill(GuiGraphics gg, Font font) {
@@ -92,10 +151,7 @@ public class SonarHudOverlay implements IGuiOverlay {
         int spd = Math.round(ClientTrainState.getSmoothSpeedKmh());
         int fuelCol = fuel <= 35 ? COLOR_DANGER : (fuel <= 80 ? COLOR_WARN : COLOR_BRIGHT);
 
-        int x = 6;
-        int y = 6;
-        int w = 138;
-        int h = 24;
+        int x = 6, y = 6, w = 138, h = 24;
         gg.fill(x, y, x + w, y + h, 0xAA06160C);
         drawRectBorder(gg, x, y, w, h, fuel <= 35 ? COLOR_DANGER : 0xFF28D860);
 
@@ -103,14 +159,10 @@ public class SonarHudOverlay implements IGuiOverlay {
         String fTxt = "ТОПЛ " + fuel;
         gg.drawString(font, fTxt, x + w - font.width(fTxt) - 5, y + 4, fuelCol, false);
 
-        int bx = x + 5;
-        int by = y + 15;
-        int bw = w - 10;
+        int bx = x + 5, by = y + 15, bw = w - 10;
         int fill = Mth.clamp(Math.round(bw * (fuel / (float) maxFuel)), 0, bw);
         gg.fill(bx, by, bx + bw, by + 5, 0xFF0E2614);
-        if (fill > 0) {
-            gg.fill(bx, by, bx + fill, by + 5, fuelCol);
-        }
+        if (fill > 0) gg.fill(bx, by, bx + fill, by + 5, fuelCol);
         return y + h;
     }
 
@@ -122,25 +174,17 @@ public class SonarHudOverlay implements IGuiOverlay {
         String status = winching ? "ЛЕБЁДКА!" : (tethered ? "ТРОС ОК" : "БЕЗ ТРОСА");
         int barColor = ox <= 20 ? COLOR_DANGER : (ox <= 50 ? COLOR_WARN : COLOR_CYAN);
 
-        int x = 6;
-        int y = 6;
-        int w = 132;
-        int h = 24;
-
+        int x = 6, y = 6, w = 132, h = 24;
         gg.fill(x, y, x + w, y + h, 0xAA06161C);
         drawRectBorder(gg, x, y, w, h, tethered ? 0xFF33D6FF : 0xFFFF6644);
 
         gg.drawString(font, "O2 " + ox + "%", x + 5, y + 4, barColor, false);
         gg.drawString(font, status, x + w - font.width(status) - 5, y + 4, tethered ? COLOR_BRIGHT : COLOR_WARN, false);
 
-        int barX = x + 5;
-        int barY = y + 15;
-        int barW = w - 10;
+        int barX = x + 5, barY = y + 15, barW = w - 10;
         int fillW = Mth.clamp(Math.round(barW * (ox / 100.0F)), 0, barW);
         gg.fill(barX, barY, barX + barW, barY + 5, 0xFF0E2933);
-        if (fillW > 0) {
-            gg.fill(barX, barY, barX + fillW, barY + 5, barColor);
-        }
+        if (fillW > 0) gg.fill(barX, barY, barX + fillW, barY + 5, barColor);
         return y + h;
     }
 
@@ -159,12 +203,22 @@ public class SonarHudOverlay implements IGuiOverlay {
         int x = (sw - w) / 2;
         int y = sh / 2 + 16;
         gg.fill(x, y, x + w, y + h, 0xDD081012);
-        int border = switch (hover.target()) {
-            case THROTTLE -> 0xFF38FF70;
-            case BRAKE -> 0xFFFF4D3D;
-            case CRT_SCREEN -> 0xFF4CFF7E;
-            default -> 0xFFFFC844;
-        };
+        int border = 0xFFFFC844;
+        CabControlPacket.ControlTarget ct = hover.target();
+        if (ct != null) {
+            border = switch (ct) {
+                case THROTTLE -> 0xFF38FF70;
+                case BRAKE -> 0xFFFF4D3D;
+                case CRT_SCREEN -> 0xFF4CFF7E;
+                default -> 0xFFFFC844;
+            };
+        } else if (hover.title().startsWith("КАССЕТ")) {
+            border = 0xFF66EE99;
+        } else if (hover.title().startsWith("УЗЕЛ")) {
+            border = 0xFFFF9830;
+        } else if (hover.title().startsWith("ЧЁРНЫЙ")) {
+            border = 0xFFFF6622;
+        }
         drawRectBorder(gg, x, y, w, h, border);
         gg.drawCenteredString(font, hover.title(), sw / 2, y + 5, 0xFFFFFFFF);
         gg.drawCenteredString(font, hover.hint(), sw / 2, y + 16, 0xFFAAC0B5);

@@ -75,9 +75,14 @@ public class LobbyMenuScreen extends Screen {
         zones.add(new ClickableZone("role_clear", panelX + 310, panelY + 164, 52, 26, () -> send(Action.CLEAR_ROLE, 0)));
 
         // Bottom utility buttons (cleanly below status caption — zero overlap!)
-        zones.add(new ClickableZone("return_lobby", panelX + 14, panelY + 232, 144, 20, () -> {
+        zones.add(new ClickableZone("return_lobby", panelX + 14, panelY + 232, 134, 20, () -> {
             send(Action.RETURN_TO_LOBBY, 0);
             this.onClose();
+        }));
+        zones.add(new ClickableZone("briefing", panelX + 154, panelY + 232, 108, 20, () -> {
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new IntroCutsceneScreen());
+            }
         }));
         zones.add(new ClickableZone("close", panelX + panelW - 108, panelY + 232, 94, 20, this::onClose));
     }
@@ -191,7 +196,13 @@ public class LobbyMenuScreen extends Screen {
         boolean retHov = retZ.contains(mouseX, mouseY);
         g.fill(retZ.x, retZ.y, retZ.x + retZ.w, retZ.y + retZ.h, retHov ? 0xFF362228 : 0xFF20181C);
         drawBorder(g, retZ.x, retZ.y, retZ.w, retZ.h, retHov ? 0xFFCC5555 : 0xFF55383E);
-        g.drawCenteredString(this.font, "↩ Вернуть всех в лобби", retZ.x + retZ.w / 2, retZ.y + 6, 0xFFE8C8C8);
+        g.drawCenteredString(this.font, "↩ Всех в лобби", retZ.x + retZ.w / 2, retZ.y + 6, 0xFFE8C8C8);
+
+        ClickableZone brZ = find("briefing");
+        boolean brHov = brZ.contains(mouseX, mouseY);
+        g.fill(brZ.x, brZ.y, brZ.x + brZ.w, brZ.y + brZ.h, brHov ? 0xFF1A3A28 : 0xFF10241A);
+        drawBorder(g, brZ.x, brZ.y, brZ.w, brZ.h, brHov ? 0xFF55FF99 : 0xFF2B6B44);
+        g.drawCenteredString(this.font, "▶ Брифинг", brZ.x + brZ.w / 2, brZ.y + 6, 0xFF9EFFC8);
 
         ClickableZone closeZ = find("close");
         boolean closeHov = closeZ.contains(mouseX, mouseY);

@@ -97,9 +97,10 @@ public final class WorldCorridorEventHandler {
             }
         }
 
-        // 1. Armored Expedition Train DR-1047 smooth physics & delayed Void Wall awakening
+        // 1. Armored Expedition Train DR-1047 smooth physics, anomalies & delayed Void Wall awakening
         if (state.isTrainBuilt()) {
             TrainPhysicsManager.tick(serverLevel, state);
+            CanyonAnomalyManager.tick(serverLevel, state);
         }
 
         // 2. Dynamic +X POI generation (Canyon side bridges/stations/gates OR legacy wasteland corridor)

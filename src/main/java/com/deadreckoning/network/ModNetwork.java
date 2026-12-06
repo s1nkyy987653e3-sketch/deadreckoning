@@ -11,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "3";
+    private static final String PROTOCOL_VERSION = "4";
     private static SimpleChannel channel;
     private static int packetId = 0;
 
@@ -46,8 +46,16 @@ public final class ModNetwork {
                 SyncTrainStatePacket::encode, SyncTrainStatePacket::decode, SyncTrainStatePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
+        channel.registerMessage(nextId(), SyncTrainContraptionPacket.class,
+                SyncTrainContraptionPacket::encode, SyncTrainContraptionPacket::decode, SyncTrainContraptionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
         channel.registerMessage(nextId(), OpenSonarScreenPacket.class,
                 OpenSonarScreenPacket::encode, OpenSonarScreenPacket::decode, OpenSonarScreenPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        channel.registerMessage(nextId(), OpenUpgradeScreenPacket.class,
+                OpenUpgradeScreenPacket::encode, OpenUpgradeScreenPacket::decode, OpenUpgradeScreenPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         channel.registerMessage(nextId(), StartCutscenePacket.class,
@@ -56,6 +64,10 @@ public final class ModNetwork {
 
         channel.registerMessage(nextId(), SyncTrainStepPacket.class,
                 SyncTrainStepPacket::encode, SyncTrainStepPacket::decode, SyncTrainStepPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        channel.registerMessage(nextId(), CassetteAudioPacket.class,
+                CassetteAudioPacket::encode, CassetteAudioPacket::decode, CassetteAudioPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         // C2S packets
@@ -70,11 +82,17 @@ public final class ModNetwork {
         channel.registerMessage(nextId(), SonarActionPacket.class,
                 SonarActionPacket::encode, SonarActionPacket::decode, SonarActionPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        channel.registerMessage(nextId(), TrainInteractPacket.class,
+                TrainInteractPacket::encode, TrainInteractPacket::decode, TrainInteractPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        channel.registerMessage(nextId(), UpgradeActionPacket.class,
+                UpgradeActionPacket::encode, UpgradeActionPacket::decode, UpgradeActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
-    private static int nextId() {
-        return packetId++;
-    }
+    private static int nextId() { return packetId++; }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {
         if (channel != null && player != null && player.connection != null) {

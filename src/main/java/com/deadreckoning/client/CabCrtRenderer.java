@@ -41,6 +41,15 @@ public class CabCrtRenderer implements BlockEntityRenderer<CabCrtPanelBlockEntit
         Direction facing = be.getBlockState().getValue(CabCrtPanelBlock.FACING);
         CabControlClientHandler.HoveredControl hover = CabControlClientHandler.getHoveredControl();
         boolean isHoveredBlock = hover != null && hover.pos().equals(be.getBlockPos());
+        renderModel(facing, font, pose, buffers, packedLight, isHoveredBlock);
+    }
+
+    public static void renderModel(Direction facing, Font font, PoseStack pose,
+                                   MultiBufferSource buffers, int packedLight, boolean isHoveredBlock) {
+        CabControlClientHandler.HoveredControl hover = CabControlClientHandler.getHoveredControl();
+        if (hover == null) {
+            isHoveredBlock = false;
+        }
 
         long now = System.currentTimeMillis();
         boolean blink = ((now / 320L) & 1L) == 0L;

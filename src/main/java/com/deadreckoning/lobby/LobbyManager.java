@@ -264,6 +264,9 @@ public final class LobbyManager {
         }
 
         // Clear any old train remnants & build fresh DR-1047 at TRAIN_START_ORIGIN
+        if (state.isTrainAssembled()) {
+            com.deadreckoning.train.TrainContraptionManager.disassemble(arena, state);
+        }
         if (state.isTrainBuilt() && state.getTrainOrigin() != null) {
             TrainBuilder.clearOldTrain(arena, state.getTrainOrigin());
         }
@@ -322,6 +325,9 @@ public final class LobbyManager {
         GameStateSavedData state = GameStateSavedData.get(arena);
         VoidWallSavedData wall = VoidWallSavedData.get(arena);
         wall.stop();
+        if (state.isTrainAssembled()) {
+            com.deadreckoning.train.TrainContraptionManager.disassemble(arena, state);
+        }
         state.resetToLobby();
 
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {

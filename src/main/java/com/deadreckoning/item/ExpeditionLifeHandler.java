@@ -2,7 +2,9 @@ package com.deadreckoning.item;
 
 import com.deadreckoning.DeadReckoningMod;
 import com.deadreckoning.entity.CinderStalkerEntity;
+import com.deadreckoning.entity.RailTickEntity;
 import com.deadreckoning.entity.RailWraithEntity;
+import com.deadreckoning.world.MobScalingHelper;
 import com.deadreckoning.lobby.LobbyBuilder;
 import com.deadreckoning.lobby.LobbyManager;
 import com.deadreckoning.registry.ModItems;
@@ -60,7 +62,10 @@ public final class ExpeditionLifeHandler {
     @SubscribeEvent
     public static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         Mob mob = event.getEntity();
-        if (mob instanceof CinderStalkerEntity || mob instanceof RailWraithEntity) {
+        if (mob instanceof CinderStalkerEntity || mob instanceof RailWraithEntity || mob instanceof RailTickEntity) {
+            if (event.getLevel() instanceof ServerLevel sl && mob instanceof net.minecraft.world.entity.monster.Monster monster) {
+                MobScalingHelper.applyScaling(sl, monster, monster.blockPosition().getX());
+            }
             return;
         }
         if (!(mob instanceof Enemy)) {
