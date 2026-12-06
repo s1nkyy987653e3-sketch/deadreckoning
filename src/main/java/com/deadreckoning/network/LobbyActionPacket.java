@@ -7,11 +7,32 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/**
- * Client -> Server lobby configuration, role picking, and game launch packet.
- * Intentionally works for regular Survival players with zero OP commands required!
- */
 public class LobbyActionPacket {
+    public enum Action {
+        REQUEST_SYNC,
+        PICK_DISPATCHER,
+        PICK_DIVER,
+        CLEAR_ROLE,
+        SET_WALL_SPEED,
+        TOGGLE_PVP,
+        TOGGLE_SWITCHES,
+        TOGGLE_TRAPS,
+        TOGGLE_RAIN,
+        CYCLE_FUEL,
+        STEP_FUEL,
+        TOGGLE_INFINITE_MAP,
+        STEP_TARGET_DISTANCE,
+        STEP_MOB_STAT,
+        STEP_LOOT_MULT,
+        TOGGLE_RADIATION,
+        TOGGLE_DUNGEONS,
+        CYCLE_ANOMALY,
+        STEP_DISPATCHER_KIT,
+        STEP_DIVER_KIT,
+        START_GAME,
+        RETURN_TO_LOBBY
+    }
+
     private final Action action;
     private final int value;
 
@@ -38,20 +59,5 @@ public class LobbyActionPacket {
             }
         });
         ctx.setPacketHandled(true);
-    }
-
-    public enum Action {
-        REQUEST_SYNC,
-        SET_WALL_SPEED,
-        TOGGLE_PVP,
-        TOGGLE_SWITCHES,
-        TOGGLE_TRAPS,
-        TOGGLE_RAIN,
-        CYCLE_FUEL,
-        PICK_DISPATCHER,
-        PICK_DIVER,
-        CLEAR_ROLE,
-        START_GAME,
-        RETURN_TO_LOBBY
     }
 }

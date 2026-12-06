@@ -1,0 +1,55 @@
+{
+  "criteria": {
+    "auto_unlock": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "deadreckoning:abyss_alloy",
+      "deadreckoning:abyss_exo_boots",
+      "deadreckoning:abyss_exo_chestplate",
+      "deadreckoning:abyss_exo_helmet",
+      "deadreckoning:abyss_exo_leggings",
+      "deadreckoning:abyss_hammer",
+      "deadreckoning:arc_cutter",
+      "deadreckoning:base_drive",
+      "deadreckoning:cab_lamp",
+      "deadreckoning:cargo_crate",
+      "deadreckoning:crowbar",
+      "deadreckoning:cryo_blade",
+      "deadreckoning:gun_workbench",
+      "deadreckoning:hazard_steel",
+      "deadreckoning:lobby_remote",
+      "deadreckoning:med_injector",
+      "deadreckoning:oxygen_canister",
+      "deadreckoning:pistol_ammo",
+      "deadreckoning:plasma_cell",
+      "deadreckoning:pneumatic_drill",
+      "deadreckoning:rail_scrap_boots",
+      "deadreckoning:rail_scrap_chestplate",
+      "deadreckoning:rail_scrap_helmet",
+      "deadreckoning:rail_scrap_leggings",
+      "deadreckoning:refined_fuel_cell",
+      "deadreckoning:revive_beacon",
+      "deadreckoning:rifle_ammo",
+      "deadreckoning:rivet_pick",
+      "deadreckoning:scrap_pistol",
+      "deadreckoning:shock_baton",
+      "deadreckoning:shotgun_shell",
+      "deadreckoning:signal_flare",
+      "deadreckoning:signal_flare_from_scrap",
+      "deadreckoning:sky_shield_visor",
+      "deadreckoning:sonar_console",
+      "deadreckoning:supply_locker",
+      "deadreckoning:tether_anchor",
+      "deadreckoning:thermal_axe",
+      "deadreckoning:train_hull_crimson",
+      "deadreckoning:train_hull_dark",
+      "deadreckoning:train_ladder",
+      "deadreckoning:train_window",
+      "deadreckoning:viaduct_rail",
+      "deadreckoning:wrench_blade"
+    ]
+  }
+}

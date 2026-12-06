@@ -33,6 +33,23 @@ public final class RoleEventHandler {
             "Ваши перчатки скафандра слишком грубые для крафта. Попросите Диспетчера!"
     ).withStyle(ChatFormatting.RED);
 
+    /**
+     * Unlocks every Dead Reckoning crafting/smelting recipe in the player's vanilla Recipe Book
+     * so opening any Crafting Table immediately displays all mod recipes cleanly!
+     */
+    public static void unlockAllModRecipes(ServerPlayer player) {
+        if (player.getServer() == null) return;
+        java.util.List<net.minecraft.world.item.crafting.Recipe<?>> modRecipes = new java.util.ArrayList<>();
+        for (net.minecraft.world.item.crafting.Recipe<?> r : player.getServer().getRecipeManager().getRecipes()) {
+            if (DeadReckoningMod.MOD_ID.equals(r.getId().getNamespace())) {
+                modRecipes.add(r);
+            }
+        }
+        if (!modRecipes.isEmpty()) {
+            player.awardRecipes(modRecipes);
+        }
+    }
+
     private RoleEventHandler() {
     }
 
@@ -84,6 +101,7 @@ public final class RoleEventHandler {
         public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
             if (event.getEntity() instanceof ServerPlayer serverPlayer) {
                 PlayerRoleCapability.sync(serverPlayer);
+                unlockAllModRecipes(serverPlayer);
             }
         }
 
@@ -91,6 +109,7 @@ public final class RoleEventHandler {
         public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
             if (event.getEntity() instanceof ServerPlayer serverPlayer) {
                 PlayerRoleCapability.sync(serverPlayer);
+                unlockAllModRecipes(serverPlayer);
             }
         }
 
@@ -98,26 +117,16 @@ public final class RoleEventHandler {
         public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
             if (event.getEntity() instanceof ServerPlayer serverPlayer) {
                 PlayerRoleCapability.sync(serverPlayer);
+                unlockAllModRecipes(serverPlayer);
             }
         }
 
         @SubscribeEvent
         public static void onContainerOpen(PlayerContainerEvent.Open event) {
-            if (!(event.getEntity() instanceof ServerPlayer serverPlayer)) {
-                return;
-            }
-            if (serverPlayer.isSpectator()) {
-                return;
-            }
-            if (PlayerRoleCapability.getRole(serverPlayer) != PlayerRole.DIVER) {
-                return;
-            }
-
-            AbstractContainerMenu menu = event.getContainer();
-            if (menu instanceof CraftingMenu || menu instanceof AbstractFurnaceMenu) {
-                serverPlayer.closeContainer();
-                serverPlayer.displayClientMessage(GLOVES_WARNING, false);
-                serverPlayer.playNotifySound(SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.7F, 0.75F);
+            // v2.5: ALL roles (Dispatcher & Diver) can freely craft & smelt!
+            // Also refresh recipe book unlocks when opening a crafting table so every mod recipe is immediately visible.
+            if (event.getEntity() instanceof ServerPlayer serverPlayer && event.getContainer() instanceof CraftingMenu) {
+                unlockAllModRecipes(serverPlayer);
             }
         }
 
@@ -181,6 +190,10 @@ public final class RoleEventHandler {
         // While the train is built as a VS2 ServerShip or TrainContraptionEntity (or parked with its roof),
         // its covered armored cars shield the Dispatcher even though VS2 roof blocks live in the shipyard!
         com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(level);
+        if (!gs.isDispatcherRadiationEnabled()) {
+            data.setExposureTickCounter(0);
+            return;
+        }
         net.minecraft.world.phys.Vec3 wPos = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, player.position());
         boolean shelteredInTrain = (gs.isTrainAssembled() || gs.hasVsShip() || gs.isTrainBuilt())
                 && (player.getVehicle() instanceof com.deadreckoning.train.TrainContraptionEntity

@@ -13,12 +13,12 @@ import net.minecraft.world.entity.monster.Monster;
  * Mobs become noticeably tougher and hit harder in deep sectors while always remaining killable.
  */
 public final class MobScalingHelper {
-    public static final int METERS_PER_TIER = 180;
+    public static final int METERS_PER_TIER = 220;
     public static final int MAX_TIER = 6;
 
-    private static final double[] HP_MULT = {1.00D, 1.18D, 1.36D, 1.55D, 1.75D, 1.95D, 2.15D};
-    private static final double[] DMG_MULT = {1.00D, 1.12D, 1.24D, 1.35D, 1.45D, 1.55D, 1.65D};
-    private static final double[] SPD_MULT = {1.00D, 1.03D, 1.06D, 1.08D, 1.10D, 1.12D, 1.14D};
+    private static final double[] HP_MULT = {1.00D, 1.10D, 1.22D, 1.34D, 1.48D, 1.62D, 1.76D};
+    private static final double[] DMG_MULT = {1.00D, 1.08D, 1.16D, 1.24D, 1.32D, 1.40D, 1.48D};
+    private static final double[] SPD_MULT = {1.00D, 1.02D, 1.04D, 1.06D, 1.07D, 1.08D, 1.10D};
     private static final String[] ROMAN = {"", "II", "III", "IV", "V", "VI", "MAX"};
 
     private static final String TAG_SCALED_TIER = "dr_scaled_tier";
@@ -41,7 +41,7 @@ public final class MobScalingHelper {
         GameStateSavedData gs = GameStateSavedData.get(level);
         int dist = Math.max(gs.getDistanceTraveled(), Math.max(0, worldX - gs.getStartX()));
         int tier = computeTier(dist);
-        float diffMult = gs.getDifficulty().getMobStatMult();
+        float diffMult = gs.getDifficulty().getMobStatMult() * gs.getCustomMobStatMult();
         mob.getPersistentData().putInt(TAG_SCALED_TIER, tier);
         if (tier <= 0 && Math.abs(diffMult - 1.0F) < 0.01F) {
             return;

@@ -190,6 +190,67 @@ public final class LobbyManager {
                 broadcast(server, Component.literal("[Лобби] Стартовое топливо: " + state.getStartFuel() + " ед.")
                         .withStyle(ChatFormatting.GOLD));
             }
+            case STEP_FUEL -> {
+                state.stepStartFuel(value >= 0 ? 50 : -50);
+                playClick(arena, sender, value >= 0 ? 1.15F : 0.85F);
+            }
+            case TOGGLE_INFINITE_MAP -> {
+                state.setInfiniteMode(!state.isInfiniteMode());
+                playClick(arena, sender, state.isInfiniteMode() ? 0.9F : 1.25F);
+                broadcast(server, Component.literal("[Лобби] Карта: " + (state.isInfiniteMode()
+                        ? "БЕСКОНЕЧНАЯ" : ("ФИНИШ НА " + state.getTargetDistanceMeters() + " м")))
+                        .withStyle(ChatFormatting.GOLD));
+            }
+            case STEP_TARGET_DISTANCE -> {
+                state.stepTargetDistance(value >= 0 ? 1 : -1);
+                state.setInfiniteMode(false);
+                playClick(arena, sender, value >= 0 ? 1.2F : 0.85F);
+                broadcast(server, Component.literal("[Лобби] Финиш маршрута: " + state.getTargetDistanceMeters() + " м")
+                        .withStyle(ChatFormatting.YELLOW));
+            }
+            case STEP_MOB_STAT -> {
+                state.setMobStatPreset(state.getMobStatPreset() + (value >= 0 ? 1 : -1));
+                playClick(arena, sender, 1.05F);
+                broadcast(server, Component.literal("[Лобби] Сила мобов: " + GameStateSavedData.MOB_STAT_LABELS[state.getMobStatPreset()])
+                        .withStyle(ChatFormatting.RED));
+            }
+            case STEP_LOOT_MULT -> {
+                state.setLootMultPreset(state.getLootMultPreset() + (value >= 0 ? 1 : -1));
+                playClick(arena, sender, 1.15F);
+                broadcast(server, Component.literal("[Лобби] Множитель лута: " + GameStateSavedData.LOOT_MULT_LABELS[state.getLootMultPreset()])
+                        .withStyle(ChatFormatting.GREEN));
+            }
+            case TOGGLE_RADIATION -> {
+                state.setDispatcherRadiationEnabled(!state.isDispatcherRadiationEnabled());
+                playClick(arena, sender, state.isDispatcherRadiationEnabled() ? 1.1F : 0.8F);
+                broadcast(server, Component.literal("[Лобби] Радиация неба (Диспетчер): " + (state.isDispatcherRadiationEnabled() ? "ВКЛ" : "ВЫКЛ"))
+                        .withStyle(ChatFormatting.YELLOW));
+            }
+            case TOGGLE_DUNGEONS -> {
+                state.setDungeonsEnabled(!state.isDungeonsEnabled());
+                playClick(arena, sender, state.isDungeonsEnabled() ? 1.15F : 0.75F);
+                broadcast(server, Component.literal("[Лобби] Подземные данжи и боссы: " + (state.isDungeonsEnabled() ? "ВКЛ" : "ВЫКЛ"))
+                        .withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
+            case CYCLE_ANOMALY -> {
+                int next = (state.getAnomalyPreset().getIndex() + (value >= 0 ? 1 : -1));
+                state.setAnomalyPreset(com.deadreckoning.world.PendingExpeditionConfig.AnomalyPreset.byIndex(next));
+                playClick(arena, sender, 1.05F);
+                broadcast(server, Component.literal("[Лобби] Аномалии: " + state.getAnomalyPreset().getLabelRu())
+                        .withStyle(ChatFormatting.AQUA));
+            }
+            case STEP_DISPATCHER_KIT -> {
+                state.setDispatcherKit(state.getDispatcherKit().step(value >= 0 ? 1 : -1));
+                playClick(arena, sender, 1.1F);
+                broadcast(server, Component.literal("[Лобби] Набор Диспетчера: " + state.getDispatcherKit().getTitleRu())
+                        .withStyle(ChatFormatting.GREEN));
+            }
+            case STEP_DIVER_KIT -> {
+                state.setDiverKit(state.getDiverKit().step(value >= 0 ? 1 : -1));
+                playClick(arena, sender, 1.15F);
+                broadcast(server, Component.literal("[Лобби] Набор Ныряльщика: " + state.getDiverKit().getTitleRu())
+                        .withStyle(ChatFormatting.AQUA));
+            }
             case PICK_DISPATCHER -> {
                 // Only one Dispatcher at a time — reassign previous Dispatcher back to NONE cleanly
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -283,6 +344,16 @@ public final class LobbyManager {
         if (state.isTrainBuilt() && state.getTrainOrigin() != null) {
             TrainBuilder.clearOldTrain(arena, state.getTrainOrigin());
         }
+
+        // v2.5: Cleanly restore the canyon viaduct, rails, side zones & remove old Void Wall corruption/POIs/mobs!
+        int prevMaxX = state.getLastMaxDistanceX();
+        state.bumpRunSeedOffset();
+        com.deadreckoning.world.CanyonResetManager.resetCanyonForNewRun(arena, prevMaxX);
+        if (prevMaxX > 0) {
+            broadcast(server, Component.literal("♻ Карта каньона и виадука восстановлена — все сектора, лут и данжи обновлены!")
+                    .withStyle(ChatFormatting.GREEN));
+        }
+
         BlockPos origin = TRAIN_START_ORIGIN;
         TrainBuilder.buildNewTrain(arena, origin);
 
@@ -361,7 +432,17 @@ public final class LobbyManager {
         state.setSoloMode(!spec.coopLan());
         state.setSwitchesEnabled(spec.switchesEnabled());
         state.setRainEnabled(spec.rainEnabled());
-        state.setTrapsEnabled(true);
+        state.setTrapsEnabled(spec.trapsEnabled());
+        state.setDungeonsEnabled(spec.dungeonsEnabled());
+        state.setDispatcherRadiationEnabled(spec.radiationEnabled());
+        state.setInfiniteMode(spec.infiniteMode());
+        state.setTargetDistanceMeters(spec.targetDistanceMeters());
+        state.setStartFuel(spec.startFuel());
+        state.setWallSpeedPreset(spec.wallSpeedPreset());
+        state.setMobStatPreset(spec.mobStatPreset());
+        state.setLootMultPreset(spec.lootMultPreset());
+        state.setDispatcherKit(spec.dispatcherKit());
+        state.setDiverKit(spec.diverKit());
         server.setDifficulty(spec.difficulty().getVanillaDifficulty(), true);
 
         PlayerRole pick = spec.preferredRole() == PlayerRole.DIVER && spec.coopLan()
@@ -371,7 +452,7 @@ public final class LobbyManager {
 
         playIntroCutsceneFlag = spec.playCutscene();
         try {
-            startExpedition(server, host, host, null, spec.difficulty().getWallSpeedBps());
+            startExpedition(server, host, host, null, state.getWallSpeedBpsFromPreset());
         } finally {
             playIntroCutsceneFlag = true;
         }
@@ -450,18 +531,10 @@ public final class LobbyManager {
         player.getFoodData().setFoodLevel(20);
         player.resetFallDistance();
 
-        // Lean survival starter kit (v2.3 rebalance — earn scrap, cores & upgrades in the canyon!)
-        com.deadreckoning.world.ExpeditionDifficulty diff = GameStateSavedData.get(level).getDifficulty();
-        giveIfMissing(player, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
-        giveIfMissing(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-        giveIfMissing(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
-        giveIfMissing(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.EASY ? 6 : 4));
-        giveIfMissing(player, new ItemStack(ModItems.RATION_PACK.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.HARD ? 2 : 4));
-        giveIfMissing(player, new ItemStack(ModItems.MED_INJECTOR.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.EASY ? 2 : 1));
-        if (solo) {
-            giveIfMissing(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
-            giveIfMissing(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 12));
-        }
+        // v2.5: Apply configurable Dispatcher starter kit + unlock all crafting recipes in Recipe Book!
+        GameStateSavedData gs = GameStateSavedData.get(level);
+        gs.getDispatcherKit().applyTo(player, true, solo);
+        com.deadreckoning.role.RoleEventHandler.unlockAllModRecipes(player);
     }
 
     private static void setupDiverOnTrain(ServerLevel level, ServerPlayer player, BlockPos origin, BlockPos anchorPos, int index) {
@@ -487,15 +560,10 @@ public final class LobbyManager {
         player.getFoodData().setFoodLevel(20);
         player.resetFallDistance();
 
-        // Lean Diver starter kit (v2.3 rebalance)
-        com.deadreckoning.world.ExpeditionDifficulty diff = GameStateSavedData.get(level).getDifficulty();
-        giveIfMissing(player, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
-        giveIfMissing(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-        giveIfMissing(player, new ItemStack(ModItems.MED_INJECTOR.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.EASY ? 2 : 1));
-        giveIfMissing(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.HARD ? 1 : 2));
-        giveIfMissing(player, new ItemStack(ModItems.RATION_PACK.get(), diff == com.deadreckoning.world.ExpeditionDifficulty.HARD ? 2 : 4));
-        giveIfMissing(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 12));
-        giveIfMissing(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
+        // v2.5: Apply configurable Diver starter kit + unlock all crafting recipes in Recipe Book!
+        GameStateSavedData gs = GameStateSavedData.get(level);
+        gs.getDiverKit().applyTo(player, false, false);
+        com.deadreckoning.role.RoleEventHandler.unlockAllModRecipes(player);
 
         if (data != null) {
             TetherManager.attachDiver(player, data, level, anchorPos);
@@ -542,6 +610,16 @@ public final class LobbyManager {
                 state.isGameStarted(),
                 state.isWallArmedPendingMove(),
                 true,
+                state.isInfiniteMode(),
+                state.getTargetDistanceMeters(),
+                state.getMobStatPreset(),
+                state.getLootMultPreset(),
+                state.isDispatcherRadiationEnabled(),
+                state.isDungeonsEnabled(),
+                state.getAnomalyPreset().getIndex(),
+                state.getDispatcherKit().getIndex(),
+                state.getDiverKit().getIndex(),
+                state.isVictoryReached(),
                 entries
         );
     }

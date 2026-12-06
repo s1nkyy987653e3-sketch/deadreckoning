@@ -59,11 +59,13 @@ public final class VoidWallEventHandler {
 
         long gameTime = serverLevel.getGameTime();
 
-        // Advance the Void Wall from West (-X) to East (+X) every tick (slowed to 25% while raiding a subterranean dungeon!)
-        boolean dungeonSlow = com.deadreckoning.world.DungeonManager.anyPlayerInDungeon(serverLevel);
-        double step = data.getSpeedBlocksPerTick() * (dungeonSlow ? 0.25D : 1.0D);
+        // v2.5: Completely PAUSE the Void Wall (0% speed) while ANY player is inside a subterranean dungeon!
+        boolean dungeonPaused = com.deadreckoning.world.DungeonManager.anyPlayerInDungeon(serverLevel);
+        double step = dungeonPaused ? 0.0D : data.getSpeedBlocksPerTick();
         boolean persistThisTick = (gameTime % 20L == 0L);
-        data.advance(step, persistThisTick);
+        if (step > 0.0D) {
+            data.advance(step, persistThisTick);
+        }
 
         double wallX = data.getWallX();
         List<ServerPlayer> players = serverLevel.players();

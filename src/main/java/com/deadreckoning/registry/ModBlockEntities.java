@@ -1,6 +1,7 @@
 package com.deadreckoning.registry;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.gun.GunWorkbenchBlockEntity;
 import com.deadreckoning.lobby.LobbyPanelBlockEntity;
 import com.deadreckoning.train.CabControlsBlockEntity;
 import com.deadreckoning.train.CabCrtPanelBlockEntity;
@@ -70,6 +71,10 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<DungeonPortalBlockEntity>> DUNGEON_PORTAL = BLOCK_ENTITIES.register(
             "dungeon_portal",
             () -> BlockEntityType.Builder.of(DungeonPortalBlockEntity::new, ModBlocks.DUNGEON_PORTAL.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<GunWorkbenchBlockEntity>> GUN_WORKBENCH = BLOCK_ENTITIES.register(
+            "gun_workbench",
+            () -> BlockEntityType.Builder.of(GunWorkbenchBlockEntity::new, ModBlocks.GUN_WORKBENCH.get()).build(null));
 
     private ModBlockEntities() {
     }

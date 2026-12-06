@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    {
+      "item": "deadreckoning:coal_briquette"
+    }
+  ],
+  "result": {
+    "item": "deadreckoning:pistol_ammo",
+    "count": 18
+  }
+}

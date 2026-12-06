@@ -26,18 +26,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class TetherManager {
-    public static final double MAX_TETHER_LENGTH = 60.0D;
-    public static final double SNAP_TETHER_LENGTH = 70.0D;
+    public static final double MAX_TETHER_LENGTH = 72.0D;
+    public static final double SNAP_TETHER_LENGTH = 92.0D;
 
     public static final float OXYGEN_MAX = 100.0F;
     public static final float OXYGEN_MIN = 0.0F;
-    public static final float OXYGEN_DRAIN_PER_SECOND = 1.0F;
-    public static final float OXYGEN_REGEN_PER_SECOND = 6.0F;
+    public static final float OXYGEN_DRAIN_PER_SECOND = 0.85F;
+    public static final float OXYGEN_REGEN_PER_SECOND = 7.5F;
     public static final float SUFFOCATION_DAMAGE = 2.0F;
 
-    public static final int WINCH_MAX_TICKS = 100;
-    public static final double WINCH_ARRIVAL_DISTANCE = 2.8D;
-    public static final double WINCH_PULL_SPEED = 1.45D;
+    public static final int WINCH_MAX_TICKS = 140;
+    public static final double WINCH_ARRIVAL_DISTANCE = 3.0D;
+    public static final double WINCH_PULL_SPEED = 1.65D;
 
     private static final double CABLE_PARTICLE_VIEW_DIST = 140.0D;
 
@@ -48,12 +48,19 @@ public final class TetherManager {
         BlockPos previousPos = data.getTetherPos();
         ResourceKey<Level> previousDim = data.getTetherDimension();
 
-        data.attachTether(anchorPos, level.dimension());
+        // Always normalize train tether anchor coords to live world trainOrigin + OFFSET_TETHER
+        // so VS2 shipyard coordinates or smooth contraption movement NEVER break tether/winch!
+        com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(level);
+        BlockPos canonicalPos = (gs.isTrainBuilt() && gs.getTrainOrigin() != null)
+                ? gs.getTrainOrigin().offset(com.deadreckoning.train.TrainBuilder.OFFSET_TETHER)
+                : anchorPos;
+
+        data.attachTether(canonicalPos, level.dimension());
         data.setOxygenTickCounter(0);
         data.setSuffocationTickCounter(0);
 
         setAnchorActiveState(level, anchorPos, true);
-        if (previousPos != null && previousDim != null && (!previousPos.equals(anchorPos) || !previousDim.equals(level.dimension()))) {
+        if (previousPos != null && previousDim != null && (!previousPos.equals(canonicalPos) || !previousDim.equals(level.dimension()))) {
             MinecraftServer server = level.getServer();
             ServerLevel prevLevel = server.getLevel(previousDim);
             if (prevLevel != null) {
@@ -61,8 +68,9 @@ public final class TetherManager {
             }
         }
 
-        level.playSound(null, anchorPos, SoundEvents.LEASH_KNOT_PLACE, SoundSource.BLOCKS, 1.0F, 0.9F);
-        level.playSound(null, anchorPos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.9F, 1.15F);
+        Vec3 soundPos = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, Vec3.atCenterOf(anchorPos));
+        level.playSound(null, BlockPos.containing(soundPos), SoundEvents.LEASH_KNOT_PLACE, SoundSource.BLOCKS, 1.0F, 0.9F);
+        level.playSound(null, BlockPos.containing(soundPos), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.9F, 1.15F);
 
         diver.displayClientMessage(Component.literal("⛓ Трос закреплён · O2 активен (Shift+ПКМ — отцепить)")
                 .withStyle(ChatFormatting.AQUA), true);
@@ -112,18 +120,36 @@ public final class TetherManager {
     }
 
     public static void triggerEmergencyWinch(ServerLevel level, BlockPos anchorPos, ServerPlayer dispatcher) {
+        com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(level);
+        boolean onTrain = gs.isTrainBuilt() && gs.getTrainOrigin() != null;
+        BlockPos liveTrainAnchor = onTrain
+                ? gs.getTrainOrigin().offset(com.deadreckoning.train.TrainBuilder.OFFSET_TETHER)
+                : anchorPos;
+
         List<ServerPlayer> pulledDivers = new ArrayList<>();
         for (ServerPlayer candidate : level.players()) {
-            if (!candidate.isAlive() || candidate.isSpectator()) {
+            if (!candidate.isAlive() || candidate.isSpectator() || candidate == dispatcher) {
+                continue;
+            }
+            if (com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(candidate.blockPosition())
+                    || com.deadreckoning.world.DungeonManager.isInsideDungeon(candidate)) {
                 continue;
             }
             IPlayerRoleData data = PlayerRoleCapability.get(candidate).orElse(null);
-            if (data == null || data.getRole() != PlayerRole.DIVER || !data.isTethered()) {
+            if (data == null || !data.isTethered()) {
                 continue;
             }
-            if (anchorPos.equals(data.getTetherPos()) && level.dimension().equals(data.getTetherDimension())) {
+            // Match exact anchorPos for standalone anchors, OR any tethered Diver on DR-1047 regardless of
+            // train movement offset / VS2 shipyard coordinate!
+            boolean sameDim = level.dimension().equals(data.getTetherDimension());
+            boolean matchAnchor = sameDim && (onTrain || anchorPos.equals(data.getTetherPos()));
+            if (matchAnchor && data.getRole() == PlayerRole.DIVER) {
+                if (onTrain) {
+                    data.attachTether(liveTrainAnchor, level.dimension());
+                }
                 data.setWinching(true);
                 data.setWinchTicksRemaining(WINCH_MAX_TICKS);
+                candidate.stopRiding();
                 candidate.resetFallDistance();
                 PlayerRoleCapability.sync(candidate);
                 pulledDivers.add(candidate);
@@ -131,14 +157,14 @@ public final class TetherManager {
         }
 
         if (pulledDivers.isEmpty()) {
-            dispatcher.displayClientMessage(Component.literal("⛓ Нет пристёгнутого Ныряльщика")
+            dispatcher.displayClientMessage(Component.literal("⛓ Нет пристёгнутого Ныряльщика (Ныряльщик должен прицепиться ПКМ к лебёдке в хвосте)")
                     .withStyle(ChatFormatting.YELLOW), true);
             dispatcher.playNotifySound(SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 0.5F, 0.7F);
             return;
         }
 
-        level.playSound(null, anchorPos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.0F, 1.25F);
-        level.playSound(null, anchorPos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 1.4F);
+        level.playSound(null, liveTrainAnchor, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.0F, 1.25F);
+        level.playSound(null, liveTrainAnchor, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 1.4F);
 
         for (ServerPlayer diver : pulledDivers) {
             diver.playNotifySound(SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.PLAYERS, 1.0F, 0.75F);
@@ -176,31 +202,41 @@ public final class TetherManager {
             com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(level);
             double maxLen = gs.getMaxTetherLength();
             double snapLen = gs.getSnapTetherLength();
+            boolean isTrainActive = gs.isTrainBuilt() && gs.getTrainOrigin() != null;
             boolean isTrainAssembled = (gs.isTrainAssembled() || gs.hasVsShip()) && gs.getTrainOrigin() != null;
 
             if (anchorPos != null && anchorDim != null && level.dimension().equals(anchorDim)) {
-                // Skip real-block check when the tether anchor is currently gliding inside TrainContraptionEntity!
-                if (!isTrainAssembled && level.isLoaded(anchorPos) && !level.getBlockState(anchorPos).is(ModBlocks.TETHER_ANCHOR.get())) {
+                // Skip real-block check whenever DR-1047 is active (parked, contraption, OR VS2 shipyard!)
+                // so assembling or smoothly gliding NEVER disconnects the Diver's tether!
+                boolean missingStandalone = !isTrainActive
+                        && !isTrainAssembled
+                        && level.isLoaded(anchorPos)
+                        && !level.getBlockState(anchorPos).is(ModBlocks.TETHER_ANCHOR.get());
+                if (missingStandalone) {
                     data.detachTether();
                     diver.playNotifySound(SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 1.0F, 0.75F);
                     diver.sendSystemMessage(Component.literal(
                             "⚠ Якорь-лебёдка исчез! Трос отсоединён."
                     ).withStyle(ChatFormatting.RED));
                 } else {
-                    Vec3 anchorPoint = isTrainAssembled
+                    BlockPos effectiveAnchorPos = isTrainActive
+                            ? gs.getTrainOrigin().offset(com.deadreckoning.train.TrainBuilder.OFFSET_TETHER)
+                            : anchorPos;
+                    Vec3 anchorPoint = isTrainActive
                             ? new Vec3(
                                     gs.getExactTrainX() + com.deadreckoning.train.TrainBuilder.OFFSET_TETHER.getX() + 0.5D,
-                                    gs.getTrainOrigin().getY() + com.deadreckoning.train.TrainBuilder.OFFSET_TETHER.getY() + 0.65D,
+                                    gs.getTrainOrigin().getY() + com.deadreckoning.train.TrainBuilder.OFFSET_TETHER.getY() + 0.75D,
                                     gs.getTrainOrigin().getZ() + com.deadreckoning.train.TrainBuilder.OFFSET_TETHER.getZ() + 0.5D)
                             : new Vec3(anchorPos.getX() + 0.5D, anchorPos.getY() + 0.65D, anchorPos.getZ() + 0.5D);
-                    Vec3 diverPoint = new Vec3(diver.getX(), diver.getY() + 1.0D, diver.getZ());
+                    Vec3 worldDiver = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, diver.position());
+                    Vec3 diverPoint = new Vec3(worldDiver.x, worldDiver.y + 1.0D, worldDiver.z);
                     distance = diverPoint.distanceTo(anchorPoint);
 
                     if (data.isWinching()) {
                         connectedInSameDim = true;
-                        tickEmergencyWinch(diver, data, level, anchorPos, anchorPoint, diverPoint, distance);
+                        tickEmergencyWinch(diver, data, level, effectiveAnchorPos, anchorPoint, diverPoint, distance);
                     } else if (distance > snapLen) {
-                        snapTether(diver, data, level, anchorPos, distance);
+                        snapTether(diver, data, level, effectiveAnchorPos, distance);
                         distance = -1.0D;
                     } else if (distance > maxLen) {
                         connectedInSameDim = true;
@@ -289,39 +325,49 @@ public final class TetherManager {
         int remaining = data.getWinchTicksRemaining() - 1;
         data.setWinchTicksRemaining(remaining);
 
-        Vec3 target = new Vec3(anchorPoint.x, anchorPoint.y + 0.70D, anchorPoint.z);
-        Vec3 toAnchor = target.subtract(diver.position());
+        Vec3 target = new Vec3(anchorPoint.x + 0.45D, anchorPoint.y + 0.55D, anchorPoint.z);
+        Vec3 worldDiver = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, diver.position());
+        Vec3 toAnchor = target.subtract(worldDiver);
         double distToTarget = toAnchor.length();
+
+        com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(level);
+        double trainBpt = gs.isTrainBuilt() ? (gs.getVelocityBps() / 20.0D) : 0.0D;
 
         if (distToTarget <= WINCH_ARRIVAL_DISTANCE || remaining <= 0) {
             data.setWinching(false);
-            diver.setDeltaMovement(Vec3.ZERO);
+            if (distToTarget <= WINCH_ARRIVAL_DISTANCE && gs.isTrainBuilt()) {
+                // Land the Diver safely onto the moving rear observation deck
+                diver.teleportTo(level, target.x, target.y, target.z, diver.getYRot(), diver.getXRot());
+                diver.setDeltaMovement(trainBpt, 0.0D, 0.0D);
+            } else {
+                diver.setDeltaMovement(Vec3.ZERO);
+            }
             diver.resetFallDistance();
             diver.hurtMarked = true;
 
             if (distToTarget <= WINCH_ARRIVAL_DISTANCE) {
                 level.playSound(null, anchorPos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.0F, 0.85F);
-                diver.sendSystemMessage(Component.literal(
-                        "✓ Вы успешно доставлены к якорю-лебёдке!"
-                ).withStyle(ChatFormatting.GREEN));
+                diver.displayClientMessage(Component.literal("✓ Доставлен на поезд лебёдкой!")
+                        .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), true);
             } else {
-                diver.sendSystemMessage(Component.literal(
-                        "[Лебёдка] Цикл экстренной подмотки завершён."
-                ).withStyle(ChatFormatting.YELLOW));
+                diver.displayClientMessage(Component.literal("[Лебёдка] Цикл подмотки завершён.")
+                        .withStyle(ChatFormatting.YELLOW), true);
             }
             return;
         }
 
         Vec3 dir = toAnchor.normalize();
-        double pullMult = com.deadreckoning.world.GameStateSavedData.get(level).getWinchSpeedMultiplier();
-        double speed = Math.min(WINCH_PULL_SPEED * pullMult, Math.max(0.55D, distToTarget * 0.35D));
+        double pullMult = gs.getWinchSpeedMultiplier();
+        double minChase = Math.abs(trainBpt) + 1.05D;
+        double baseSpeed = Math.max(WINCH_PULL_SPEED * pullMult, minChase);
+        double speed = Math.min(baseSpeed, Math.max(0.75D, distToTarget * 0.42D));
         double verticalLift = dir.y * speed;
-        if (distToTarget > 5.0D && verticalLift < 0.22D) {
-            // Keep the diver lifted slightly above terrain obstacles while reeling in through the air
-            verticalLift = 0.22D;
+        if (worldDiver.y < anchorPoint.y + 0.35D && verticalLift < 0.32D) {
+            // Keep the diver lifted cleanly above viaduct deck & rear platform lip while train is rolling!
+            verticalLift = 0.32D;
         }
 
-        diver.setDeltaMovement(dir.x * speed, Mth.clamp(verticalLift, -0.6D, 1.15D), dir.z * speed);
+        diver.setDeltaMovement(dir.x * speed, Mth.clamp(verticalLift, -0.55D, 1.25D), dir.z * speed);
         diver.hurtMarked = true;
 
         // Bright reeling cable visuals + air trail

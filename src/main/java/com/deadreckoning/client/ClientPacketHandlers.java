@@ -85,6 +85,13 @@ public final class ClientPacketHandlers {
         }
     }
 
+    public static void openGunWorkbenchScreen() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.setScreen(new GunWorkbenchScreen());
+        }
+    }
+
     public static void startIntroCutscene() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {

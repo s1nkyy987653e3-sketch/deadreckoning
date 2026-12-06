@@ -261,7 +261,7 @@ public final class SonarScanner {
                     BlockState state = be.getBlockState();
                     String label = null;
                     if (be instanceof com.deadreckoning.world.DungeonPortalBlockEntity dp && !dp.isExitPortal()) {
-                        label = "[ДАНЖ] " + dp.getDungeonType().getDisplayName();
+                        label = (dp.isLarge() ? "[МЕГА-ДАНЖ ★] " : "[ДАНЖ] ") + dp.getDungeonType().getDisplayName();
                     } else if (be instanceof com.deadreckoning.train.SupplyLockerBlockEntity) {
                         label = "Шкаф снабжения";
                     } else if (be instanceof com.deadreckoning.train.CargoCrateBlockEntity) {

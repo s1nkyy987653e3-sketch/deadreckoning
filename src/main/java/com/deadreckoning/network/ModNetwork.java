@@ -11,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "4";
+    private static final String PROTOCOL_VERSION = "5";
     private static SimpleChannel channel;
     private static int packetId = 0;
 
@@ -70,6 +70,10 @@ public final class ModNetwork {
                 CassetteAudioPacket::encode, CassetteAudioPacket::decode, CassetteAudioPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
+        channel.registerMessage(nextId(), OpenGunWorkbenchPacket.class,
+                OpenGunWorkbenchPacket::encode, OpenGunWorkbenchPacket::decode, OpenGunWorkbenchPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
         // C2S packets
         channel.registerMessage(nextId(), LobbyActionPacket.class,
                 LobbyActionPacket::encode, LobbyActionPacket::decode, LobbyActionPacket::handle,
@@ -89,6 +93,14 @@ public final class ModNetwork {
 
         channel.registerMessage(nextId(), UpgradeActionPacket.class,
                 UpgradeActionPacket::encode, UpgradeActionPacket::decode, UpgradeActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        channel.registerMessage(nextId(), GunWorkbenchActionPacket.class,
+                GunWorkbenchActionPacket::encode, GunWorkbenchActionPacket::decode, GunWorkbenchActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        channel.registerMessage(nextId(), GunReloadPacket.class,
+                GunReloadPacket::encode, GunReloadPacket::decode, GunReloadPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 

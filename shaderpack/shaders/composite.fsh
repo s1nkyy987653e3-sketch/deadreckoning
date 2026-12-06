@@ -1,4 +1,5 @@
 #version 120
+// Dead Reckoning Abyssal Shader v2.5 — Pass 1: Volumetric Abyssal Canyon Haze + Horizontal Emissive Bloom
 
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
@@ -6,60 +7,65 @@ uniform float near;
 uniform float far;
 uniform float viewWidth;
 uniform float viewHeight;
+uniform float rainStrength;
 uniform float frameTimeCounter;
-uniform vec3 fogColor;
+uniform int isEyeInWater;
+
+#define FOG_STRENGTH 1.05      // [0.0 0.45 0.75 0.85 1.05 1.25 1.45 1.80]
+#define BLOOM_STRENGTH 1.15    // [0.0 0.40 0.70 1.00 1.15 1.35 1.70]
 
 varying vec2 texcoord;
 
-float linearizeDepth(float d) {
-    return (2.0 * near * far) / max(0.0001, (far + near - (d * 2.0 - 1.0) * (far - near)));
+float linearDepth(float d) {
+    float z = d * 2.0 - 1.0;
+    return (2.0 * near * far) / max(0.0001, (far + near - z * (far - near)));
 }
 
-/* DRAWBUFFERS:0 */
+vec3 brightExtract(vec3 c) {
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    float w = smoothstep(0.48, 1.15, l);
+    return c * w;
+}
+
 void main() {
     vec3 color = texture2D(colortex0, texcoord).rgb;
     float rawDepth = texture2D(depthtex0, texcoord).r;
 
-    // Preserve sky dome gently while infusing distant canyon chasm with moody cold-slate & faint violet mist
-    if (rawDepth < 0.9995) {
-        float dist = linearizeDepth(rawDepth);
-        float fogFactor = 1.0 - exp(-pow(dist * 0.0092, 1.38));
-        fogFactor = clamp(fogFactor * 0.80, 0.0, 0.82);
-
-        // Rich abyssal canyon haze blending cold obsidian-teal with faint rift violet on the horizon
-        float horizonPulse = 0.5 + 0.5 * sin(frameTimeCounter * 0.45 + texcoord.x * 3.14159);
-        vec3 abyssHaze = mix(vec3(0.045, 0.065, 0.095), vec3(0.095, 0.055, 0.130), horizonPulse * 0.45);
-        abyssHaze = mix(abyssHaze, fogColor * 0.55, 0.25);
-
-        color = mix(color, abyssHaze, fogFactor);
-    } else {
-        // Subtle gloomy vertical storm-gradient over deep canyon sky
-        float skyGrad = clamp(texcoord.y, 0.0, 1.0);
-        vec3 moodySky = mix(vec3(0.07, 0.06, 0.11), vec3(0.015, 0.025, 0.042), skyGrad);
-        color = mix(color, moodySky, 0.52);
+    // 1. Horizontal wide separable bloom pass for glowing headlights, lanterns, magma, plasma & CRT screens
+    if (BLOOM_STRENGTH > 0.01) {
+        vec2 px = vec2(2.6 / max(1.0, viewWidth), 0.0);
+        vec3 b = brightExtract(color) * 0.22;
+        b += brightExtract(texture2D(colortex0, texcoord + px * 1.0).rgb) * 0.18;
+        b += brightExtract(texture2D(colortex0, texcoord - px * 1.0).rgb) * 0.18;
+        b += brightExtract(texture2D(colortex0, texcoord + px * 2.5).rgb) * 0.13;
+        b += brightExtract(texture2D(colortex0, texcoord - px * 2.5).rgb) * 0.13;
+        b += brightExtract(texture2D(colortex0, texcoord + px * 4.5).rgb) * 0.08;
+        b += brightExtract(texture2D(colortex0, texcoord - px * 4.5).rgb) * 0.08;
+        color += b * (0.28 * BLOOM_STRENGTH);
     }
 
-    // Dual-ring warm emissive bloom around cab lamps, CRT screens, Void Wall rifts, headlights & lava!
-    vec2 px = vec2(1.0 / max(1.0, viewWidth), 1.0 / max(1.0, viewHeight));
-    vec3 bloom = vec3(0.0);
-    float totalW = 0.0;
+    // 2. Layered atmospheric canyon haze (clearly visible even at 16–90m inside the Abyssal Canyon!)
+    if (rawDepth < 0.9994 && FOG_STRENGTH > 0.01) {
+        float dist = linearDepth(rawDepth);
+        float density = (0.0095 + rainStrength * 0.0065) * FOG_STRENGTH;
+        float fogAmt = 1.0 - exp(-max(0.0, dist - 12.0) * density);
+        fogAmt = clamp(fogAmt * 0.88, 0.0, 0.88);
 
-    for (int i = -2; i <= 2; i++) {
-        for (int j = -2; j <= 2; j++) {
-            if (i == 0 && j == 0) continue;
-            vec2 off = vec2(float(i), float(j)) * px * 3.2;
-            vec3 s = texture2D(colortex0, clamp(texcoord + off, vec2(0.001), vec2(0.999))).rgb;
-            float luma = dot(s, vec3(0.299, 0.587, 0.114));
-            float bright = smoothstep(0.66, 1.05, luma);
-            float w = 1.0 / (1.0 + float(i * i + j * j));
-            bloom += s * bright * w;
-            totalW += w;
+        // Moody indigo-slate mist with subtle breathing violet Void-Rift scatter
+        float pulse = 0.5 + 0.5 * sin(frameTimeCounter * 0.55 + texcoord.x * 3.1);
+        vec3 nearMist = mix(vec3(0.065, 0.088, 0.125), vec3(0.11, 0.085, 0.145), pulse * 0.45);
+        vec3 farMist  = mix(vec3(0.12, 0.095, 0.175), vec3(0.085, 0.105, 0.145), rainStrength);
+        vec3 fogColor = mix(nearMist, farMist, smoothstep(20.0, 120.0, dist));
+
+        // Underwater tint override if submerged
+        if (isEyeInWater == 1) {
+            fogColor = vec3(0.04, 0.16, 0.24);
+            fogAmt = clamp(1.0 - exp(-dist * 0.065), 0.0, 0.92);
         }
+
+        color = mix(color, fogColor, fogAmt);
     }
-    bloom /= max(0.001, totalW);
 
-    // Slight warm golden-violet tint preservation for emissive cab/wall glow
-    color += bloom * 0.48;
-
+    /* DRAWBUFFERS:0 */
     gl_FragData[0] = vec4(color, 1.0);
 }

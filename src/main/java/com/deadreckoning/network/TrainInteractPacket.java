@@ -51,6 +51,7 @@ public class TrainInteractPacket {
         REPAIR_BRAKES,
         REPAIR_SONAR,
         UPGRADE_STATION,
+        GUN_WORKBENCH,
         TETHER,
         STORAGE_HINT,
         BOARD

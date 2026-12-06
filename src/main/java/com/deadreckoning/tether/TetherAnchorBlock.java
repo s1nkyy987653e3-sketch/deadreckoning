@@ -61,7 +61,6 @@ public class TetherAnchorBlock extends Block {
         switch (role) {
             case DIVER -> {
                 if (data.isTethered()
-                        && pos.equals(data.getTetherPos())
                         && serverLevel.dimension().equals(data.getTetherDimension())
                         && serverPlayer.isShiftKeyDown()) {
                     TetherManager.manualDetach(serverPlayer, data, serverLevel, pos);
@@ -86,8 +85,15 @@ public class TetherAnchorBlock extends Block {
             BlockState newState,
             boolean isMoving
     ) {
-        if (!state.is(newState.getBlock()) && !WalkerBaseBuilder.isMovingWalker() && level instanceof ServerLevel serverLevel) {
-            TetherManager.onAnchorBroken(serverLevel, pos);
+        if (!state.is(newState.getBlock())
+                && !WalkerBaseBuilder.isMovingWalker()
+                && !com.deadreckoning.train.TrainBuilder.isMovingTrain()
+                && level instanceof ServerLevel serverLevel) {
+            com.deadreckoning.world.GameStateSavedData gs = com.deadreckoning.world.GameStateSavedData.get(serverLevel);
+            // Never snap the Diver's oxygen tether while DR-1047 is assembling into / moving as a contraption or VS2 ship!
+            if (!gs.isTrainAssembled() && !gs.hasVsShip()) {
+                TetherManager.onAnchorBroken(serverLevel, pos);
+            }
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }

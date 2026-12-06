@@ -80,6 +80,7 @@ public final class TrainBuilder {
     // v2.2 onboard 3D devices
     public static final BlockPos OFFSET_CASSETTE_DECK = new BlockPos(3, 1, 1);
     public static final BlockPos OFFSET_UPGRADE_STATION = new BlockPos(-7, 1, -1);
+    public static final BlockPos OFFSET_GUN_WORKBENCH = new BlockPos(-8, 1, -1);
     public static final BlockPos OFFSET_REPAIR_BOILER = new BlockPos(3, 1, -1);
     public static final BlockPos OFFSET_REPAIR_BRAKES = new BlockPos(-6, 1, 1);
     public static final BlockPos OFFSET_REPAIR_SONAR = new BlockPos(2, 2, 1);
@@ -410,7 +411,8 @@ public final class TrainBuilder {
                     ModBlocks.TETHER_ANCHOR.get().defaultBlockState().setValue(TetherAnchorBlock.ACTIVE, false));
             set(level, origin, OFFSET_UPGRADE_STATION.getX(), OFFSET_UPGRADE_STATION.getY(), OFFSET_UPGRADE_STATION.getZ(),
                     ModBlocks.UPGRADE_STATION.get().defaultBlockState().setValue(UpgradeStationBlock.FACING, Direction.SOUTH));
-            set(level, origin, -8, 1, -1, hullDark);
+            set(level, origin, OFFSET_GUN_WORKBENCH.getX(), OFFSET_GUN_WORKBENCH.getY(), OFFSET_GUN_WORKBENCH.getZ(),
+                    ModBlocks.GUN_WORKBENCH.get().defaultBlockState().setValue(com.deadreckoning.gun.GunWorkbenchBlock.FACING, Direction.SOUTH));
             set(level, origin, -8, 2, -1, cabLamp);
 
             // Right wall (+Z) stylized armored supply lockers, cargo crate, brake repair node, and bed

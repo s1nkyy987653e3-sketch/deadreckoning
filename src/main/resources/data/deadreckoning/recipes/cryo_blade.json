@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " A ",
+    "ACA",
+    " S "
+  ],
+  "key": {
+    "A": {
+      "item": "deadreckoning:abyss_alloy"
+    },
+    "C": {
+      "item": "deadreckoning:abyss_core"
+    },
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:cryo_blade",
+    "count": 1
+  }
+}

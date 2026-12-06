@@ -59,6 +59,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.RAIL_WRAITH.get(), RailWraithRenderer::new);
         event.registerEntityRenderer(ModEntities.RAIL_TICK.get(), RailTickRenderer::new);
         event.registerEntityRenderer(ModEntities.SLAG_BOLT.get(), SlagBoltRenderer::new);
+        event.registerEntityRenderer(ModEntities.BULLET.get(), com.deadreckoning.client.entity.BulletRenderer::new);
         event.registerEntityRenderer(ModEntities.SLAG_BRUTE.get(), SlagBruteRenderer::new);
         event.registerEntityRenderer(ModEntities.CRYO_SHADE.get(), CryoShadeRenderer::new);
         event.registerEntityRenderer(ModEntities.BROOD_MATRIARCH.get(), BroodMatriarchRenderer::new);
@@ -72,7 +73,10 @@ public final class ClientModEvents {
         event.registerBlockEntityRenderer(ModBlockEntities.CASSETTE_DECK.get(), CassetteDeckRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.REPAIR_NODE.get(), RepairNodeRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.UPGRADE_STATION.get(), UpgradeStationRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.GUN_WORKBENCH.get(), GunWorkbenchRenderer::new);
     }
+
+    public static KeyMapping KEY_RELOAD_GUN;
 
     @SubscribeEvent
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
@@ -83,6 +87,14 @@ public final class ClientModEvents {
                 "key.categories.deadreckoning"
         );
         event.register(KEY_LOBBY_MENU);
+
+        KEY_RELOAD_GUN = new KeyMapping(
+                "key.deadreckoning.reload_gun",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_R,
+                "key.categories.deadreckoning"
+        );
+        event.register(KEY_RELOAD_GUN);
     }
 
     @Mod.EventBusSubscriber(modid = DeadReckoningMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)

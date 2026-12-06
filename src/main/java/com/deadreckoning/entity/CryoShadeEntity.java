@@ -39,11 +39,11 @@ public class CryoShadeEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 44.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.31D)
-                .add(Attributes.ATTACK_DAMAGE, 6.5D)
-                .add(Attributes.ARMOR, 3.0D)
-                .add(Attributes.FOLLOW_RANGE, 28.0D);
+                .add(Attributes.MAX_HEALTH, 28.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.27D)
+                .add(Attributes.ATTACK_DAMAGE, 4.0D)
+                .add(Attributes.ARMOR, 1.0D)
+                .add(Attributes.FOLLOW_RANGE, 26.0D);
     }
 
     @Override

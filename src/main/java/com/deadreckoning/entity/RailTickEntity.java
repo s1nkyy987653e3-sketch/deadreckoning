@@ -48,11 +48,11 @@ public class RailTickEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 16.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.34D)
-                .add(Attributes.ATTACK_DAMAGE, 3.2D)
-                .add(Attributes.ARMOR, 2.0D)
-                .add(Attributes.FOLLOW_RANGE, 30.0D);
+                .add(Attributes.MAX_HEALTH, 10.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.29D)
+                .add(Attributes.ATTACK_DAMAGE, 2.0D)
+                .add(Attributes.ARMOR, 0.0D)
+                .add(Attributes.FOLLOW_RANGE, 26.0D);
     }
 
     @Override

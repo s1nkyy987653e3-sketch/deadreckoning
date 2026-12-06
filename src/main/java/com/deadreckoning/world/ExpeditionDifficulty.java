@@ -12,41 +12,41 @@ public enum ExpeditionDifficulty {
             0xFF55E088,
             Difficulty.EASY,
             false,
-            0.55D,   // wallSpeedBps
-            200,     // startFuel (out of 500)
-            0.80F,   // fuelBurnMult
-            0.70F,   // wearMult
-            0.78F,   // mobStatMult
-            1.25F,   // anomalyCooldownMult (longer = calmer)
-            1.15F    // poiLootMult
+            0.40D,   // wallSpeedBps
+            250,     // startFuel (out of 500)
+            0.75F,   // fuelBurnMult
+            0.65F,   // wearMult
+            0.70F,   // mobStatMult
+            1.35F,   // anomalyCooldownMult (longer = calmer)
+            1.25F    // poiLootMult
     ),
     NORMAL(
             1, "normal", "ЭКСПЕДИЦИЯ", "Стандарт",
-            "Честный дефицит · апгрейды за лут POI · баланс",
+            "Честный баланс · апгрейды и оружие · комфорт в коопе",
             0xFFFFB844,
             Difficulty.NORMAL,
             false,
-            0.85D,
-            155,
-            1.00F,
-            1.00F,
-            1.00F,
-            1.00F,
-            1.00F
+            0.65D,
+            200,
+            0.95F,
+            0.90F,
+            0.90F,
+            1.05F,
+            1.15F
     ),
     HARD(
             2, "hard", "БЕЗДНА", "Хардкор",
-            "Быстрая стена · минимум запасов · лютые бури",
+            "Быстрая стена · крепкие враги · ценный лут",
             0xFFFF4C44,
             Difficulty.HARD,
             false, // keep custom downed/revive flow working cleanly
-            1.25D,
-            115,
-            1.25F,
-            1.38F,
-            1.28F,
-            0.72F,
-            0.82F
+            1.05D,
+            150,
+            1.20F,
+            1.30F,
+            1.20F,
+            0.75F,
+            1.00F
     );
 
     private final int index;

@@ -48,13 +48,25 @@ public class ExpeditionSetupScreen extends Screen {
     private final long openedMs = System.currentTimeMillis();
 
     // User selections
+    private int setupTab = 0; // 0 = Основные, 1 = Карта, баланс и наборы
     private boolean coopLan = false;
     private PlayerRole preferredRole = PlayerRole.DISPATCHER;
     private ExpeditionDifficulty difficulty = ExpeditionDifficulty.NORMAL;
     private PendingExpeditionConfig.AnomalyPreset anomalyPreset = PendingExpeditionConfig.AnomalyPreset.STANDARD;
     private boolean switchesEnabled = true;
     private boolean rainEnabled = true;
+    private boolean trapsEnabled = true;
+    private boolean dungeonsEnabled = true;
+    private boolean radiationEnabled = true;
     private boolean playCutscene = true;
+    private boolean infiniteMode = true;
+    private int targetDistanceMeters = 3000;
+    private int startFuel = ExpeditionDifficulty.NORMAL.getStartFuel();
+    private int wallSpeedPreset = 1;
+    private int mobStatPreset = 2;
+    private int lootMultPreset = 1;
+    private com.deadreckoning.world.StarterKitPreset dispatcherKit = com.deadreckoning.world.StarterKitPreset.STANDARD;
+    private com.deadreckoning.world.StarterKitPreset diverKit = com.deadreckoning.world.StarterKitPreset.STANDARD;
 
     @Nullable
     private String latestExpeditionFolder = null;
@@ -112,25 +124,40 @@ public class ExpeditionSetupScreen extends Screen {
         g.fill(px, py, px + pw, py + 3, COL_AMBER);
 
         // Header
-        g.drawString(this.font, "ПОДГОТОВКА РЕЙСА  //  DR-1047", px + 16, py + 12, COL_AMBER, true);
+        g.drawString(this.font, "ПОДГОТОВКА РЕЙСА  //  DR-1047", px + 16, py + 10, COL_AMBER, true);
         boolean vs2 = ValkyrienCompat.isLoaded();
-        String badge = vs2 ? "VS2 ФИЗИКА ✓" : "ВСТРОЕННАЯ ФИЗИКА";
+        String badge = vs2 ? "VS2 ✓" : "STD ФИЗИКА";
         int bw = this.font.width(badge);
-        g.drawString(this.font, badge, px + pw - bw - 16, py + 12, vs2 ? COL_GREEN : 0xFFE5B454, false);
-        g.fill(px + 14, py + 25, px + pw - 14, py + 26, COL_BORDER);
+        g.drawString(this.font, badge, px + pw - bw - 16, py + 10, vs2 ? COL_GREEN : 0xFFE5B454, false);
 
         int innerX = px + 16;
         int innerW = pw - 32;
+        int tabW = (innerW - 8) / 2;
+        drawActionButton(g, mouseX, mouseY, innerX, py + 23, tabW, 18,
+                (setupTab == 0 ? "▶ " : "") + "1. ОСНОВНЫЕ И СЛОЖНОСТЬ",
+                setupTab == 0 ? 0xEE2B1E0E : 0xDD141A24,
+                setupTab == 0 ? COL_AMBER : COL_BORDER,
+                setupTab == 0 ? 0xFFFFDC88 : 0xFFAAB7C6,
+                () -> { click(1.1F); setupTab = 0; });
+        drawActionButton(g, mouseX, mouseY, innerX + tabW + 8, py + 23, tabW, 18,
+                (setupTab == 1 ? "▶ " : "") + "2. КАРТА, БАЛАНС И НАБОРЫ",
+                setupTab == 1 ? 0xEE112826 : 0xDD141A24,
+                setupTab == 1 ? COL_CYAN : COL_BORDER,
+                setupTab == 1 ? 0xFFA6F7FF : 0xFFAAB7C6,
+                () -> { click(1.1F); setupTab = 1; });
 
+        int y = py + 48;
+        if (setupTab == 1) {
+            renderExtendedSetupTab(g, mouseX, mouseY, innerX, y, innerW);
+        } else {
         // ── SECTION 1: GAME MODE & ROLE ──
-        int y = py + 34;
         g.drawString(this.font, "1. РЕЖИМ ЭКСПЕДИЦИИ", innerX, y, 0xFF9FB0C4, false);
-        y += 12;
+        y += 11;
         int halfW = (innerW - 10) / 2;
-        drawSelectCard(g, mouseX, mouseY, innerX, y, halfW, 38, !coopLan, COL_AMBER,
+        drawSelectCard(g, mouseX, mouseY, innerX, y, halfW, 34, !coopLan, COL_AMBER,
                 "ОДИНОЧНЫЙ РЕЙС", "Соло · полный доступ к кабине и вылазкам",
                 () -> { coopLan = false; preferredRole = PlayerRole.DISPATCHER; });
-        drawSelectCard(g, mouseX, mouseY, innerX + halfW + 10, y, halfW, 38, coopLan, COL_CYAN,
+        drawSelectCard(g, mouseX, mouseY, innerX + halfW + 10, y, halfW, 34, coopLan, COL_CYAN,
                 "КООПЕРАТИВ (LAN)", "Авто-открытие сети для друзей после старта",
                 () -> coopLan = true);
         y += 46;
@@ -192,18 +219,20 @@ public class ExpeditionSetupScreen extends Screen {
 
         if (coopLan) {
             y += 28;
-            drawToggleRow(g, mouseX, mouseY, innerX, y, innerW, 22,
+            drawToggleRow(g, mouseX, mouseY, innerX, y, innerW, 20,
                     "Стартовая роль хоста (друзья зайдут Ныряльщиками)",
                     preferredRole == PlayerRole.DIVER ? "НЫРЯЛЬЩИК" : "ДИСПЕТЧЕР",
                     preferredRole == PlayerRole.DIVER ? COL_CYAN : COL_GREEN,
                     () -> preferredRole = (preferredRole == PlayerRole.DISPATCHER ? PlayerRole.DIVER : PlayerRole.DISPATCHER));
         }
+        } // end setupTab == 0
 
         if (errorMessage != null) {
             g.drawCenteredString(this.font, errorMessage, this.width / 2, py + ph - 52, 0xFFFF6655);
         } else {
-            String note = "Посадка сразу внутрь поезда DR-1047 · Стена ждёт, пока вы тронетесь";
-            g.drawCenteredString(this.font, note, this.width / 2, py + ph - 50, 0xFF7D8C9F);
+            String mapNote = infiniteMode ? "Карта: бесконечная" : ("Финиш: " + targetDistanceMeters + " м");
+            String note = mapNote + " · Наборы: " + dispatcherKit.getTitleRu() + " / " + diverKit.getTitleRu() + " · [K] лобби в игре";
+            g.drawCenteredString(this.font, note, this.width / 2, py + ph - 50, 0xFF8AA0B6);
         }
 
         // ── BOTTOM ACTION BAR ──
@@ -241,7 +270,10 @@ public class ExpeditionSetupScreen extends Screen {
 
             PendingExpeditionConfig.LaunchSpec spec = new PendingExpeditionConfig.LaunchSpec(
                     coopLan, preferredRole, difficulty, anomalyPreset,
-                    switchesEnabled, rainEnabled, playCutscene, folder
+                    switchesEnabled, rainEnabled, playCutscene, folder,
+                    infiniteMode, targetDistanceMeters, startFuel, wallSpeedPreset,
+                    mobStatPreset, lootMultPreset, trapsEnabled, dungeonsEnabled, radiationEnabled,
+                    dispatcherKit, diverKit
             );
             PendingExpeditionConfig.armNewExpedition(spec);
 
@@ -301,18 +333,88 @@ public class ExpeditionSetupScreen extends Screen {
         g.fill(x + 1, y + 1, x + (selected ? 5 : 3), y + h - 1, selected ? accent : 0xFF394454);
         g.drawString(this.font, (selected ? "● " : "○ ") + title, x + 11, y + 9, selected ? accent : 0xFFD0D9E4, true);
         g.drawString(this.font, sub, x + 11, y + 22, 0xFF8B99AB, false);
-        zones.add(new ClickZone(x, y, w, h, () -> { click(1.1F); action.run(); }));
+        zones.add(new ClickZone(x, y, w, h, () -> { click(1.1F); action.run(); }, () -> { click(1.1F); action.run(); }));
+    }
+
+    private void renderExtendedSetupTab(GuiGraphics g, int mx, int my, int x, int y, int w) {
+        int cw = (w - 10) / 2;
+        g.drawString(this.font, "КАРТА И ФИНИШ  (по кнопке длины: ПКМ +500м | ЛКМ −500м)", x, y, 0xFF9FB0C4, false);
+        y += 11;
+        drawToggleRow(g, mx, my, x, y, cw, 22,
+                "Режим карты", infiniteMode ? "БЕСКОНЕЧНАЯ" : "ДО ФИНИША",
+                infiniteMode ? COL_CYAN : COL_AMBER,
+                () -> infiniteMode = !infiniteMode);
+        drawDualRow(g, mx, my, x + cw + 10, y, cw, 22,
+                "Длина (ПКМ +500)", infiniteMode ? (targetDistanceMeters + "м (выкл)") : (targetDistanceMeters + " м"),
+                infiniteMode ? 0xFF7D8C9F : 0xFFFFDD66,
+                () -> {
+                    infiniteMode = false;
+                    targetDistanceMeters -= com.deadreckoning.world.GameStateSavedData.TARGET_DISTANCE_STEP;
+                    if (targetDistanceMeters < com.deadreckoning.world.GameStateSavedData.MIN_TARGET_DISTANCE)
+                        targetDistanceMeters = com.deadreckoning.world.GameStateSavedData.MAX_TARGET_DISTANCE;
+                },
+                () -> {
+                    infiniteMode = false;
+                    targetDistanceMeters += com.deadreckoning.world.GameStateSavedData.TARGET_DISTANCE_STEP;
+                    if (targetDistanceMeters > com.deadreckoning.world.GameStateSavedData.MAX_TARGET_DISTANCE)
+                        targetDistanceMeters = com.deadreckoning.world.GameStateSavedData.MIN_TARGET_DISTANCE;
+                });
+
+        y += 28;
+        g.drawString(this.font, "БАЛАНС И ПРАВИЛА  (ПКМ + | ЛКМ −)", x, y, 0xFF9FB0C4, false);
+        y += 11;
+        String spdStr = String.format(java.util.Locale.ROOT, "%s (%.2f)",
+                com.deadreckoning.world.GameStateSavedData.WALL_SPEED_LABELS[wallSpeedPreset],
+                com.deadreckoning.world.GameStateSavedData.WALL_SPEED_PRESETS[wallSpeedPreset]);
+        drawDualRow(g, mx, my, x, y, cw, 20, "Скорость стены", spdStr, 0xFFFF7766,
+                () -> wallSpeedPreset = Math.floorMod(wallSpeedPreset - 1, com.deadreckoning.world.GameStateSavedData.WALL_SPEED_PRESETS.length),
+                () -> wallSpeedPreset = Math.floorMod(wallSpeedPreset + 1, com.deadreckoning.world.GameStateSavedData.WALL_SPEED_PRESETS.length));
+        drawDualRow(g, mx, my, x + cw + 10, y, cw, 20, "Старт. топливо", startFuel + " / 500", COL_AMBER,
+                () -> startFuel = startFuel <= 100 ? 500 : startFuel - 50,
+                () -> startFuel = startFuel >= 500 ? 100 : startFuel + 50);
+        y += 24;
+        drawDualRow(g, mx, my, x, y, cw, 20, "Сила мобов",
+                com.deadreckoning.world.GameStateSavedData.MOB_STAT_LABELS[mobStatPreset], 0xFFFF8866,
+                () -> mobStatPreset = Math.floorMod(mobStatPreset - 1, com.deadreckoning.world.GameStateSavedData.MOB_STAT_PRESETS.length),
+                () -> mobStatPreset = Math.floorMod(mobStatPreset + 1, com.deadreckoning.world.GameStateSavedData.MOB_STAT_PRESETS.length));
+        drawDualRow(g, mx, my, x + cw + 10, y, cw, 20, "Множитель лута",
+                com.deadreckoning.world.GameStateSavedData.LOOT_MULT_LABELS[lootMultPreset], COL_GREEN,
+                () -> lootMultPreset = Math.floorMod(lootMultPreset - 1, com.deadreckoning.world.GameStateSavedData.LOOT_MULT_PRESETS.length),
+                () -> lootMultPreset = Math.floorMod(lootMultPreset + 1, com.deadreckoning.world.GameStateSavedData.LOOT_MULT_PRESETS.length));
+        y += 24;
+        drawToggleRow(g, mx, my, x, y, cw, 20, "Данжи и боссы", dungeonsEnabled ? "ВКЛ" : "ВЫКЛ",
+                dungeonsEnabled ? 0xFFD06BFF : 0xFF8896A6, () -> dungeonsEnabled = !dungeonsEnabled);
+        drawToggleRow(g, mx, my, x + cw + 10, y, cw, 20, "Радиация Дисп.", radiationEnabled ? "ВКЛ" : "ВЫКЛ",
+                radiationEnabled ? COL_AMBER : COL_GREEN, () -> radiationEnabled = !radiationEnabled);
+
+        y += 27;
+        g.drawString(this.font, "СТАРТОВЫЕ НАБОРЫ РЕСУРСОВ  (ЛКМ / ПКМ — сменить)", x, y, COL_AMBER, false);
+        y += 11;
+        drawDualRow(g, mx, my, x, y, w, 24,
+                "ДИСПЕТЧЕР · " + dispatcherKit.getSummaryRu(), dispatcherKit.getTitleRu(), dispatcherKit.getAccentColor(),
+                () -> dispatcherKit = dispatcherKit.step(-1), () -> dispatcherKit = dispatcherKit.step(1));
+        y += 27;
+        drawDualRow(g, mx, my, x, y, w, 24,
+                "НЫРЯЛЬЩИК · " + diverKit.getSummaryRu(), diverKit.getTitleRu(), diverKit.getAccentColor(),
+                () -> diverKit = diverKit.step(-1), () -> diverKit = diverKit.step(1));
+    }
+
+    private void drawDualRow(GuiGraphics g, int mx, int my, int x, int y, int w, int h,
+                             String label, String val, int valColor, Runnable left, Runnable right) {
+        boolean hov = inRect(mx, my, x, y, w, h);
+        g.fill(x, y, x + w, y + h, hov ? 0xEE1A222E : COL_CARD);
+        drawBorder(g, x, y, w, h, hov ? valColor : COL_BORDER);
+        g.drawString(this.font, label, x + 8, y + (h - 8) / 2, 0xFFC5D0DC, false);
+        int vw = this.font.width(val);
+        g.drawString(this.font, val, x + w - vw - 8, y + (h - 8) / 2, valColor, true);
+        zones.add(new ClickZone(x, y, w, h,
+                () -> { click(1.0F); left.run(); },
+                () -> { click(1.3F); right.run(); }));
     }
 
     private void drawToggleRow(GuiGraphics g, int mx, int my, int x, int y, int w, int h,
                                String label, String val, int valColor, Runnable action) {
-        boolean hov = inRect(mx, my, x, y, w, h);
-        g.fill(x, y, x + w, y + h, hov ? 0xEE1A222E : COL_CARD);
-        drawBorder(g, x, y, w, h, hov ? 0xFF607085 : COL_BORDER);
-        g.drawString(this.font, label, x + 9, y + (h - 8) / 2, 0xFFC5D0DC, false);
-        int vw = this.font.width(val);
-        g.drawString(this.font, val, x + w - vw - 9, y + (h - 8) / 2, valColor, true);
-        zones.add(new ClickZone(x, y, w, h, () -> { click(1.25F); action.run(); }));
+        drawDualRow(g, mx, my, x, y, w, h, label, val, valColor, action, action);
     }
 
     private void drawActionButton(GuiGraphics g, int mx, int my, int x, int y, int w, int h,
@@ -321,7 +423,7 @@ public class ExpeditionSetupScreen extends Screen {
         g.fill(x, y, x + w, y + h, hov ? brighten(bg) : bg);
         drawBorder(g, x, y, w, h, hov ? textCol : border);
         g.drawCenteredString(this.font, label, x + w / 2, y + (h - 8) / 2, hov ? 0xFFFFFFFF : textCol);
-        zones.add(new ClickZone(x, y, w, h, action));
+        zones.add(new ClickZone(x, y, w, h, action, action));
     }
 
     private static int brighten(int argb) {
@@ -345,10 +447,11 @@ public class ExpeditionSetupScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
+        if (button == 0 || button == 1) {
             for (ClickZone z : zones) {
                 if (inRect(mouseX, mouseY, z.x, z.y, z.w, z.h)) {
-                    z.action.run();
+                    if (button == 1) z.rightAction.run();
+                    else z.action.run();
                     return true;
                 }
             }
@@ -361,6 +464,6 @@ public class ExpeditionSetupScreen extends Screen {
                 SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch));
     }
 
-    private record ClickZone(int x, int y, int w, int h, Runnable action) {
+    private record ClickZone(int x, int y, int w, int h, Runnable action, Runnable rightAction) {
     }
 }

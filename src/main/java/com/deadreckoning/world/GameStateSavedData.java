@@ -30,15 +30,22 @@ public class GameStateSavedData extends SavedData {
     public static final int DEFAULT_MAX_FUEL = 500;
     public static final int DEFAULT_START_FUEL = 350;
 
-    public static final double[] WALL_SPEED_PRESETS = {0.35D, 0.65D, 1.10D, 1.75D};
-    public static final String[] WALL_SPEED_LABELS = {"SLOW", "NORMAL", "FAST", "INSANE"};
-    public static final int[] FUEL_OPTIONS = {200, 350, 500};
+    public static final double[] WALL_SPEED_PRESETS = {0.25D, 0.45D, 0.70D, 1.05D, 1.50D};
+    public static final String[] WALL_SPEED_LABELS = {"ОЧ.МЕДЛ", "МЕДЛ", "НОРМА", "БЫСТРО", "АД"};
+    public static final int[] FUEL_OPTIONS = {100, 150, 200, 250, 300, 350, 400, 450, 500};
+    public static final float[] MOB_STAT_PRESETS = {0.50F, 0.75F, 1.00F, 1.30F, 1.60F};
+    public static final String[] MOB_STAT_LABELS = {"50%", "75%", "100%", "130%", "160%"};
+    public static final float[] LOOT_MULT_PRESETS = {0.75F, 1.00F, 1.50F, 2.00F, 2.50F};
+    public static final String[] LOOT_MULT_LABELS = {"0.75×", "1.0×", "1.5×", "2.0×", "2.5×"};
+    public static final int MIN_TARGET_DISTANCE = 1000;
+    public static final int MAX_TARGET_DISTANCE = 10000;
+    public static final int TARGET_DISTANCE_STEP = 500;
 
     // Match & Lobby state
     private boolean gameStarted = false;
     private boolean lobbyBuilt = false;
     private boolean wallArmedPendingMove = false;
-    private int wallSpeedPreset = 1; // NORMAL
+    private int wallSpeedPreset = 1; // 0.45 m/s comfortable default
     private ExpeditionDifficulty difficulty = ExpeditionDifficulty.NORMAL;
     private PendingExpeditionConfig.AnomalyPreset anomalyPreset = PendingExpeditionConfig.AnomalyPreset.STANDARD;
     private boolean soloMode = false;
@@ -46,6 +53,19 @@ public class GameStateSavedData extends SavedData {
     private boolean switchesEnabled = true;
     private boolean trapsEnabled = true;
     private boolean rainEnabled = true;
+    private boolean dungeonsEnabled = true;
+    private boolean dispatcherRadiationEnabled = true;
+    private boolean infiniteMode = true;
+    private int targetDistanceMeters = 3000;
+    private int mobStatPreset = 2; // 100% (of rebalanced lower base stats)
+    private int lootMultPreset = 1; // 1.0×
+    private StarterKitPreset dispatcherKit = StarterKitPreset.STANDARD;
+    private StarterKitPreset diverKit = StarterKitPreset.STANDARD;
+    private int runSeedOffset = 0;
+    private int nextDungeonId = 1;
+    private int lastMaxDistanceX = 0;
+    private boolean victoryReached = false;
+    private boolean finishTerminalBuilt = false;
     private int startFuel = ExpeditionDifficulty.NORMAL.getStartFuel();
     private final Map<UUID, PlayerRole> lobbyRoles = new HashMap<>();
 
@@ -137,7 +157,8 @@ public class GameStateSavedData extends SavedData {
         d.gameStarted = tag.getBoolean("GameStarted");
         d.lobbyBuilt = tag.getBoolean("LobbyBuilt");
         d.wallArmedPendingMove = tag.getBoolean("WallArmed");
-        d.wallSpeedPreset = tag.contains("WallSpeedPreset") ? Mth.clamp(tag.getInt("WallSpeedPreset"), 0, 3) : 1;
+        d.wallSpeedPreset = tag.contains("WallSpeedPreset")
+                ? Mth.clamp(tag.getInt("WallSpeedPreset"), 0, WALL_SPEED_PRESETS.length - 1) : 1;
         d.difficulty = tag.contains("ExpDifficulty")
                 ? ExpeditionDifficulty.byIndex(tag.getInt("ExpDifficulty"))
                 : ExpeditionDifficulty.NORMAL;
@@ -149,6 +170,25 @@ public class GameStateSavedData extends SavedData {
         d.switchesEnabled = !tag.contains("SwitchesEnabled") || tag.getBoolean("SwitchesEnabled");
         d.trapsEnabled = !tag.contains("TrapsEnabled") || tag.getBoolean("TrapsEnabled");
         d.rainEnabled = !tag.contains("RainEnabled") || tag.getBoolean("RainEnabled");
+        d.dungeonsEnabled = !tag.contains("DungeonsEnabled") || tag.getBoolean("DungeonsEnabled");
+        d.dispatcherRadiationEnabled = !tag.contains("DispRadEnabled") || tag.getBoolean("DispRadEnabled");
+        d.infiniteMode = !tag.contains("InfiniteMode") || tag.getBoolean("InfiniteMode");
+        d.targetDistanceMeters = tag.contains("TargetDistMeters")
+                ? Mth.clamp((tag.getInt("TargetDistMeters") / TARGET_DISTANCE_STEP) * TARGET_DISTANCE_STEP, MIN_TARGET_DISTANCE, MAX_TARGET_DISTANCE)
+                : 3000;
+        d.mobStatPreset = tag.contains("MobStatPreset")
+                ? Mth.clamp(tag.getInt("MobStatPreset"), 0, MOB_STAT_PRESETS.length - 1) : 2;
+        d.lootMultPreset = tag.contains("LootMultPreset")
+                ? Mth.clamp(tag.getInt("LootMultPreset"), 0, LOOT_MULT_PRESETS.length - 1) : 1;
+        d.dispatcherKit = tag.contains("DispatcherKit")
+                ? StarterKitPreset.byIndex(tag.getInt("DispatcherKit")) : StarterKitPreset.STANDARD;
+        d.diverKit = tag.contains("DiverKit")
+                ? StarterKitPreset.byIndex(tag.getInt("DiverKit")) : StarterKitPreset.STANDARD;
+        d.runSeedOffset = tag.getInt("RunSeedOffset");
+        d.nextDungeonId = tag.contains("NextDungeonId") ? Math.max(1, tag.getInt("NextDungeonId")) : 1;
+        d.lastMaxDistanceX = Math.max(0, tag.getInt("LastMaxDistX"));
+        d.victoryReached = tag.getBoolean("VictoryReached");
+        d.finishTerminalBuilt = tag.getBoolean("FinishBuilt");
         d.startFuel = tag.contains("StartFuel") ? Mth.clamp(tag.getInt("StartFuel"), 80, DEFAULT_MAX_FUEL) : d.difficulty.getStartFuel();
 
         if (tag.contains("VsShipId")) {
@@ -251,6 +291,19 @@ public class GameStateSavedData extends SavedData {
         tag.putBoolean("SwitchesEnabled", switchesEnabled);
         tag.putBoolean("TrapsEnabled", trapsEnabled);
         tag.putBoolean("RainEnabled", rainEnabled);
+        tag.putBoolean("DungeonsEnabled", dungeonsEnabled);
+        tag.putBoolean("DispRadEnabled", dispatcherRadiationEnabled);
+        tag.putBoolean("InfiniteMode", infiniteMode);
+        tag.putInt("TargetDistMeters", targetDistanceMeters);
+        tag.putInt("MobStatPreset", mobStatPreset);
+        tag.putInt("LootMultPreset", lootMultPreset);
+        tag.putInt("DispatcherKit", dispatcherKit.getIndex());
+        tag.putInt("DiverKit", diverKit.getIndex());
+        tag.putInt("RunSeedOffset", runSeedOffset);
+        tag.putInt("NextDungeonId", nextDungeonId);
+        tag.putInt("LastMaxDistX", lastMaxDistanceX);
+        tag.putBoolean("VictoryReached", victoryReached);
+        tag.putBoolean("FinishBuilt", finishTerminalBuilt);
         tag.putInt("StartFuel", startFuel);
 
         if (vsShipId >= 0L && vsShipOrigin != null) {
@@ -418,17 +471,96 @@ public class GameStateSavedData extends SavedData {
     public boolean isRainEnabled() { return rainEnabled; }
     public void setRainEnabled(boolean enabled) { this.rainEnabled = enabled; setDirty(); }
 
-    public int getStartFuel() { return startFuel; }
-    public void cycleStartFuel() {
-        for (int i = 0; i < FUEL_OPTIONS.length; i++) {
-            if (FUEL_OPTIONS[i] == startFuel) {
-                startFuel = FUEL_OPTIONS[(i + 1) % FUEL_OPTIONS.length];
-                setDirty();
-                return;
-            }
-        }
-        startFuel = FUEL_OPTIONS[1];
+    public boolean isDungeonsEnabled() { return dungeonsEnabled; }
+    public void setDungeonsEnabled(boolean enabled) { this.dungeonsEnabled = enabled; setDirty(); }
+
+    public boolean isDispatcherRadiationEnabled() { return dispatcherRadiationEnabled; }
+    public void setDispatcherRadiationEnabled(boolean enabled) { this.dispatcherRadiationEnabled = enabled; setDirty(); }
+
+    public boolean isInfiniteMode() { return infiniteMode; }
+    public void setInfiniteMode(boolean inf) { this.infiniteMode = inf; setDirty(); }
+
+    public int getTargetDistanceMeters() { return targetDistanceMeters; }
+    public void setTargetDistanceMeters(int meters) {
+        int snapped = Math.round(meters / (float) TARGET_DISTANCE_STEP) * TARGET_DISTANCE_STEP;
+        this.targetDistanceMeters = Mth.clamp(snapped, MIN_TARGET_DISTANCE, MAX_TARGET_DISTANCE);
         setDirty();
+    }
+    public void stepTargetDistance(int deltaSteps) {
+        int next = this.targetDistanceMeters + deltaSteps * TARGET_DISTANCE_STEP;
+        if (next > MAX_TARGET_DISTANCE) next = MIN_TARGET_DISTANCE;
+        if (next < MIN_TARGET_DISTANCE) next = MAX_TARGET_DISTANCE;
+        this.targetDistanceMeters = next;
+        setDirty();
+    }
+
+    public int getMobStatPreset() { return mobStatPreset; }
+    public void setMobStatPreset(int preset) {
+        this.mobStatPreset = Math.floorMod(preset, MOB_STAT_PRESETS.length);
+        setDirty();
+    }
+    public float getCustomMobStatMult() {
+        return MOB_STAT_PRESETS[Mth.clamp(mobStatPreset, 0, MOB_STAT_PRESETS.length - 1)];
+    }
+
+    public int getLootMultPreset() { return lootMultPreset; }
+    public void setLootMultPreset(int preset) {
+        this.lootMultPreset = Math.floorMod(preset, LOOT_MULT_PRESETS.length);
+        setDirty();
+    }
+    public float getEffectiveLootMult() {
+        return difficulty.getPoiLootMult() * LOOT_MULT_PRESETS[Mth.clamp(lootMultPreset, 0, LOOT_MULT_PRESETS.length - 1)];
+    }
+
+    public StarterKitPreset getDispatcherKit() { return dispatcherKit; }
+    public void setDispatcherKit(StarterKitPreset kit) {
+        this.dispatcherKit = kit != null ? kit : StarterKitPreset.STANDARD;
+        setDirty();
+    }
+
+    public StarterKitPreset getDiverKit() { return diverKit; }
+    public void setDiverKit(StarterKitPreset kit) {
+        this.diverKit = kit != null ? kit : StarterKitPreset.STANDARD;
+        setDirty();
+    }
+
+    public int getRunSeedOffset() { return runSeedOffset; }
+    public void bumpRunSeedOffset() { this.runSeedOffset++; setDirty(); }
+
+    public int allocateDungeonId() {
+        int id = this.nextDungeonId++;
+        setDirty();
+        return id;
+    }
+
+    public int getLastMaxDistanceX() { return Math.max(this.lastMaxDistanceX, this.distanceTraveled); }
+    public void recordMaxExploredX(int x) {
+        if (x > this.lastMaxDistanceX) {
+            this.lastMaxDistanceX = x;
+            setDirty();
+        }
+    }
+
+    public boolean isVictoryReached() { return victoryReached; }
+    public void setVictoryReached(boolean v) { this.victoryReached = v; setDirty(); }
+
+    public boolean isFinishTerminalBuilt() { return finishTerminalBuilt; }
+    public void setFinishTerminalBuilt(boolean v) { this.finishTerminalBuilt = v; setDirty(); }
+
+    public int getStartFuel() { return startFuel; }
+    public void setStartFuel(int fuel) {
+        this.startFuel = Mth.clamp(fuel, 100, DEFAULT_MAX_FUEL);
+        setDirty();
+    }
+    public void stepStartFuel(int delta) {
+        int next = this.startFuel + delta;
+        if (next > DEFAULT_MAX_FUEL) next = 100;
+        if (next < 100) next = DEFAULT_MAX_FUEL;
+        this.startFuel = next;
+        setDirty();
+    }
+    public void cycleStartFuel() {
+        stepStartFuel(50);
     }
 
     public PlayerRole getLobbyRole(UUID uuid) {
@@ -473,6 +605,8 @@ public class GameStateSavedData extends SavedData {
         this.radarPingTicks = 0;
         this.stopHoldTicks = 0;
         this.closedGateXs.clear();
+        this.victoryReached = false;
+        this.finishTerminalBuilt = false;
 
         this.boilerHp = 100;
         this.brakesHp = 100;
@@ -891,6 +1025,7 @@ public class GameStateSavedData extends SavedData {
         int netEast = currentX - this.startX;
         if (netEast > this.distanceTraveled) {
             this.distanceTraveled = netEast;
+            if (currentX > this.lastMaxDistanceX) this.lastMaxDistanceX = currentX;
             setDirty();
         }
     }

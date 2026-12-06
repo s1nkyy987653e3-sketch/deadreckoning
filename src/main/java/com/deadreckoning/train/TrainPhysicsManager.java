@@ -386,6 +386,36 @@ public final class TrainPhysicsManager {
             }
         }
 
+        // Finite Map Mode — Check Final Extraction Victory!
+        if (!state.isInfiniteMode() && !state.isVictoryReached()
+                && state.getDistanceTraveled() >= state.getTargetDistanceMeters()) {
+            state.setVictoryReached(true);
+            state.setThrottle(0);
+            state.setBrake(3);
+            vel = 0.0F;
+            VoidWallSavedData wall = VoidWallSavedData.get(level);
+            wall.stop();
+            for (ServerPlayer sp : level.players()) {
+                sp.sendSystemMessage(Component.literal(""));
+                sp.sendSystemMessage(Component.literal("════════════════════════════════════════════")
+                        .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+                sp.sendSystemMessage(Component.literal("  ★ ПОБЕДА! СТАНЦИЯ ЭВАКУАЦИИ ДОСТИГНУТА! ★")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                sp.sendSystemMessage(Component.literal("  Пройдено: " + state.getDistanceTraveled()
+                        + " м из " + state.getTargetDistanceMeters() + " м · Стена Пустоты остановлена!")
+                        .withStyle(ChatFormatting.AQUA));
+                sp.sendSystemMessage(Component.literal("  Нажмите [K] чтобы начать новый рейс (с восстановлением карты).")
+                        .withStyle(ChatFormatting.GRAY));
+                sp.sendSystemMessage(Component.literal("════════════════════════════════════════════")
+                        .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+                sp.displayClientMessage(Component.literal("★ ПОБЕДА! ФИНИШ " + state.getTargetDistanceMeters() + " м ДОСТИГНУТ!")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
+                sp.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1.0F, 1.0F);
+                sp.playNotifySound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.AMBIENT, 0.85F, 1.1F);
+            }
+            com.deadreckoning.lobby.LobbyManager.syncLobbyToAll(level.getServer());
+        }
+
         state.setVelocityBps(vel);
 
         // Fuel burn + Rail Tick siphon + Boiler damage penalty + Boiler upgrade savings + difficulty scaling
@@ -618,6 +648,13 @@ public final class TrainPhysicsManager {
         int nextStationX = (stationIdx + 1) * STATION_SPACING_BLOCKS;
         int nextStationDist = Math.max(0, nextStationX - dist);
         String nextStation = STATION_NAMES[(stationIdx + 1) % STATION_NAMES.length];
+        if (!state.isInfiniteMode()) {
+            int remFinish = Math.max(0, state.getTargetDistanceMeters() - dist);
+            nextStation = remFinish <= 0 ? "★ ФИНИШ!" : "★ ФИНИШ " + state.getTargetDistanceMeters() + "м";
+            nextStationDist = remFinish;
+        }
+        boolean wallPausedInDungeon = com.deadreckoning.world.DungeonManager.anyPlayerInDungeon(level);
+        float effectiveWallSpeed = wallPausedInDungeon ? 0.0F : (float) wall.getSpeedBlocksPerSecond();
 
         SyncTrainStatePacket pkt = new SyncTrainStatePacket(
                 state.isTrainBuilt(),
@@ -635,7 +672,7 @@ public final class TrainPhysicsManager {
                 wall.isActive(),
                 state.isWallArmedPendingMove(),
                 wallDist,
-                (float) wall.getSpeedBlocksPerSecond(),
+                effectiveWallSpeed,
                 state.isHeadlightsOn(),
                 state.isCabLightOn(),
                 state.isWiperOn(),

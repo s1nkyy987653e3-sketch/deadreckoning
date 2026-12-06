@@ -73,6 +73,11 @@ public final class CabControlClientHandler {
                 ClientPacketHandlers.openLobbyMenu();
             }
         }
+        if (mc.screen == null && ClientModEvents.KEY_RELOAD_GUN != null) {
+            while (ClientModEvents.KEY_RELOAD_GUN.consumeClick()) {
+                ModNetwork.sendToServer(new com.deadreckoning.network.GunReloadPacket());
+            }
+        }
         if (mc.screen != null) {
             currentHover = null;
             return;
@@ -179,6 +184,9 @@ public final class CabControlClientHandler {
         if (state.is(ModBlocks.UPGRADE_STATION.get())) {
             return new HoveredControl(pos, null, null, "СТАНЦИЯ АПГРЕЙДА DR-1047", "ПКМ — открыть улучшения");
         }
+        if (state.is(ModBlocks.GUN_WORKBENCH.get())) {
+            return new HoveredControl(pos, null, null, "ОРУЖЕЙНЫЙ ВЕРСТАК", "ПКМ — крафт оружия, патронов и обвесов");
+        }
         if (state.is(ModBlocks.BLACK_BOX.get())) {
             boolean opened = state.getValue(BlackBoxBlock.OPENED);
             return new HoveredControl(pos, null, null,
@@ -221,6 +229,7 @@ public final class CabControlClientHandler {
                 {"R_SONAR",  new AABB(2.05, 2.05, 1.05, 2.95, 2.95, 1.95)},
                 {"R_BRAKES", new AABB(-5.95, 1.05, 1.05, -5.05, 1.95, 1.95)},
                 {"UPGRADE",  new AABB(-7.0, 1.0, -1.0, -6.0, 2.05, 0.0)},
+                {"GUNBENCH", new AABB(-8.0, 1.0, -1.0, -7.0, 2.05, 0.0)},
                 {"TETHER",   new AABB(-6.0, 1.0, -1.0, -5.0, 2.0, 0.0)},
                 {"STORAGE",  new AABB(-4.0, 1.0, 1.0, -1.0, 2.0, 2.0)},
                 {"WORK",     new AABB(-4.0, 1.0, -1.0, -1.0, 2.0, 0.0)},
@@ -271,6 +280,8 @@ public final class CabControlClientHandler {
                     RepairNodeType.SONAR, TrainInteractPacket.Target.REPAIR_SONAR);
             case "UPGRADE" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_UPGRADE_STATION), null,
                     TrainInteractPacket.Target.UPGRADE_STATION, "СТАНЦИЯ АПГРЕЙДА DR-1047", "ПКМ — открыть улучшения");
+            case "GUNBENCH" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_GUN_WORKBENCH), null,
+                    TrainInteractPacket.Target.GUN_WORKBENCH, "ОРУЖЕЙНЫЙ ВЕРСТАК", "ПКМ — оружие, патроны и обвесы");
             case "TETHER" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_TETHER), null,
                     TrainInteractPacket.Target.TETHER, "ЯКОРЬ-ЛЕБЁДКА", "ПКМ — трос / подмотка");
             case "STORAGE", "WORK" -> new HoveredControl(origin, null,

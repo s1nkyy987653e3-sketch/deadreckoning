@@ -39,29 +39,70 @@ public final class CanyonPoiGenerator {
 
     public static int tickGenerateAhead(ServerLevel level, GameStateSavedData state, int anchorX, int maxPerTick) {
         int generated = 0;
+
+        // Build the monumental Final Extraction Terminal when playing in Finite Map Mode!
+        if (!state.isInfiniteMode() && !state.isFinishTerminalBuilt()) {
+            int targetX = state.getStartX() + state.getTargetDistanceMeters();
+            if (anchorX + 128 >= targetX && level.isLoaded(new BlockPos(targetX, DECK_Y, 0))) {
+                CanyonResetManager.clearPoiZone(level, targetX);
+                buildFinishTerminal(level, targetX);
+                state.setFinishTerminalBuilt(true);
+            }
+        }
+
         while (generated < maxPerTick && state.getNextPoiSectorX() <= anchorX + 128) {
             int sx = state.getNextPoiSectorX();
             if (!level.isLoaded(new BlockPos(sx, DECK_Y, 0))) {
                 break;
             }
+            // Don't overwrite the Final Extraction Terminal if finite mode
+            if (!state.isInfiniteMode()) {
+                int targetX = state.getStartX() + state.getTargetDistanceMeters();
+                if (Math.abs(sx - targetX) < 32 || sx > targetX + 16) {
+                    state.advancePoiSector(SECTOR_SPACING);
+                    continue;
+                }
+            }
+            // Scrub any lingering previous-run POI/corruption at this X before generating fresh!
+            if (state.getRunSeedOffset() > 0) {
+                CanyonResetManager.clearPoiZone(level, sx);
+            }
+            state.recordMaxExploredX(sx);
+
             int idx = state.getPoiSectorIndex();
-            RandomSource rnd = RandomSource.create(level.getSeed() ^ (sx * 9187231L + idx * 173L));
+            long salt = state.getRunSeedOffset() * 0x9E3779B97F4A7C15L;
+            RandomSource rnd = RandomSource.create(level.getSeed() ^ salt ^ (sx * 9187231L + idx * 173L));
 
             // Every 3rd sector (if SWITCHES enabled): spawn a high-clearance Track Switch Gate + side lever tower!
-            // Otherwise rotate through 9 varied POI & Dungeon Entrance archetypes so every expedition stays fresh!
+            // Otherwise rotate & randomize across POIs, 5 themed procedural Small Dungeons, and HUGE 2-floor Boss Mega-Dungeons!
             if (state.isSwitchesEnabled() && idx > 0 && idx % 3 == 0) {
                 buildTrackSwitchGate(level, state, sx, rnd, (idx % 6 == 0) ? -1 : 1);
             } else {
-                int slot = Math.floorMod(idx, 9);
+                int slot = Math.floorMod(idx + state.getRunSeedOffset() * 2, 10);
+                boolean dung = state.isDungeonsEnabled();
                 switch (slot) {
                     case 0 -> buildFuelDepotStation(level, sx, rnd);
-                    case 1 -> buildDungeonEntrance(level, state, sx, rnd, DungeonType.REACTOR_VAULT, -1, idx);
+                    case 1 -> {
+                        if (dung) buildDungeonEntrance(level, state, sx, rnd, DungeonType.byIndex(rnd.nextInt(5)), -1, idx, false);
+                        else buildFuelDepotStation(level, sx, rnd);
+                    }
                     case 2 -> buildDerailmentWreck(level, state, sx, rnd, 1);
                     case 3 -> buildLavaForgeCatwalk(level, state, sx, rnd);
-                    case 4 -> buildDungeonEntrance(level, state, sx, rnd, DungeonType.CRYO_ARCHIVE, 1, idx);
+                    case 4 -> {
+                        if (dung) buildDungeonEntrance(level, state, sx, rnd, DungeonType.byIndex(rnd.nextInt(5)), 1, idx, false);
+                        else buildGantryRefuelCrane(level, state, sx, rnd);
+                    }
                     case 5 -> buildGantryRefuelCrane(level, state, sx, rnd);
                     case 6 -> buildWaterfallBastionBridge(level, state, sx, rnd);
-                    case 7 -> buildDungeonEntrance(level, state, sx, rnd, DungeonType.NEST_MINE, -1, idx);
+                    case 7 -> {
+                        // Every full rotation includes a HUGE 2-FLOOR BOSS MEGA-DUNGEON!
+                        if (dung) buildDungeonEntrance(level, state, sx, rnd, DungeonType.byIndex(rnd.nextInt(5)), (idx & 1) == 0 ? 1 : -1, idx, true);
+                        else buildSignalRelayOutpost(level, state, sx, rnd, -1);
+                    }
+                    case 8 -> {
+                        if (dung) buildDungeonEntrance(level, state, sx, rnd, DungeonType.ARMORY_BUNKER, -1, idx, false);
+                        else buildDerailmentWreck(level, state, sx, rnd, -1);
+                    }
                     default -> buildSignalRelayOutpost(level, state, sx, rnd, (idx & 1) == 0 ? 1 : -1);
                 }
             }
@@ -70,6 +111,48 @@ public final class CanyonPoiGenerator {
             generated++;
         }
         return generated;
+    }
+
+    /**
+     * Monumental illuminated Final Extraction Archway & Victory Platform built at {@code targetDistanceMeters}
+     * when playing in Finite Map Mode (1000..10000m)!
+     */
+    private static void buildFinishTerminal(ServerLevel level, int x) {
+        BlockState masonry = ModBlocks.VIADUCT_MASONRY.get().defaultBlockState();
+        BlockState hazard = ModBlocks.HAZARD_STEEL.get().defaultBlockState();
+        BlockState dark = ModBlocks.TRAIN_HULL_DARK.get().defaultBlockState();
+        BlockState emerald = Blocks.EMERALD_BLOCK.defaultBlockState();
+        BlockState gold = Blocks.GOLD_BLOCK.defaultBlockState();
+        BlockState lamp = Blocks.SEA_LANTERN.defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
+
+        // Wide side arrival platforms (z = ±5..±9) + tall victory gantry arch at DECK_Y + 9 (zero train collision!)
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int side : new int[]{-1, 1}) {
+                level.setBlock(new BlockPos(x + dx, DECK_Y + 1, side * 4), air, Block.UPDATE_CLIENTS);
+                for (int step = 5; step <= 9; step++) {
+                    level.setBlock(new BlockPos(x + dx, DECK_Y, side * step),
+                            step == 5 ? hazard : (Math.abs(dx) <= 2 ? emerald : masonry), Block.UPDATE_CLIENTS);
+                    for (int y = DECK_Y + 1; y <= DECK_Y + 8; y++) {
+                        level.setBlock(new BlockPos(x + dx, y, side * step), air, Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+        }
+        for (int side : new int[]{-1, 1}) {
+            for (int y = DECK_Y + 1; y <= DECK_Y + 12; y++) {
+                level.setBlock(new BlockPos(x - 1, y, side * 5), (y % 3 == 0) ? lamp : dark, Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(x, y, side * 5), (y % 2 == 0) ? emerald : gold, Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(x + 1, y, side * 5), (y % 3 == 0) ? lamp : dark, Block.UPDATE_CLIENTS);
+            }
+            level.setBlock(new BlockPos(x, DECK_Y + 13, side * 5), lamp, Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x, DECK_Y + 14, side * 5), lamp, Block.UPDATE_CLIENTS);
+        }
+        // Overhead green-gold beacon arch spanning z = -5..+5 at y = DECK_Y + 9..10
+        for (int z = -5; z <= 5; z++) {
+            level.setBlock(new BlockPos(x, DECK_Y + 9, z), (z % 2 == 0) ? lamp : emerald, Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x, DECK_Y + 10, z), gold, Block.UPDATE_CLIENTS);
+        }
     }
 
     /**
@@ -400,23 +483,29 @@ public final class CanyonPoiGenerator {
      * Distinct architectural silhouette & lighting per {@link DungeonType}!
      */
     private static void buildDungeonEntrance(ServerLevel level, GameStateSavedData state, int x,
-                                             RandomSource rnd, DungeonType type, int side, int sectorIdx) {
+                                             RandomSource rnd, DungeonType type, int side, int sectorIdx, boolean isLarge) {
         BlockState masonry = ModBlocks.VIADUCT_MASONRY.get().defaultBlockState();
         BlockState hazard = ModBlocks.HAZARD_STEEL.get().defaultBlockState();
         BlockState wallBlock = switch (type) {
             case REACTOR_VAULT -> Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
             case CRYO_ARCHIVE -> Blocks.PRISMARINE_BRICKS.defaultBlockState();
             case NEST_MINE -> Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+            case ARMORY_BUNKER -> ModBlocks.TRAIN_HULL_DARK.get().defaultBlockState();
+            case VOID_LAB -> Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
         };
         BlockState accent = switch (type) {
             case REACTOR_VAULT -> ModBlocks.EMBER_SLATE.get().defaultBlockState();
             case CRYO_ARCHIVE -> Blocks.BLUE_ICE.defaultBlockState();
             case NEST_MINE -> Blocks.MOSS_BLOCK.defaultBlockState();
+            case ARMORY_BUNKER -> ModBlocks.TRAIN_HULL_CRIMSON.get().defaultBlockState();
+            case VOID_LAB -> Blocks.AMETHYST_BLOCK.defaultBlockState();
         };
         BlockState lamp = switch (type) {
             case REACTOR_VAULT -> Blocks.SHROOMLIGHT.defaultBlockState();
             case CRYO_ARCHIVE -> Blocks.SEA_LANTERN.defaultBlockState();
             case NEST_MINE -> Blocks.VERDANT_FROGLIGHT.defaultBlockState();
+            case ARMORY_BUNKER -> Blocks.REDSTONE_BLOCK.defaultBlockState();
+            case VOID_LAB -> Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState();
         };
         BlockState air = Blocks.AIR.defaultBlockState();
 
@@ -469,9 +558,19 @@ public final class CanyonPoiGenerator {
             }
         }
 
-        // Tall surface beacon mast visible from the locomotive cab!
-        for (int y = DECK_Y + 6; y <= DECK_Y + 10; y++) {
-            level.setBlock(new BlockPos(x, y, zc), y == DECK_Y + 10 ? lamp : ModBlocks.CATENARY_STRUT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        // Tall surface beacon mast visible from the locomotive cab! (Golden crown & double height for MEGA-DUNGEONS!)
+        int mastTop = isLarge ? DECK_Y + 14 : DECK_Y + 10;
+        for (int y = DECK_Y + 6; y <= mastTop; y++) {
+            BlockState mb = (y == mastTop) ? lamp
+                    : (isLarge && y >= mastTop - 2 ? Blocks.GOLD_BLOCK.defaultBlockState()
+                    : ModBlocks.CATENARY_STRUT.get().defaultBlockState());
+            level.setBlock(new BlockPos(x, y, zc), mb, Block.UPDATE_CLIENTS);
+        }
+        if (isLarge) {
+            level.setBlock(new BlockPos(x - 1, mastTop, zc), lamp, Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x + 1, mastTop, zc), lamp, Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x, DECK_Y + 6, zc - 2), Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x, DECK_Y + 6, zc + 2), Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
 
         // Place interactive DungeonPortalBlock elevator hatch in center of the bunker
@@ -480,20 +579,19 @@ public final class CanyonPoiGenerator {
                 .setValue(DungeonPortalBlock.DUNGEON_KIND, type.getIndex())
                 .setValue(DungeonPortalBlock.IS_EXIT, false), Block.UPDATE_ALL);
         if (level.getBlockEntity(portalPos) instanceof DungeonPortalBlockEntity pbe) {
-            int dungeonId = Math.max(1, sectorIdx + 1 + Math.abs(x / SECTOR_SPACING));
-            int tier = MobScalingHelper.computeTier(Math.max(0, x));
-            pbe.configureEntrance(dungeonId, type, tier);
+            int dungeonId = state.allocateDungeonId();
+            int tier = Math.max(1, MobScalingHelper.computeTier(Math.max(0, x)) + 1);
+            pbe.configureEntrance(dungeonId, type, tier, isLarge);
         }
 
         // Single small entry crate + guardian sentry outside
         placeLootBarrel(level, new BlockPos(x - 2, DECK_Y + 1, zc), rnd);
-        if (type == DungeonType.REACTOR_VAULT) {
+        if (type == DungeonType.REACTOR_VAULT || type == DungeonType.ARMORY_BUNKER) {
             spawnCinderStalker(level, x + 2, DECK_Y + 1, zc - side);
-        } else if (type == DungeonType.CRYO_ARCHIVE) {
+        } else if (type == DungeonType.CRYO_ARCHIVE || type == DungeonType.VOID_LAB) {
             spawnRailWraith(level, x + 2, DECK_Y + 1, zc - side);
         } else {
             spawnRailTick(level, x + 2, DECK_Y + 1, zc - side);
-            spawnRailTick(level, x, DECK_Y + 1, zc - side * 2);
         }
     }
 

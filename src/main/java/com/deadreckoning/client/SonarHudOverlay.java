@@ -48,6 +48,18 @@ public class SonarHudOverlay implements IGuiOverlay {
             y = drawLeftPill(gg, mc.font, y + 3, tStr, 0xAA1C120E, col, col);
         }
 
+        // Void Wall PAUSED indicator when any player is inside a subterranean dungeon!
+        if (ClientTrainState.isTrainBuilt() && ClientTrainState.isWallActive() && ClientTrainState.getWallSpeedBps() <= 0.001F) {
+            y = drawLeftPill(gg, mc.font, y + 3, "⏸ СТЕНА НА ПАУЗЕ (В ДАНЖЕ)", 0xCC0D2418, 0xFF55FF99, 0xFF88FFBB);
+        }
+
+        // Finite map finish target countdown pill
+        if (ClientTrainState.isTrainBuilt() && !ClientLobbyState.isInfiniteMode() && !LobbyBuilder.isInsideLobby(mc.player.blockPosition())) {
+            int rem = Math.max(0, ClientLobbyState.getTargetDistanceMeters() - ClientTrainState.getDistanceTraveled());
+            String fTxt = rem <= 0 ? "★ ФИНИШ ДОСТИГНУТ! [K] Лобби" : ("★ ДО ФИНИША: " + rem + " м");
+            y = drawLeftPill(gg, mc.font, y + 3, fTxt, 0xBB1E1908, rem <= 250 ? 0xFF66FFAA : 0xFFFFCC44, rem <= 250 ? 0xFF88FFBB : 0xFFFFE088);
+        }
+
         // Active canyon weather / anomaly pill
         CanyonAnomalyType anomaly = ClientTrainState.getAnomalyType();
         if (anomaly != CanyonAnomalyType.NONE && ClientTrainState.isTrainBuilt()) {
@@ -98,6 +110,26 @@ public class SonarHudOverlay implements IGuiOverlay {
         CabControlClientHandler.HoveredControl hover = CabControlClientHandler.getHoveredControl();
         if (hover != null && mc.screen == null) {
             renderCabHoverTooltip(gg, mc.font, screenWidth, screenHeight, hover);
+        }
+
+        // Live Firearm Ammo Counter HUD pill (bottom-right above hotbar)
+        net.minecraft.world.item.ItemStack mainHeld = mc.player.getMainHandItem();
+        if (mainHeld.getItem() instanceof com.deadreckoning.gun.FirearmItem firearm && mc.screen == null) {
+            int cur = firearm.getLoadedAmmo(mainHeld);
+            int max = firearm.getEffectiveMagSize(mainHeld);
+            int res = com.deadreckoning.gun.FirearmItem.countReserveAmmo(mc.player, firearm.getGunType().getAmmoItem());
+            int attCnt = com.deadreckoning.gun.FirearmItem.countAttachments(mainHeld);
+            String ammoTxt = cur + " / " + max + "  (+" + res + ")  " + firearm.getGunType().getAmmoLabelRu();
+            String subTxt = "[ПКМ] Огонь · [R] Перезар." + (attCnt > 0 ? " · +" + attCnt + " обв." : "");
+            int pw = Math.max(mc.font.width(ammoTxt), mc.font.width(subTxt)) + 16;
+            int px = screenWidth - pw - 10;
+            int py = screenHeight - 36;
+            gg.fill(px, py, px + pw, py + 28, 0xCC10151C);
+            gg.renderOutline(px, py, pw, 28, cur == 0 ? 0xFFFF4433 : 0xFFFFCC44);
+            gg.drawString(mc.font, ammoTxt, px + 8, py + 4, cur == 0 ? 0xFFFF6655 : 0xFFFFE066, true);
+            gg.drawString(mc.font, subTxt, px + 8, py + 15, 0xFF99AABB, false);
+            int barW = Math.round((pw - 4) * (cur / (float) Math.max(1, max)));
+            gg.fill(px + 2, py + 25, px + 2 + barW, py + 27, firearm.getGunType().isPlasma() ? 0xFFCE6BFF : 0xFFFFAA33);
         }
 
         // Voiced lore cassette subtitle strip (bottom-center above hotbar!)

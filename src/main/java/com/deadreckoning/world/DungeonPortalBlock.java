@@ -25,12 +25,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Interactive armored subterranean airlock / elevator hatch that teleports players into
- * (or safely back out of) one of the 3 instanced underground dungeons:
- * {@link DungeonType#REACTOR_VAULT}, {@link DungeonType#CRYO_ARCHIVE}, or {@link DungeonType#NEST_MINE}.
+ * Interactive armored subterranean airlock / elevator hatch leading to any of the 5 themed
+ * procedural Small Dungeons or 2-floor Boss Mega-Dungeons!
  */
 public class DungeonPortalBlock extends Block implements EntityBlock {
-    public static final IntegerProperty DUNGEON_KIND = IntegerProperty.create("kind", 0, 2);
+    public static final IntegerProperty DUNGEON_KIND = IntegerProperty.create("kind", 0, 4);
     public static final BooleanProperty IS_EXIT = BooleanProperty.create("exit");
 
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D);
@@ -68,12 +67,14 @@ public class DungeonPortalBlock extends Block implements EntityBlock {
         double pz = pos.getZ() + 0.15D + random.nextDouble() * 0.70D;
         if (state.getValue(IS_EXIT)) {
             level.addParticle(ParticleTypes.END_ROD, px, py, pz, 0.0D, 0.04D, 0.0D);
-        } else if (kind == 0) {
-            level.addParticle(ParticleTypes.FLAME, px, py, pz, 0.0D, 0.03D, 0.0D);
-        } else if (kind == 1) {
-            level.addParticle(ParticleTypes.SNOWFLAKE, px, py, pz, 0.0D, 0.025D, 0.0D);
         } else {
-            level.addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, px, py, pz, 0.0D, 0.025D, 0.0D);
+            switch (kind) {
+                case 0 -> level.addParticle(ParticleTypes.FLAME, px, py, pz, 0.0D, 0.03D, 0.0D);
+                case 1 -> level.addParticle(ParticleTypes.SNOWFLAKE, px, py, pz, 0.0D, 0.025D, 0.0D);
+                case 2 -> level.addParticle(ParticleTypes.HAPPY_VILLAGER, px, py, pz, 0.0D, 0.03D, 0.0D);
+                case 3 -> level.addParticle(ParticleTypes.CRIT, px, py, pz, 0.0D, 0.035D, 0.0D);
+                default -> level.addParticle(ParticleTypes.PORTAL, px, py, pz, 0.0D, 0.04D, 0.0D);
+            }
         }
     }
 

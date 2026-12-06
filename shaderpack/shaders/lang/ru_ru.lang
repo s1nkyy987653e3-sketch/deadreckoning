@@ -1,0 +1,12 @@
+profile.CINEMATIC=Атмосфера (Стандарт)
+profile.HORROR=Хоррор (Темнее и гуще)
+profile.PERFORMANCE=Высокий FPS
+
+option.BLOOM_STRENGTH=Свечение ламп (Bloom)
+option.FOG_STRENGTH=Туман каньона
+option.WARM_LIGHT=Тёплый свет фонарей
+option.SHADOW_DEPTH=Глубина теней
+option.RAIN_WETNESS=Мокрые поверхности (дождь)
+option.VIGNETTE_STRENGTH=Виньетка визора
+option.FILM_GRAIN=Кинозерно (35мм)
+option.CHROMATIC_AB=Хроматическая аберрация

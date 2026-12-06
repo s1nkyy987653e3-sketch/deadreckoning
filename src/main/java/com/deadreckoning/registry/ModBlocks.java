@@ -1,6 +1,7 @@
 package com.deadreckoning.registry;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.gun.GunWorkbenchBlock;
 import com.deadreckoning.lobby.LobbyPanelBlock;
 import com.deadreckoning.sonar.SonarConsoleBlock;
 import com.deadreckoning.tether.TetherAnchorBlock;
@@ -394,6 +395,17 @@ public final class ModBlocks {
                     .sound(SoundType.METAL)
                     .noLootTable()
                     .lightLevel(state -> 13))
+    );
+
+    // v2.5 dedicated firearms crafting & attachment modding workbench
+    public static final RegistryObject<Block> GUN_WORKBENCH = BLOCKS.register(
+            "gun_workbench",
+            () -> new GunWorkbenchBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(4.0F, 14.0F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> 9))
     );
 
     private ModBlocks() {

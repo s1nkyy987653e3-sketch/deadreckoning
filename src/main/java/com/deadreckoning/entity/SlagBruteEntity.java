@@ -36,12 +36,12 @@ public class SlagBruteEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 68.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.21D)
-                .add(Attributes.ATTACK_DAMAGE, 9.0D)
-                .add(Attributes.ARMOR, 8.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.78D)
-                .add(Attributes.FOLLOW_RANGE, 26.0D);
+                .add(Attributes.MAX_HEALTH, 42.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.20D)
+                .add(Attributes.ATTACK_DAMAGE, 5.0D)
+                .add(Attributes.ARMOR, 4.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.65D)
+                .add(Attributes.FOLLOW_RANGE, 24.0D);
     }
 
     @Override

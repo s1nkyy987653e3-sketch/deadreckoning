@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    {
+      "item": "deadreckoning:coal_briquette"
+    },
+    {
+      "item": "deadreckoning:abyss_core"
+    }
+  ],
+  "result": {
+    "item": "deadreckoning:plasma_cell",
+    "count": 10
+  }
+}

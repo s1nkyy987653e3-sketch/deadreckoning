@@ -408,6 +408,7 @@ public final class TrainContraptionManager {
             case REPAIR_BRAKES -> RepairNodeBlock.handleRepair(level, player, hand, RepairNodeType.BRAKES, player.blockPosition());
             case REPAIR_SONAR -> RepairNodeBlock.handleRepair(level, player, hand, RepairNodeType.SONAR, player.blockPosition());
             case UPGRADE_STATION -> UpgradeStationBlock.openForPlayer(level, player);
+            case GUN_WORKBENCH -> com.deadreckoning.gun.GunWorkbenchBlock.openFor(player);
             case TETHER -> {
                 BlockPos anchor = origin.offset(TrainBuilder.OFFSET_TETHER);
                 IPlayerRoleData data = PlayerRoleCapability.get(player).orElse(null);

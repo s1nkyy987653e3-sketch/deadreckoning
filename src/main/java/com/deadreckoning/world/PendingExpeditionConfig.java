@@ -46,8 +46,31 @@ public final class PendingExpeditionConfig {
             boolean switchesEnabled,
             boolean rainEnabled,
             boolean playCutscene,
-            String worldFolder
+            String worldFolder,
+            boolean infiniteMode,
+            int targetDistanceMeters,
+            int startFuel,
+            int wallSpeedPreset,
+            int mobStatPreset,
+            int lootMultPreset,
+            boolean trapsEnabled,
+            boolean dungeonsEnabled,
+            boolean radiationEnabled,
+            StarterKitPreset dispatcherKit,
+            StarterKitPreset diverKit
     ) {
+        /** Backward-compatible 8-arg constructor with balanced v2.5 defaults. */
+        public LaunchSpec(
+                boolean coopLan, PlayerRole preferredRole, ExpeditionDifficulty difficulty,
+                AnomalyPreset anomalyPreset, boolean switchesEnabled, boolean rainEnabled,
+                boolean playCutscene, String worldFolder
+        ) {
+            this(coopLan, preferredRole, difficulty, anomalyPreset, switchesEnabled, rainEnabled,
+                    playCutscene, worldFolder,
+                    true, 3000, difficulty.getStartFuel(), difficulty.toWallSpeedPreset(),
+                    2, 1, true, true, true,
+                    StarterKitPreset.STANDARD, StarterKitPreset.STANDARD);
+        }
     }
 
     @Nullable

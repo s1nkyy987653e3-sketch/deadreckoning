@@ -8,6 +8,7 @@ import com.deadreckoning.entity.RailTickEntity;
 import com.deadreckoning.entity.RailWraithEntity;
 import com.deadreckoning.entity.SlagBoltEntity;
 import com.deadreckoning.entity.SlagBruteEntity;
+import com.deadreckoning.gun.BulletEntity;
 import com.deadreckoning.train.SeatEntity;
 import com.deadreckoning.train.TrainContraptionEntity;
 import net.minecraft.world.entity.EntityType;
@@ -82,6 +83,16 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(2)
                     .build(DeadReckoningMod.id("slag_bolt").toString())
+    );
+
+    public static final RegistryObject<EntityType<BulletEntity>> BULLET = ENTITY_TYPES.register(
+            "bullet",
+            () -> EntityType.Builder.<BulletEntity>of(BulletEntity::new, MobCategory.MISC)
+                    .sized(0.18F, 0.18F)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .build(DeadReckoningMod.id("bullet").toString())
     );
 
     // ── v2.4 Dungeon-Exclusive Guardians & Bosses ──

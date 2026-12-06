@@ -104,7 +104,7 @@ jobs:
           SHADER_NOTE=""
           if [ -f "$SHADER_ZIP" ]; then
             ASSETS+=("$SHADER_ZIP")
-            SHADER_NOTE="4. *(Опционально)* Для фирменной атмосферы Бездны скачайте **\`$(basename "$SHADER_ZIP")\`**, положите в \`.minecraft/shaderpacks/\` и включите через **Oculus + Embeddium**."
+            SHADER_NOTE="4. *(Опционально)* Для фирменной атмосферы Бездны скачайте **\`$(basename "$SHADER_ZIP")\`**, положите в \`.minecraft/shaderpacks/\` и включите через **Oculus + Embeddium** (рекомендуется с VS2), **OptiFine** или **Iris**."
           fi
 
           TAG="v${MOD_VERSION}"

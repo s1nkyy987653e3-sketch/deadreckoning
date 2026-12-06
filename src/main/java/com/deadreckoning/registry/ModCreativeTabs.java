@@ -28,9 +28,30 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.OXYGEN_CANISTER.get());
                         output.accept(ModItems.RATION_PACK.get());
                         output.accept(ModItems.WRENCH_BLADE.get());
+                        output.accept(ModItems.CROWBAR.get());
+                        output.accept(ModItems.SHOCK_BATON.get());
+                        output.accept(ModItems.THERMAL_AXE.get());
+                        output.accept(ModItems.CRYO_BLADE.get());
+                        output.accept(ModItems.ABYSS_HAMMER.get());
                         output.accept(ModItems.RIVET_PICK.get());
                         output.accept(ModItems.ARC_CUTTER.get());
                         output.accept(ModItems.PNEUMATIC_DRILL.get());
+                        // Firearms, Ammo, Attachments & Gun Workbench (v2.5)
+                        output.accept(ModItems.GUN_WORKBENCH_ITEM.get());
+                        output.accept(ModItems.SCRAP_PISTOL.get());
+                        output.accept(ModItems.TRENCH_SHOTGUN.get());
+                        output.accept(ModItems.RAIL_SMG.get());
+                        output.accept(ModItems.ABYSS_RIFLE.get());
+                        output.accept(ModItems.PLASMA_CARBINE.get());
+                        output.accept(ModItems.PISTOL_AMMO.get());
+                        output.accept(ModItems.SHOTGUN_SHELL.get());
+                        output.accept(ModItems.RIFLE_AMMO.get());
+                        output.accept(ModItems.PLASMA_CELL.get());
+                        output.accept(ModItems.ATT_HOLO_SIGHT.get());
+                        output.accept(ModItems.ATT_HEAVY_BARREL.get());
+                        output.accept(ModItems.ATT_EXT_MAG.get());
+                        output.accept(ModItems.ATT_COMPENSATOR.get());
+                        output.accept(ModItems.ATT_INCENDIARY_MOD.get());
                         // Armor Sets (Tier 1 & Tier 2)
                         output.accept(ModItems.RAIL_SCRAP_HELMET.get());
                         output.accept(ModItems.RAIL_SCRAP_CHESTPLATE.get());

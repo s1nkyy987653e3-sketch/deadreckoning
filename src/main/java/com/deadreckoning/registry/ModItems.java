@@ -1,6 +1,8 @@
 package com.deadreckoning.registry;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.gun.FirearmItem;
+import com.deadreckoning.gun.GunType;
 import com.deadreckoning.item.ArcCutterItem;
 import com.deadreckoning.item.DescribedItem;
 import com.deadreckoning.item.ExpeditionArmorItem;
@@ -11,6 +13,7 @@ import com.deadreckoning.item.ModToolTiers;
 import com.deadreckoning.item.OxygenCanisterItem;
 import com.deadreckoning.item.ReviveBeaconItem;
 import com.deadreckoning.item.SkyShieldVisorItem;
+import com.deadreckoning.item.SpecialMeleeItem;
 import com.deadreckoning.lobby.LobbyRemoteItem;
 import com.deadreckoning.sonar.SignalFlareItem;
 import net.minecraft.ChatFormatting;
@@ -257,6 +260,71 @@ public final class ModItems {
             "КАБИНА", ChatFormatting.GOLD, "Боковой пульт из 8 подсвеченных тумблеров у кресла машиниста.", "ПКМ по тумблерам — фары, свет, дворники, гудок, песок, двери, лебёдка, сонар");
     public static final RegistryObject<Item> DUNGEON_PORTAL_ITEM = describedBlock("dungeon_portal", ModBlocks.DUNGEON_PORTAL,
             "ПОДЗЕМЕЛЬЕ", ChatFormatting.LIGHT_PURPLE, "Бронированный шлюз-лифт в подземный данж Бездны.", "ПКМ — спуститься в данж или вернуться на поверхность");
+    public static final RegistryObject<Item> GUN_WORKBENCH_ITEM = describedBlock("gun_workbench", ModBlocks.GUN_WORKBENCH,
+            "ОРУЖЕЙНАЯ", ChatFormatting.GOLD, "Оружейный верстак: сборка огнестрела, патронов и установка обвесов.", "ПКМ — открыть (стоит в вагоне DR-1047, доступен всем ролям)");
+
+    // ── v2.5 New 3D Melee Weapons ───────────────────────────────────────────────
+    public static final RegistryObject<Item> CROWBAR = ITEMS.register("crowbar",
+            () -> new SpecialMeleeItem(ModToolTiers.ABYSS_ALLOY, 3, -2.0F, new Item.Properties(),
+                    SpecialMeleeItem.EffectKind.ANTI_TICK, "ОРУЖИЕ · ТИР I", ChatFormatting.RED,
+                    "Быстрая стальная монтировка путейца. +6 доп. урона по Рельсовым Клещам.", "ЛКМ — быстрый удар"));
+    public static final RegistryObject<Item> SHOCK_BATON = ITEMS.register("shock_baton",
+            () -> new SpecialMeleeItem(ModToolTiers.ABYSS_ALLOY, 3, -2.1F, new Item.Properties().rarity(Rarity.UNCOMMON),
+                    SpecialMeleeItem.EffectKind.SHOCK, "ОРУЖИЕ · ТИР I", ChatFormatting.AQUA,
+                    "Шоковая дубинка охраны депо. Замедляет и ослабляет врага разрядом.", "ЛКМ — электрошок"));
+    public static final RegistryObject<Item> THERMAL_AXE = ITEMS.register("thermal_axe",
+            () -> new SpecialMeleeItem(ModToolTiers.ABYSS_ALLOY, 5, -2.65F, new Item.Properties().rarity(Rarity.UNCOMMON),
+                    SpecialMeleeItem.EffectKind.THERMAL, "ОРУЖИЕ · ТИР I", ChatFormatting.GOLD,
+                    "Тяжёлый пожарный термотопор с раскалённой кромкой. Поджигает цель (4 с).", "ЛКМ — рубящий удар"));
+    public static final RegistryObject<Item> CRYO_BLADE = ITEMS.register("cryo_blade",
+            () -> new SpecialMeleeItem(ModToolTiers.ABYSS_EXO, 4, -2.15F, new Item.Properties().rarity(Rarity.RARE),
+                    SpecialMeleeItem.EffectKind.CRYO, "ОРУЖИЕ · ТИР II", ChatFormatting.AQUA,
+                    "Элитный клинок из крио-архивов. Сильно замораживает и замедляет врагов.", "ЛКМ — ледяной разрез"));
+    public static final RegistryObject<Item> ABYSS_HAMMER = ITEMS.register("abyss_hammer",
+            () -> new SpecialMeleeItem(ModToolTiers.ABYSS_EXO, 7, -3.05F, new Item.Properties().rarity(Rarity.EPIC),
+                    SpecialMeleeItem.EffectKind.QUAKE, "ОРУЖИЕ · ТИР II", ChatFormatting.LIGHT_PURPLE,
+                    "Титановый молот Бездны. Создаёт ударную волну (3.2 м) по всем врагам вокруг.", "ЛКМ — сокрушающий удар"));
+
+    // ── v2.5 Firearms, Ammo & Modular Attachments ───────────────────────────────
+    public static final RegistryObject<Item> SCRAP_PISTOL = ITEMS.register("scrap_pistol",
+            () -> new FirearmItem(GunType.SCRAP_PISTOL, new Item.Properties()));
+    public static final RegistryObject<Item> TRENCH_SHOTGUN = ITEMS.register("trench_shotgun",
+            () -> new FirearmItem(GunType.TRENCH_SHOTGUN, new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> RAIL_SMG = ITEMS.register("rail_smg",
+            () -> new FirearmItem(GunType.RAIL_SMG, new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> ABYSS_RIFLE = ITEMS.register("abyss_rifle",
+            () -> new FirearmItem(GunType.ABYSS_RIFLE, new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> PLASMA_CARBINE = ITEMS.register("plasma_carbine",
+            () -> new FirearmItem(GunType.PLASMA_CARBINE, new Item.Properties().rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> PISTOL_AMMO = ITEMS.register("pistol_ammo",
+            () -> new DescribedItem(new Item.Properties().stacksTo(64),
+                    "ПАТРОНЫ", ChatFormatting.YELLOW, "Патроны калибра 9мм для револьвера «Шлак-6» и ПП «Импульс-С».", "Нажмите [R] для перезарядки"));
+    public static final RegistryObject<Item> SHOTGUN_SHELL = ITEMS.register("shotgun_shell",
+            () -> new DescribedItem(new Item.Properties().stacksTo(64),
+                    "ПАТРОНЫ", ChatFormatting.GOLD, "Охотничья картечь 12к (6 дробин) для дробовика «Виадук-12».", "Нажмите [R] для перезарядки"));
+    public static final RegistryObject<Item> RIFLE_AMMO = ITEMS.register("rifle_ammo",
+            () -> new DescribedItem(new Item.Properties().stacksTo(64),
+                    "ПАТРОНЫ", ChatFormatting.RED, "Бронебойные патроны 7.62мм для винтовки «АК-1047».", "Нажмите [R] для перезарядки"));
+    public static final RegistryObject<Item> PLASMA_CELL = ITEMS.register("plasma_cell",
+            () -> new DescribedItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE),
+                    "ПАТРОНЫ", ChatFormatting.LIGHT_PURPLE, "Высоковольтные плазмоячейки для карабина «Разлом».", "Нажмите [R] для перезарядки"));
+
+    public static final RegistryObject<Item> ATT_HOLO_SIGHT = ITEMS.register("att_holo_sight",
+            () -> new DescribedItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON),
+                    "ОБВЕС ОРУЖИЯ", ChatFormatting.AQUA, "Коллиматорный прицел: −45% разброс пуль.", "Устанавливается на Оружейном верстаке"));
+    public static final RegistryObject<Item> ATT_HEAVY_BARREL = ITEMS.register("att_heavy_barrel",
+            () -> new DescribedItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON),
+                    "ОБВЕС ОРУЖИЯ", ChatFormatting.GOLD, "Удлинённый ствол: +25% урон и +18% скорость пули.", "Устанавливается на Оружейном верстаке"));
+    public static final RegistryObject<Item> ATT_EXT_MAG = ITEMS.register("att_ext_mag",
+            () -> new DescribedItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON),
+                    "ОБВЕС ОРУЖИЯ", ChatFormatting.GREEN, "Расширенный магазин: +50% ёмкость магазина.", "Устанавливается на Оружейном верстаке"));
+    public static final RegistryObject<Item> ATT_COMPENSATOR = ITEMS.register("att_compensator",
+            () -> new DescribedItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE),
+                    "ОБВЕС ОРУЖИЯ", ChatFormatting.YELLOW, "Компенсатор: +30% скорострельность и ниже отдача.", "Устанавливается на Оружейном верстаке"));
+    public static final RegistryObject<Item> ATT_INCENDIARY_MOD = ITEMS.register("att_incendiary_mod",
+            () -> new DescribedItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC),
+                    "ОБВЕС ОРУЖИЯ", ChatFormatting.RED, "Зажигательный модуль: поджигает врагов и +2.5 ед. урона.", "Устанавливается на Оружейном верстаке"));
 
     private ModItems() {
     }

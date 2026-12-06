@@ -61,9 +61,9 @@ public class SlagBoltEntity extends ThrowableProjectile {
             Entity owner = this.getOwner();
             if (target != owner && target instanceof LivingEntity living) {
                 if (owner instanceof LivingEntity ownerLiving) {
-                    living.hurt(this.damageSources().mobProjectile(this, ownerLiving), 4.5F);
+                    living.hurt(this.damageSources().mobProjectile(this, ownerLiving), 2.8F);
                 } else {
-                    living.hurt(this.damageSources().magic(), 4.5F);
+                    living.hurt(this.damageSources().magic(), 2.8F);
                 }
                 living.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false, true));
             }

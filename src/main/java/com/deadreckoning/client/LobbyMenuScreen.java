@@ -5,101 +5,306 @@ import com.deadreckoning.network.LobbyActionPacket.Action;
 import com.deadreckoning.network.ModNetwork;
 import com.deadreckoning.network.SyncLobbyStatePacket;
 import com.deadreckoning.role.PlayerRole;
+import com.deadreckoning.world.GameStateSavedData;
+import com.deadreckoning.world.PendingExpeditionConfig;
+import com.deadreckoning.world.StarterKitPreset;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Full atmospheric dark-deepslate Survival Lobby & Settings GUI.
- * Opens via keybind [K], right-clicking the Lobby Tablet item, or clicking the wall MENU panel.
- * Allows selecting roles, tweaking all match settings, and starting the expedition with ZERO commands!
+ * Overhauled v2.5 sleek 2-tab Lobby Control Menu ([K] / Lobby Tablet):
+ * <ul>
+ *   <li><b>Tab 0 — ОСНОВНЫЕ:</b> Launch/Restart, Return to Lobby, Role Picker, Crew Roster,
+ *       5 Wall Speed Presets, Infinite vs Finite Map Mode (<b>ПКМ +500 м / ЛКМ −500 м</b>, 1000..10000 м).</li>
+ *   <li><b>Tab 1 — НАСТРОЙКИ И НАБОРЫ:</b> Start Fuel (±50), Mob Strength (50%..160%),
+ *       Loot Mult (0.75×..2.5×), Anomalies, PvP, Semaphores, Traps, Rain, Dungeons, Dispatcher Radiation,
+ *       and separate <b>Starter Kit Preset selectors</b> for Dispatcher & Diver!</li>
+ * </ul>
  */
 public class LobbyMenuScreen extends Screen {
-    private static final String[] SPEED_NAMES = {"SLOW", "NORMAL", "FAST", "INSANE"};
-    private static final String[] SPEED_SUBS = {"0.35 м/с", "0.65 м/с", "1.10 м/с", "1.75 м/с"};
+    private static final int PANEL_W = 430;
+    private static final int PANEL_H = 276;
 
-    private final List<ClickableZone> zones = new ArrayList<>();
-    private int panelX;
-    private int panelY;
-    private final int panelW = 376;
-    private final int panelH = 262;
+    private record Zone(int x, int y, int w, int h, Runnable leftClick, Runnable rightClick) {}
+
+    private final List<Zone> zones = new ArrayList<>();
+    private int activeTab = 0;
 
     public LobbyMenuScreen() {
-        super(Component.literal("Dead Reckoning — Лобби"));
+        super(Component.literal("Лобби экспедиции DR-1047"));
     }
 
     @Override
     protected void init() {
-        super.init();
-        panelX = (this.width - panelW) / 2;
-        panelY = (this.height - panelH) / 2;
-        rebuildZones();
-    }
-
-    private void rebuildZones() {
-        zones.clear();
-
-        // Big crimson START button (top center)
-        zones.add(new ClickableZone("start", panelX + 84, panelY + 28, 200, 28, () -> {
-            send(Action.START_GAME, 0);
-            this.onClose();
-        }));
-
-        // 4 WALL SPEED buttons
-        int spW = 80;
-        int spGap = 8;
-        int spStart = panelX + (panelW - (spW * 4 + spGap * 3)) / 2;
-        for (int i = 0; i < 4; i++) {
-            final int idx = i;
-            zones.add(new ClickableZone("speed_" + i, spStart + i * (spW + spGap), panelY + 72, spW, 28,
-                    () -> send(Action.SET_WALL_SPEED, idx)));
-        }
-
-        // 5 SETTINGS toggle tiles
-        int stW = 64;
-        int stGap = 6;
-        int stStart = panelX + (panelW - (stW * 5 + stGap * 4)) / 2;
-        zones.add(new ClickableZone("pvp", stStart, panelY + 118, stW, 28, () -> send(Action.TOGGLE_PVP, 0)));
-        zones.add(new ClickableZone("switches", stStart + (stW + stGap), panelY + 118, stW, 28, () -> send(Action.TOGGLE_SWITCHES, 0)));
-        zones.add(new ClickableZone("traps", stStart + (stW + stGap) * 2, panelY + 118, stW, 28, () -> send(Action.TOGGLE_TRAPS, 0)));
-        zones.add(new ClickableZone("rain", stStart + (stW + stGap) * 3, panelY + 118, stW, 28, () -> send(Action.TOGGLE_RAIN, 0)));
-        zones.add(new ClickableZone("fuel", stStart + (stW + stGap) * 4, panelY + 118, stW, 28, () -> send(Action.CYCLE_FUEL, 0)));
-
-        // Role selection buttons
-        zones.add(new ClickableZone("role_disp", panelX + 14, panelY + 164, 140, 26, () -> send(Action.PICK_DISPATCHER, 0)));
-        zones.add(new ClickableZone("role_diver", panelX + 162, panelY + 164, 140, 26, () -> send(Action.PICK_DIVER, 0)));
-        zones.add(new ClickableZone("role_clear", panelX + 310, panelY + 164, 52, 26, () -> send(Action.CLEAR_ROLE, 0)));
-
-        // Bottom utility buttons (cleanly below status caption — zero overlap!)
-        zones.add(new ClickableZone("return_lobby", panelX + 14, panelY + 232, 134, 20, () -> {
-            send(Action.RETURN_TO_LOBBY, 0);
-            this.onClose();
-        }));
-        zones.add(new ClickableZone("briefing", panelX + 154, panelY + 232, 108, 20, () -> {
-            if (this.minecraft != null) {
-                this.minecraft.setScreen(new IntroCutsceneScreen());
-            }
-        }));
-        zones.add(new ClickableZone("close", panelX + panelW - 108, panelY + 232, 94, 20, this::onClose));
+        ModNetwork.sendToServer(new LobbyActionPacket(Action.REQUEST_SYNC, 0));
     }
 
     private void send(Action action, int value) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.15F));
         ModNetwork.sendToServer(new LobbyActionPacket(action, value));
-        if (this.minecraft != null && this.minecraft.player != null) {
-            this.minecraft.player.playSound(SoundEvents.STONE_BUTTON_CLICK_ON, 0.55F, 1.05F);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        zones.clear();
+        renderBackground(g);
+
+        int lx = (this.width - PANEL_W) / 2;
+        int ty = (this.height - PANEL_H) / 2;
+
+        // Industrial chassis
+        g.fill(lx, ty, lx + PANEL_W, ty + PANEL_H, 0xF210141A);
+        g.fill(lx, ty, lx + PANEL_W, ty + 24, 0xFF1A222C);
+        g.fill(lx, ty + 24, lx + PANEL_W, ty + 26, 0xFFFFAA33);
+        g.renderOutline(lx, ty, PANEL_W, PANEL_H, 0xFF425062);
+
+        String title = ClientLobbyState.isVictoryReached()
+                ? "★ ПОБЕДА! ЭВАКУАЦИЯ ЗАВЕРШЕНА — DR-1047"
+                : (ClientLobbyState.isGameStarted() ? "🚂 РЕЙС АКТИВЕН  //  ПУЛЬТ ЛОББИ DR-1047" : "🚂 ДЕПО  //  ПУЛЬТ ЛОББИ DR-1047");
+        g.drawString(this.font, title, lx + 12, ty + 8,
+                ClientLobbyState.isVictoryReached() ? 0xFF66FFAA : 0xFFFFCC55, true);
+
+        // Close button
+        drawBtn(g, mx, my, lx + PANEL_W - 26, ty + 4, 20, 16, "✕", 0xFF2C1B1E, 0xFFAA4444, 0xFFFFBBBB,
+                this::onClose, this::onClose);
+
+        // Top Tabs
+        drawBtn(g, mx, my, lx + 12, ty + 31, 198, 19,
+                (activeTab == 0 ? "▶ " : "") + "1. ОСНОВНЫЕ И КАРТА",
+                activeTab == 0 ? 0xFF282012 : 0xFF171D26,
+                activeTab == 0 ? 0xFFFFAA33 : 0xFF3A4656,
+                activeTab == 0 ? 0xFFFFDD88 : 0xFFB0BECB,
+                () -> activeTab = 0, () -> activeTab = 0);
+        drawBtn(g, mx, my, lx + 216, ty + 31, 202, 19,
+                (activeTab == 1 ? "▶ " : "") + "2. БАЛАНС И СТАРТОВЫЕ НАБОРЫ",
+                activeTab == 1 ? 0xFF142724 : 0xFF171D26,
+                activeTab == 1 ? 0xFF4CEEFF : 0xFF3A4656,
+                activeTab == 1 ? 0xFFA6F7FF : 0xFFB0BECB,
+                () -> activeTab = 1, () -> activeTab = 1);
+
+        if (activeTab == 0) {
+            renderMainTab(g, mx, my, lx, ty);
+        } else {
+            renderBalanceTab(g, mx, my, lx, ty);
         }
+
+        // Bottom Launch / Return bar
+        int by = ty + PANEL_H - 30;
+        String startText = ClientLobbyState.isGameStarted() ? "↻ НОВЫЙ РЕЙС (СБРОС КАРТЫ)" : "▶ ЗАПУСТИТЬ ЭКСПЕДИЦИЮ";
+        drawBtn(g, mx, my, lx + 12, by, 218, 22, startText,
+                0xFF1B331E, 0xFF55E088, 0xFFBBFFCC,
+                () -> { send(Action.START_GAME, 0); onClose(); },
+                () -> { send(Action.START_GAME, 0); onClose(); });
+        drawBtn(g, mx, my, lx + 236, by, 120, 22, "◂ ВЕРНУТЬ В ЛОББИ",
+                0xFF2A2116, 0xFFFFAA33, 0xFFFFDF99,
+                () -> { send(Action.RETURN_TO_LOBBY, 0); onClose(); },
+                () -> { send(Action.RETURN_TO_LOBBY, 0); onClose(); });
+        drawBtn(g, mx, my, lx + 362, by, 56, 22, "ЗАКР.",
+                0xFF1C222B, 0xFF4A586A, 0xFFD0DCE8,
+                this::onClose, this::onClose);
+
+        super.render(g, mx, my, partialTick);
+    }
+
+    private void renderMainTab(GuiGraphics g, int mx, int my, int lx, int ty) {
+        int y = ty + 58;
+
+        // 1. MAP LENGTH / MODE (Infinite vs Finite 1000..10000m, RMB +500 / LMB -500!)
+        g.drawString(this.font, "РЕЖИМ КАРТЫ И ФИНИШ  (по кнопке длины: ПКМ +500м | ЛКМ −500м)", lx + 12, y, 0xFF9FB0C4, false);
+        y += 11;
+        boolean inf = ClientLobbyState.isInfiniteMode();
+        drawBtn(g, mx, my, lx + 12, y, 166, 22,
+                inf ? "● РЕЖИМ: БЕСКОНЕЧНЫЙ" : "● РЕЖИМ: ДО ФИНИША",
+                inf ? 0xFF162434 : 0xFF2B2212,
+                inf ? 0xFF46D4FF : 0xFFFFAA33,
+                inf ? 0xFF9CEEFF : 0xFFFFE088,
+                () -> send(Action.TOGGLE_INFINITE_MAP, 0),
+                () -> send(Action.TOGGLE_INFINITE_MAP, 0));
+
+        String distLabel = inf
+                ? "ФИНИШ: " + ClientLobbyState.getTargetDistanceMeters() + " м (выкл)"
+                : "★ ФИНИШ: " + ClientLobbyState.getTargetDistanceMeters() + " м  [ЛКМ − | ПКМ +]";
+        drawBtn(g, mx, my, lx + 184, y, 234, 22, distLabel,
+                inf ? 0xFF171C23 : 0xFF281F10,
+                inf ? 0xFF3E4A59 : 0xFFFFCC44,
+                inf ? 0xFF8D9BAE : 0xFFFFEE99,
+                () -> send(Action.STEP_TARGET_DISTANCE, -1), // ЛКМ -500м
+                () -> send(Action.STEP_TARGET_DISTANCE, 1)); // ПКМ +500м
+
+        y += 30;
+        // 2. WALL SPEED (5 smooth presets!)
+        g.drawString(this.font, "СКОРОСТЬ СТЕНЫ ПУСТОТЫ (внутри данжей стена стоит на паузе 0%!)", lx + 12, y, 0xFF9FB0C4, false);
+        y += 11;
+        int curSpd = ClientLobbyState.getWallSpeedPreset();
+        int sw = 78;
+        for (int i = 0; i < GameStateSavedData.WALL_SPEED_PRESETS.length; i++) {
+            final int idx = i;
+            boolean sel = (i == curSpd);
+            String txt = String.format(Locale.ROOT, "%s %.2f", GameStateSavedData.WALL_SPEED_LABELS[i], GameStateSavedData.WALL_SPEED_PRESETS[i]);
+            drawBtn(g, mx, my, lx + 12 + i * (sw + 4), y, sw, 21, txt,
+                    sel ? 0xFF36191B : 0xFF171D26,
+                    sel ? 0xFFFF5544 : 0xFF3A4656,
+                    sel ? 0xFFFFBBBB : 0xFFB8C4D0,
+                    () -> send(Action.SET_WALL_SPEED, idx),
+                    () -> send(Action.SET_WALL_SPEED, idx));
+        }
+
+        y += 30;
+        // 3. ROLE PICKER + CREW ROSTER
+        g.drawString(this.font, "ВЫБОР РОЛИ (все роли теперь могут крафтить и пользоваться верстаками!)", lx + 12, y, 0xFF9FB0C4, false);
+        y += 11;
+        String myName = Minecraft.getInstance().player != null ? Minecraft.getInstance().player.getScoreboardName() : "";
+        PlayerRole myRole = ClientLobbyState.getRoleOf(myName);
+
+        drawBtn(g, mx, my, lx + 12, y, 148, 22,
+                (myRole == PlayerRole.DISPATCHER ? "● " : "") + "ДИСПЕТЧЕР (Кабина)",
+                myRole == PlayerRole.DISPATCHER ? 0xFF143020 : 0xFF171D26,
+                myRole == PlayerRole.DISPATCHER ? 0xFF55E088 : 0xFF3A4656,
+                0xFFAAFFCC,
+                () -> send(Action.PICK_DISPATCHER, 0), () -> send(Action.PICK_DISPATCHER, 0));
+        drawBtn(g, mx, my, lx + 166, y, 148, 22,
+                (myRole == PlayerRole.DIVER ? "● " : "") + "НЫРЯЛЬЩИК (Вылазки)",
+                myRole == PlayerRole.DIVER ? 0xFF122836 : 0xFF171D26,
+                myRole == PlayerRole.DIVER ? 0xFF46D4FF : 0xFF3A4656,
+                0xFFA6F3FF,
+                () -> send(Action.PICK_DIVER, 0), () -> send(Action.PICK_DIVER, 0));
+        drawBtn(g, mx, my, lx + 320, y, 98, 22, "СБРОС РОЛИ",
+                0xFF1E222A, 0xFF4B5564, 0xFFC0CAD5,
+                () -> send(Action.CLEAR_ROLE, 0), () -> send(Action.CLEAR_ROLE, 0));
+
+        y += 28;
+        // Player Roster Box
+        g.fill(lx + 12, y, lx + PANEL_W - 12, ty + PANEL_H - 36, 0xFF141A22);
+        g.renderOutline(lx + 12, y, PANEL_W - 24, (ty + PANEL_H - 36) - y, 0xFF2F3B4A);
+        g.drawString(this.font, "ЭКИПАЖ НА СЕРВЕРЕ:", lx + 20, y + 5, 0xFF8CA0B5, false);
+
+        List<SyncLobbyStatePacket.PlayerEntry> list = ClientLobbyState.getPlayers();
+        int ry = y + 17;
+        for (int i = 0; i < Math.min(4, list.size()); i++) {
+            SyncLobbyStatePacket.PlayerEntry e = list.get(i);
+            String rLabel = switch (e.role()) {
+                case DISPATCHER -> "ДИСПЕТЧЕР";
+                case DIVER -> "НЫРЯЛЬЩИК";
+                default -> "не выбрана (авто)";
+            };
+            int rCol = switch (e.role()) {
+                case DISPATCHER -> 0xFF55E088;
+                case DIVER -> 0xFF46D4FF;
+                default -> 0xFF8C9AA8;
+            };
+            g.drawString(this.font, "• " + e.name(), lx + 22, ry, 0xFFE6EDF5, false);
+            g.drawString(this.font, rLabel, lx + 220, ry, rCol, true);
+            ry += 12;
+        }
+    }
+
+    private void renderBalanceTab(GuiGraphics g, int mx, int my, int lx, int ty) {
+        int y = ty + 56;
+        int colW = 199;
+        int rx = lx + 12 + colW + 8;
+
+        g.drawString(this.font, "ГИБКИЕ НАСТРОЙКИ БАЛАНСА  (ПКМ + | ЛКМ −)", lx + 12, y, 0xFF9FB0C4, false);
+        y += 11;
+
+        drawRow(g, mx, my, lx + 12, y, colW, 19, "Стартовое топливо", ClientLobbyState.getStartFuel() + " / 500", 0xFFFFCC44,
+                () -> send(Action.STEP_FUEL, -1), () -> send(Action.STEP_FUEL, 1));
+        drawRow(g, mx, my, rx, y, colW, 19, "Сила мобов", GameStateSavedData.MOB_STAT_LABELS[ClientLobbyState.getMobStatPreset()], 0xFFFF7766,
+                () -> send(Action.STEP_MOB_STAT, -1), () -> send(Action.STEP_MOB_STAT, 1));
+        y += 22;
+
+        drawRow(g, mx, my, lx + 12, y, colW, 19, "Множитель лута", GameStateSavedData.LOOT_MULT_LABELS[ClientLobbyState.getLootMultPreset()], 0xFF55E088,
+                () -> send(Action.STEP_LOOT_MULT, -1), () -> send(Action.STEP_LOOT_MULT, 1));
+        String anomLabel = PendingExpeditionConfig.AnomalyPreset.byIndex(ClientLobbyState.getAnomalyPreset()).getLabelRu();
+        drawRow(g, mx, my, rx, y, colW, 19, "Аномалии каньона", anomLabel, 0xFF46D4FF,
+                () -> send(Action.CYCLE_ANOMALY, -1), () -> send(Action.CYCLE_ANOMALY, 1));
+        y += 22;
+
+        drawRow(g, mx, my, lx + 12, y, colW, 19, "Подземные данжи", ClientLobbyState.isDungeonsEnabled() ? "ВКЛ" : "ВЫКЛ",
+                ClientLobbyState.isDungeonsEnabled() ? 0xFFD06BFF : 0xFF7B8998,
+                () -> send(Action.TOGGLE_DUNGEONS, 0), () -> send(Action.TOGGLE_DUNGEONS, 0));
+        drawRow(g, mx, my, rx, y, colW, 19, "Радиация Диспетчера", ClientLobbyState.isRadiationEnabled() ? "ВКЛ" : "ВЫКЛ",
+                ClientLobbyState.isRadiationEnabled() ? 0xFFFFCC44 : 0xFF55E088,
+                () -> send(Action.TOGGLE_RADIATION, 0), () -> send(Action.TOGGLE_RADIATION, 0));
+        y += 22;
+
+        drawRow(g, mx, my, lx + 12, y, colW, 19, "Семафоры / ворота", ClientLobbyState.isSwitchesEnabled() ? "ВКЛ" : "ВЫКЛ",
+                ClientLobbyState.isSwitchesEnabled() ? 0xFF55E088 : 0xFF7B8998,
+                () -> send(Action.TOGGLE_SWITCHES, 0), () -> send(Action.TOGGLE_SWITCHES, 0));
+        drawRow(g, mx, my, rx, y, colW, 19, "Ловушки / спавнеры", ClientLobbyState.isTrapsEnabled() ? "ВКЛ" : "ВЫКЛ",
+                ClientLobbyState.isTrapsEnabled() ? 0xFFFF8844 : 0xFF7B8998,
+                () -> send(Action.TOGGLE_TRAPS, 0), () -> send(Action.TOGGLE_TRAPS, 0));
+        y += 22;
+
+        drawRow(g, mx, my, lx + 12, y, colW, 19, "Атмосферный дождь", ClientLobbyState.isRainEnabled() ? "ВКЛ" : "ВЫКЛ",
+                ClientLobbyState.isRainEnabled() ? 0xFF46D4FF : 0xFF7B8998,
+                () -> send(Action.TOGGLE_RAIN, 0), () -> send(Action.TOGGLE_RAIN, 0));
+        drawRow(g, mx, my, rx, y, colW, 19, "PVP между своими", ClientLobbyState.isPvpEnabled() ? "ВКЛ" : "ВЫКЛ",
+                ClientLobbyState.isPvpEnabled() ? 0xFFFF5544 : 0xFF7B8998,
+                () -> send(Action.TOGGLE_PVP, 0), () -> send(Action.TOGGLE_PVP, 0));
+
+        y += 25;
+        // STARTER KITS PER ROLE
+        g.drawString(this.font, "СТАРТОВЫЕ НАБОРЫ РЕСУРСОВ И ОРУЖИЯ  (ЛКМ / ПКМ — сменить)", lx + 12, y, 0xFFFFCC55, false);
+        y += 11;
+
+        StarterKitPreset dk = ClientLobbyState.getDispatcherKit();
+        drawKitCard(g, mx, my, lx + 12, y, PANEL_W - 24, 24, "ДИСПЕТЧЕР:", dk,
+                () -> send(Action.STEP_DISPATCHER_KIT, -1), () -> send(Action.STEP_DISPATCHER_KIT, 1));
+        y += 27;
+
+        StarterKitPreset vk = ClientLobbyState.getDiverKit();
+        drawKitCard(g, mx, my, lx + 12, y, PANEL_W - 24, 24, "НЫРЯЛЬЩИК:", vk,
+                () -> send(Action.STEP_DIVER_KIT, -1), () -> send(Action.STEP_DIVER_KIT, 1));
+    }
+
+    private void drawKitCard(GuiGraphics g, int mx, int my, int x, int y, int w, int h,
+                             String rolePrefix, StarterKitPreset kit, Runnable left, Runnable right) {
+        boolean hov = mx >= x && mx <= x + w && my >= y && my <= y + h;
+        g.fill(x, y, x + w, y + h, hov ? 0xFF202A36 : 0xFF161C24);
+        g.renderOutline(x, y, w, h, hov ? kit.getAccentColor() : 0xFF3A4656);
+        g.fill(x + 1, y + 1, x + 4, y + h - 1, kit.getAccentColor());
+        g.drawString(this.font, rolePrefix + " ", x + 10, y + 3, 0xFFB0BECB, false);
+        g.drawString(this.font, kit.getTitleRu(), x + 82, y + 3, kit.getAccentColor(), true);
+        g.drawString(this.font, kit.getSummaryRu(), x + 10, y + 13, 0xFF8FA0B2, false);
+        String hint = "◀ ЛКМ / ПКМ ▶";
+        g.drawString(this.font, hint, x + w - font.width(hint) - 8, y + 3, 0xFF6B7B8C, false);
+        zones.add(new Zone(x, y, w, h, left, right));
+    }
+
+    private void drawRow(GuiGraphics g, int mx, int my, int x, int y, int w, int h,
+                         String label, String val, int valCol, Runnable left, Runnable right) {
+        boolean hov = mx >= x && mx <= x + w && my >= y && my <= y + h;
+        g.fill(x, y, x + w, y + h, hov ? 0xFF202936 : 0xFF161C24);
+        g.renderOutline(x, y, w, h, hov ? 0xFF62768D : 0xFF333F4F);
+        g.drawString(this.font, label, x + 7, y + 6, 0xFFC8D4E0, false);
+        g.drawString(this.font, val, x + w - font.width(val) - 7, y + 6, valCol, true);
+        zones.add(new Zone(x, y, w, h, left, right));
+    }
+
+    private void drawBtn(GuiGraphics g, int mx, int my, int x, int y, int w, int h,
+                         String label, int bg, int border, int textCol, Runnable left, Runnable right) {
+        boolean hov = mx >= x && mx <= x + w && my >= y && my <= y + h;
+        g.fill(x, y, x + w, y + h, hov ? bg + 0x00121212 : bg);
+        g.renderOutline(x, y, w, h, hov ? textCol : border);
+        g.drawCenteredString(this.font, label, x + w / 2, y + (h - 8) / 2, hov ? 0xFFFFFFFF : textCol);
+        zones.add(new Zone(x, y, w, h, left, right));
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            for (ClickableZone z : zones) {
-                if (z.contains(mouseX, mouseY)) {
-                    z.onClick().run();
+        if (button == 0 || button == 1) {
+            for (Zone z : zones) {
+                if (mouseX >= z.x && mouseX <= z.x + z.w && mouseY >= z.y && mouseY <= z.y + z.h) {
+                    if (button == 1) z.rightClick.run();
+                    else z.leftClick.run();
                     return true;
                 }
             }
@@ -108,183 +313,7 @@ public class LobbyMenuScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(g);
-
-        long now = System.currentTimeMillis();
-        float pulse = 0.84F + 0.16F * (float) Math.sin(now * 0.005D);
-
-        // Dark deepslate cathedral frame (Photo #3 aesthetic!)
-        g.fill(panelX - 3, panelY - 3, panelX + panelW + 3, panelY + panelH + 3, 0xFF0A080A);
-        g.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xF0151216);
-        drawBorder(g, panelX, panelY, panelW, panelH, 0xFF5A2224);
-        drawBorder(g, panelX + 2, panelY + 2, panelW - 4, panelH - 4, 0xFF282228);
-
-        // Subtle vertical scanlines / brickwork accents
-        for (int sy = panelY + 4; sy < panelY + panelH - 4; sy += 16) {
-            g.fill(panelX + 4, sy, panelX + panelW - 4, sy + 1, 0x16FFFFFF);
-        }
-
-        // Header title
-        g.drawCenteredString(this.font, "DEAD RECKONING  ::  ABYSSAL RAIL", panelX + panelW / 2, panelY + 10, 0xFFE6D5C8);
-
-        // ── START Button ──
-        ClickableZone startZ = find("start");
-        boolean startHov = startZ.contains(mouseX, mouseY);
-        int startBorder = packRgb(Math.round((startHov ? 255 : 220) * pulse), startHov ? 78 : 42, 34);
-        int startBg = startHov ? 0xFF4D100E : 0xFF2B0A0A;
-        g.fill(startZ.x, startZ.y, startZ.x + startZ.w, startZ.y + startZ.h, startBg);
-        drawBorder(g, startZ.x, startZ.y, startZ.w, startZ.h, startBorder);
-        String startLabel = ClientLobbyState.isGameStarted() ? "▶ ПЕРЕЗАПУСТИТЬ ПОЕЗД" : "▶ START  —  НАЧАТЬ ЭКСПЕДИЦИЮ";
-        g.drawCenteredString(this.font, startLabel, startZ.x + startZ.w / 2, startZ.y + 10,
-                startHov ? 0xFFFFE4CC : 0xFFFF5E4D);
-
-        // ── WALL SPEED section ──
-        g.drawCenteredString(this.font, "WALL SPEED  (СКОРОСТЬ СТЕНЫ ПУСТОТЫ)", panelX + panelW / 2, panelY + 61, 0xFFD9C7B0);
-        for (int i = 0; i < 4; i++) {
-            ClickableZone z = find("speed_" + i);
-            boolean active = ClientLobbyState.getWallSpeedPreset() == i;
-            boolean hov = z.contains(mouseX, mouseY);
-            int bg = active ? 0xFF48100C : (hov ? 0xFF262228 : 0xFF1A191F);
-            int br = active ? 0xFFFF462A : (hov ? 0xFF887066 : 0xFF3E3B46);
-            g.fill(z.x, z.y, z.x + z.w, z.y + z.h, bg);
-            drawBorder(g, z.x, z.y, z.w, z.h, br);
-            g.drawCenteredString(this.font, SPEED_NAMES[i], z.x + z.w / 2, z.y + 5,
-                    active ? 0xFFFFB866 : 0xFFD0C8C0);
-            g.drawCenteredString(this.font, SPEED_SUBS[i], z.x + z.w / 2, z.y + 16,
-                    active ? 0xFFFFE0B0 : 0xFF888590);
-        }
-
-        // ── SETTINGS section ──
-        g.drawCenteredString(this.font, "SETTINGS  (НАСТРОЙКИ МАТЧА)", panelX + panelW / 2, panelY + 107, 0xFFD9C7B0);
-        drawToggle(g, find("pvp"), mouseX, mouseY, "PVP", ClientLobbyState.isPvpEnabled());
-        drawToggle(g, find("switches"), mouseX, mouseY, "SWITCHES", ClientLobbyState.isSwitchesEnabled());
-        drawToggle(g, find("traps"), mouseX, mouseY, "TRAPS", ClientLobbyState.isTrapsEnabled());
-        drawToggle(g, find("rain"), mouseX, mouseY, "ДОЖДЬ", ClientLobbyState.isRainEnabled());
-
-        ClickableZone fuelZ = find("fuel");
-        boolean fuelHov = fuelZ.contains(mouseX, mouseY);
-        g.fill(fuelZ.x, fuelZ.y, fuelZ.x + fuelZ.w, fuelZ.y + fuelZ.h, fuelHov ? 0xFF2E2614 : 0xFF1E1A12);
-        drawBorder(g, fuelZ.x, fuelZ.y, fuelZ.w, fuelZ.h, 0xFFD4A028);
-        g.drawCenteredString(this.font, "ТОПЛИВО", fuelZ.x + fuelZ.w / 2, fuelZ.y + 5, 0xFFD9C7B0);
-        g.drawCenteredString(this.font, String.valueOf(ClientLobbyState.getStartFuel()),
-                fuelZ.x + fuelZ.w / 2, fuelZ.y + 16, 0xFFFFD84C);
-
-        // ── ROLES section ──
-        g.drawCenteredString(this.font, "ВЫБОР РОЛИ", panelX + panelW / 2, panelY + 153, 0xFFD9C7B0);
-
-        drawRoleBtn(g, find("role_disp"), mouseX, mouseY, "ДИСПЕТЧЕР", "Кабина + сонар + рычаги", 0xFF33FF77, 0xFF0A2414);
-        drawRoleBtn(g, find("role_diver"), mouseX, mouseY, "НЫРЯЛЬЩИК", "Вылазки + трос + лут", 0xFF42DCFF, 0xFF08202A);
-
-        ClickableZone clrZ = find("role_clear");
-        boolean clrHov = clrZ.contains(mouseX, mouseY);
-        g.fill(clrZ.x, clrZ.y, clrZ.x + clrZ.w, clrZ.y + clrZ.h, clrHov ? 0xFF32282B : 0xFF1F1C20);
-        drawBorder(g, clrZ.x, clrZ.y, clrZ.w, clrZ.h, clrHov ? 0xFFAA8888 : 0xFF48444C);
-        g.drawCenteredString(this.font, "СБРОС", clrZ.x + clrZ.w / 2, clrZ.y + 9, 0xFFCCCCCC);
-
-        // Compact live roster bar
-        g.fill(panelX + 14, panelY + 194, panelX + panelW - 14, panelY + 212, 0xFF0E0D11);
-        drawBorder(g, panelX + 14, panelY + 194, panelW - 28, 18, 0xFF322E38);
-        String roster = buildRosterLine();
-        g.drawString(this.font, roster, panelX + 20, panelY + 199, 0xFFD6DCE2, false);
-
-        // Status caption on its own dedicated row above buttons (no overlapping text!)
-        g.drawCenteredString(this.font, "Стена Пустоты ждёт первого хода поезда", panelX + panelW / 2, panelY + 218, 0xFF9E948E);
-
-        // ── Bottom utility buttons ──
-        ClickableZone retZ = find("return_lobby");
-        boolean retHov = retZ.contains(mouseX, mouseY);
-        g.fill(retZ.x, retZ.y, retZ.x + retZ.w, retZ.y + retZ.h, retHov ? 0xFF362228 : 0xFF20181C);
-        drawBorder(g, retZ.x, retZ.y, retZ.w, retZ.h, retHov ? 0xFFCC5555 : 0xFF55383E);
-        g.drawCenteredString(this.font, "↩ Всех в лобби", retZ.x + retZ.w / 2, retZ.y + 6, 0xFFE8C8C8);
-
-        ClickableZone brZ = find("briefing");
-        boolean brHov = brZ.contains(mouseX, mouseY);
-        g.fill(brZ.x, brZ.y, brZ.x + brZ.w, brZ.y + brZ.h, brHov ? 0xFF1A3A28 : 0xFF10241A);
-        drawBorder(g, brZ.x, brZ.y, brZ.w, brZ.h, brHov ? 0xFF55FF99 : 0xFF2B6B44);
-        g.drawCenteredString(this.font, "▶ Брифинг", brZ.x + brZ.w / 2, brZ.y + 6, 0xFF9EFFC8);
-
-        ClickableZone closeZ = find("close");
-        boolean closeHov = closeZ.contains(mouseX, mouseY);
-        g.fill(closeZ.x, closeZ.y, closeZ.x + closeZ.w, closeZ.y + closeZ.h, closeHov ? 0xFF2A2E35 : 0xFF1A1D22);
-        drawBorder(g, closeZ.x, closeZ.y, closeZ.w, closeZ.h, closeHov ? 0xFFAAAAAA : 0xFF484E58);
-        g.drawCenteredString(this.font, "Закрыть [ESC]", closeZ.x + closeZ.w / 2, closeZ.y + 6, 0xFFD8DEE6);
-
-        super.render(g, mouseX, mouseY, partialTick);
-    }
-
-    private void drawToggle(GuiGraphics g, ClickableZone z, int mx, int my, String title, boolean on) {
-        boolean hov = z.contains(mx, my);
-        int bg = on ? (hov ? 0xFF13361F : 0xFF0C2415) : (hov ? 0xFF2F1A1C : 0xFF1C1416);
-        int br = on ? 0xFF34E86E : 0xFF6B363A;
-        g.fill(z.x, z.y, z.x + z.w, z.y + z.h, bg);
-        drawBorder(g, z.x, z.y, z.w, z.h, br);
-        g.drawCenteredString(this.font, title, z.x + z.w / 2, z.y + 5, 0xFFD9C7B0);
-        g.drawCenteredString(this.font, on ? "ON" : "OFF", z.x + z.w / 2, z.y + 16, on ? 0xFF55FF88 : 0xFFFF6666);
-    }
-
-    private void drawRoleBtn(GuiGraphics g, ClickableZone z, int mx, int my,
-                             String title, String sub, int accent, int baseBg) {
-        boolean hov = z.contains(mx, my);
-        g.fill(z.x, z.y, z.x + z.w, z.y + z.h, hov ? brighten(baseBg) : baseBg);
-        drawBorder(g, z.x, z.y, z.w, z.h, hov ? 0xFFFFFFFF : accent);
-        g.drawCenteredString(this.font, title, z.x + z.w / 2, z.y + 4, accent);
-        g.drawCenteredString(this.font, sub, z.x + z.w / 2, z.y + 15, 0xFFD0D8DE);
-    }
-
-    private String buildRosterLine() {
-        List<SyncLobbyStatePacket.PlayerEntry> list = ClientLobbyState.getPlayers();
-        if (list.isEmpty()) {
-            return "Игроки: синхронизация...";
-        }
-        StringBuilder sb = new StringBuilder("Игроки: ");
-        for (int i = 0; i < list.size(); i++) {
-            SyncLobbyStatePacket.PlayerEntry e = list.get(i);
-            if (i > 0) sb.append("  |  ");
-            String tag = switch (e.selectedRole()) {
-                case DISPATCHER -> "[ДИСП]";
-                case DIVER -> "[НЫРЯЛ]";
-                case NONE -> "[АВТО]";
-            };
-            sb.append(e.name()).append(" ").append(tag);
-        }
-        String out = sb.toString();
-        return out.length() > 54 ? out.substring(0, 53) + "…" : out;
-    }
-
-    private ClickableZone find(String id) {
-        for (ClickableZone z : zones) {
-            if (z.id.equals(id)) return z;
-        }
-        return zones.get(0);
-    }
-
-    private static void drawBorder(GuiGraphics g, int x, int y, int w, int h, int col) {
-        g.fill(x, y, x + w, y + 1, col);
-        g.fill(x, y + h - 1, x + w, y + h, col);
-        g.fill(x, y, x + 1, y + h, col);
-        g.fill(x + w - 1, y, x + w, y + h, col);
-    }
-
-    private static int packRgb(int r, int g, int b) {
-        return 0xFF000000 | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
-    }
-
-    private static int brighten(int argb) {
-        int r = Math.min(255, ((argb >>> 16) & 0xFF) + 22);
-        int g = Math.min(255, ((argb >>> 8) & 0xFF) + 22);
-        int b = Math.min(255, (argb & 0xFF) + 22);
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    @Override
     public boolean isPauseScreen() {
         return false;
-    }
-
-    private record ClickableZone(String id, int x, int y, int w, int h, Runnable onClick) {
-        boolean contains(double mx, double my) {
-            return mx >= x && mx <= x + w && my >= y && my <= y + h;
-        }
     }
 }
