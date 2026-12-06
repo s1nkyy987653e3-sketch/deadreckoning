@@ -7,6 +7,9 @@ on:
     branches: [ "main", "master" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -58,3 +61,63 @@ jobs:
           name: DeadReckoning-Mod-Jar
           path: build/libs/*.jar
           if-no-files-found: error
+
+      - name: Publish Mod Jar to GitHub Releases
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          MOD_VERSION=$(grep -E '^mod_version=' gradle.properties | head -n1 | cut -d'=' -f2 | tr -d '\r ')
+          if [ -z "$MOD_VERSION" ]; then
+            echo "::error::Could not read mod_version from gradle.properties"
+            exit 1
+          fi
+
+          JAR_PATH="build/libs/deadreckoning-${MOD_VERSION}.jar"
+          if [ ! -f "$JAR_PATH" ]; then
+            JAR_PATH=$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-slim.jar' ! -name '*-dev.jar' | head -n1)
+          fi
+          if [ -z "$JAR_PATH" ] || [ ! -f "$JAR_PATH" ]; then
+            echo "::error::No compiled mod .jar found in build/libs/"
+            ls -la build/libs/ || true
+            exit 1
+          fi
+
+          TAG="v${MOD_VERSION}"
+          SHORT_SHA="${TARGET_SHA:0:7}"
+          JAR_NAME="$(basename "$JAR_PATH")"
+          TITLE="Dead Reckoning ${TAG} (Forge 1.20.1)"
+          NOTES=$(printf '%s\n' \
+            "Автоматическая сборка мода **Dead Reckoning ${TAG}** для **Minecraft 1.20.1 (Forge 47.3.0+)**." \
+            "" \
+            "### Установка" \
+            "1. Скачайте файл **\`${JAR_NAME}\`** ниже в блоке **Assets** (распаковывать не нужно!)." \
+            "2. Положите его в папку \`.minecraft/mods/\`." \
+            "3. Запустите Minecraft **1.20.1 Forge**." \
+            "" \
+            "- Коммит: \`${SHORT_SHA}\`" \
+            "- Сборка CI: ${RUN_URL}")
+
+          set +e
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$JAR_PATH" --clobber >rel.log 2>&1 && \
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest >>rel.log 2>&1
+            RC=$?
+          else
+            gh release create "$TAG" "$JAR_PATH" \
+              --target "$TARGET_SHA" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest >rel.log 2>&1
+            RC=$?
+          fi
+          cat rel.log
+          if [ "$RC" -ne 0 ]; then
+            ERR=$(tr '\n' ' ' < rel.log | cut -c1-1200)
+            echo "::error::Failed to publish release ${TAG}: ${ERR}"
+            exit "$RC"
+          fi
+          echo "Published ${JAR_NAME} to GitHub Release ${TAG}!"
