@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "ICI",
+    "S S"
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:crafting_table"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:gun_workbench",
+    "count": 1
+  }
+}

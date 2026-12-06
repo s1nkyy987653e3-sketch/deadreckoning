@@ -1,0 +1,12 @@
+profile.CINEMATIC=Cinematic (Default)
+profile.HORROR=Horror (Darker & Denser)
+profile.PERFORMANCE=High FPS
+
+option.BLOOM_STRENGTH=Emissive Bloom
+option.FOG_STRENGTH=Canyon Atmospheric Fog
+option.WARM_LIGHT=Warm Tungsten Lights
+option.SHADOW_DEPTH=Shadow Depth
+option.RAIN_WETNESS=Rain Wetness Reflections
+option.VIGNETTE_STRENGTH=Visor Vignette
+option.FILM_GRAIN=Analog Film Grain
+option.CHROMATIC_AB=Chromatic Aberration

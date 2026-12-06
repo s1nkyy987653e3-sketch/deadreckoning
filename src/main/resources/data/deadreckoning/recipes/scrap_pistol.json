@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SSS",
+    "SIS",
+    " SS"
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:scrap_pistol",
+    "count": 1
+  }
+}

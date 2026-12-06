@@ -1,0 +1,10 @@
+{
+  "type": "deadreckoning:abyss_canyon",
+  "generator": {
+    "type": "deadreckoning:abyss_canyon",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "deadreckoning:abyss_chasm"
+    }
+  }
+}

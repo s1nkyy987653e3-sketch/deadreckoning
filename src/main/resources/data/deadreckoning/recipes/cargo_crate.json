@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:cargo_crate",
+    "count": 1
+  }
+}

@@ -1,0 +1,145 @@
+name: Build Forge Mod
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Make Gradlew Executable
+        run: chmod +x gradlew
+
+      - name: Build Mod with Gradle
+        run: |
+          set +e
+          ./gradlew build --no-daemon > build_ci.log 2>&1
+          RC=$?
+          cat build_ci.log
+          if [ "$RC" -ne 0 ]; then
+            python3 - <<'PY'
+          import re
+          txt = open("build_ci.log", errors="replace").read().splitlines()
+          shown = 0
+          for i, line in enumerate(txt):
+              m = re.match(r'^(/.*?/src/[^:]+):(\d+):\s*error:\s*(.+)$', line)
+              if m and shown < 25:
+                  rel = m.group(1).split("/src/", 1)[1]
+                  detail = m.group(3)
+                  if i + 1 < len(txt) and txt[i+1].strip():
+                      detail += " | " + txt[i+1].strip()
+                  if i + 3 < len(txt) and ("symbol:" in txt[i+3] or "reason:" in txt[i+3]):
+                      detail += " | " + txt[i+3].strip()
+                  print(f"::error file=src/{rel},line={m.group(2)}::{detail}")
+                  shown += 1
+          if shown == 0:
+              tail = " // ".join(l.strip() for l in txt[-20:] if l.strip())
+              print(f"::error::{tail[:1500]}")
+          PY
+          fi
+          exit $RC
+
+      - name: Package Custom Abyss Shaderpack
+        run: |
+          set -euo pipefail
+          MOD_VERSION=$(grep -E '^mod_version=' gradle.properties | head -n1 | cut -d'=' -f2 | tr -d '\r ')
+          if [ -d "shaderpack/shaders" ]; then
+            SHADER_ZIP="build/libs/DeadReckoning-Abyss-Shader-v${MOD_VERSION}.zip"
+            rm -f "$SHADER_ZIP"
+            (cd shaderpack && zip -r "../${SHADER_ZIP}" shaders README.txt)
+            ls -lh "$SHADER_ZIP"
+          fi
+
+      - name: Upload Mod Jar & Shaderpack
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeadReckoning-Mod-Jar
+          path: |
+            build/libs/*.jar
+            build/libs/DeadReckoning-Abyss-Shader-*.zip
+          if-no-files-found: error
+
+      - name: Publish Mod Jar to GitHub Releases
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          MOD_VERSION=$(grep -E '^mod_version=' gradle.properties | head -n1 | cut -d'=' -f2 | tr -d '\r ')
+          if [ -z "$MOD_VERSION" ]; then
+            echo "::error::Could not read mod_version from gradle.properties"
+            exit 1
+          fi
+
+          JAR_PATH="build/libs/deadreckoning-${MOD_VERSION}.jar"
+          if [ ! -f "$JAR_PATH" ]; then
+            JAR_PATH=$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-slim.jar' ! -name '*-dev.jar' | head -n1)
+          fi
+          if [ -z "$JAR_PATH" ] || [ ! -f "$JAR_PATH" ]; then
+            echo "::error::No compiled mod .jar found in build/libs/"
+            ls -la build/libs/ || true
+            exit 1
+          fi
+
+          ASSETS=("$JAR_PATH")
+          SHADER_ZIP="build/libs/DeadReckoning-Abyss-Shader-v${MOD_VERSION}.zip"
+          SHADER_NOTE=""
+          if [ -f "$SHADER_ZIP" ]; then
+            ASSETS+=("$SHADER_ZIP")
+            SHADER_NOTE="4. *(Опционально)* Для фирменной атмосферы Бездны скачайте **\`$(basename "$SHADER_ZIP")\`**, положите в \`.minecraft/shaderpacks/\` и включите через **Oculus + Embeddium** (рекомендуется с VS2), **OptiFine** или **Iris**."
+          fi
+
+          TAG="v${MOD_VERSION}"
+          SHORT_SHA="${TARGET_SHA:0:7}"
+          JAR_NAME="$(basename "$JAR_PATH")"
+          TITLE="Dead Reckoning ${TAG} (Forge 1.20.1)"
+          NOTES=$(printf '%s\n' \
+            "Автоматическая сборка мода **Dead Reckoning ${TAG}** для **Minecraft 1.20.1 (Forge 47.3.0+)**." \
+            "" \
+            "### Установка" \
+            "1. Скачайте файл **\`${JAR_NAME}\`** ниже в блоке **Assets** (распаковывать не нужно!)." \
+            "2. Положите его в папку \`.minecraft/mods/\` (для физики поезда также поддерживается **Valkyrien Skies 2.4.11 + Kotlin for Forge 4.11.0**)." \
+            "3. Запустите Minecraft **1.20.1 Forge**." \
+            "${SHADER_NOTE}" \
+            "" \
+            "- Коммит: \`${SHORT_SHA}\`" \
+            "- Сборка CI: ${RUN_URL}")
+
+          set +e
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber >rel.log 2>&1 && \
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest >>rel.log 2>&1
+            RC=$?
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --target "$TARGET_SHA" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest >rel.log 2>&1
+            RC=$?
+          fi
+          cat rel.log
+          if [ "$RC" -ne 0 ]; then
+            ERR=$(tr '\n' ' ' < rel.log | cut -c1-1200)
+            echo "::error::Failed to publish release ${TAG}: ${ERR}"
+            exit "$RC"
+          fi
+          echo "Published ${JAR_NAME} to GitHub Release ${TAG}!"

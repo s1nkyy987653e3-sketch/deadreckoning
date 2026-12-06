@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deadreckoning:block/base_drive"
+    },
+    "facing=east": {
+      "model": "deadreckoning:block/base_drive",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deadreckoning:block/base_drive",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deadreckoning:block/base_drive",
+      "y": 270
+    }
+  }
+}

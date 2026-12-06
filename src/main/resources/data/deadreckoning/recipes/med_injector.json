@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "SRS",
+    " B "
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    "R": {
+      "item": "deadreckoning:ration_pack"
+    },
+    "B": {
+      "item": "deadreckoning:coal_briquette"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:med_injector",
+    "count": 2
+  }
+}

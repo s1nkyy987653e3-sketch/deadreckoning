@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deadreckoning:block/viaduct_rail"
+    },
+    "facing=east": {
+      "model": "deadreckoning:block/viaduct_rail",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deadreckoning:block/viaduct_rail",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deadreckoning:block/viaduct_rail",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " C ",
+    " S ",
+    " I "
+  ],
+  "key": {
+    "C": {
+      "item": "deadreckoning:abyss_core"
+    },
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:shock_baton",
+    "count": 1
+  }
+}

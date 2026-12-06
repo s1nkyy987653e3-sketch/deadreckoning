@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deadreckoning:block/gun_workbench",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "deadreckoning:block/gun_workbench"
+    },
+    "facing=east": {
+      "model": "deadreckoning:block/gun_workbench",
+      "y": 270
+    },
+    "facing=west": {
+      "model": "deadreckoning:block/gun_workbench",
+      "y": 90
+    }
+  }
+}

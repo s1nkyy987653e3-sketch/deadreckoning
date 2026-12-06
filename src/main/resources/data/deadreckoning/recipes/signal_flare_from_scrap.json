@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    " S "
+  ],
+  "key": {
+    "B": {
+      "item": "deadreckoning:coal_briquette"
+    },
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:signal_flare",
+    "count": 4
+  }
+}

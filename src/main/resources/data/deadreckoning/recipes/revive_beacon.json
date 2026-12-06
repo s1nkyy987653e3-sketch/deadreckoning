@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SCS",
+    "MFM",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    "C": {
+      "item": "deadreckoning:abyss_core"
+    },
+    "M": {
+      "item": "deadreckoning:med_injector"
+    },
+    "F": {
+      "item": "deadreckoning:refined_fuel_cell"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:revive_beacon",
+    "count": 1
+  }
+}

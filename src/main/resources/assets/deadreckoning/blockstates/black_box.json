@@ -1,0 +1,82 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "opened": "false"
+      },
+      "apply": {
+        "model": "deadreckoning:block/black_box_closed"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "opened": "true"
+      },
+      "apply": {
+        "model": "deadreckoning:block/black_box_opened"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "opened": "false"
+      },
+      "apply": {
+        "model": "deadreckoning:block/black_box_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "opened": "true"
+      },
+      "apply": {
+        "model": "deadreckoning:block/black_box_opened",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "opened": "false"
+      },
+      "apply": {
+        "model": "deadreckoning:block/black_box_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "opened": "true"
+      },
+      "apply": {
+        "model": "deadreckoning:block/black_box_opened",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "opened": "false"
+      },
+      "apply": {
+        "model": "deadreckoning:block/black_box_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "opened": "true"
+      },
+      "apply": {
+        "model": "deadreckoning:block/black_box_opened",
+        "y": 270
+      }
+    }
+  ]
+}

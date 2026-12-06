@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deadreckoning:block/caution_sign"
+    },
+    "facing=east": {
+      "model": "deadreckoning:block/caution_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deadreckoning:block/caution_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deadreckoning:block/caution_sign",
+      "y": 270
+    }
+  }
+}

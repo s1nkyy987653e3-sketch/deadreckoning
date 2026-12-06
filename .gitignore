@@ -1,0 +1,34 @@
+# Gradle & build outputs
+.gradle/
+build/
+output/
+mcmodsrepo/
+
+# Keep the Gradle wrapper jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Auto-downloaded portable JDK 17 from build_mod.bat
+.jdk17/
+
+# Minecraft run directories
+run/
+run-data/
+eclipse/
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+.settings/
+.classpath
+.project
+.metadata/
+bin/
+out/
+*.launch
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

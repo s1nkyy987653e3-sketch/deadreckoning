@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " SS",
+    " CS",
+    "S  "
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    "C": {
+      "item": "deadreckoning:coal_briquette"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:wrench_blade",
+    "count": 1
+  }
+}

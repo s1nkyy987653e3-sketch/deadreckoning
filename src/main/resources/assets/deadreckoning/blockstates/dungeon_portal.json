@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "exit=false,kind=0": {
+      "model": "deadreckoning:block/dungeon_portal_reactor"
+    },
+    "exit=true,kind=0": {
+      "model": "deadreckoning:block/dungeon_portal_exit"
+    },
+    "exit=false,kind=1": {
+      "model": "deadreckoning:block/dungeon_portal_cryo"
+    },
+    "exit=true,kind=1": {
+      "model": "deadreckoning:block/dungeon_portal_exit"
+    },
+    "exit=false,kind=2": {
+      "model": "deadreckoning:block/dungeon_portal_nest"
+    },
+    "exit=true,kind=2": {
+      "model": "deadreckoning:block/dungeon_portal_exit"
+    },
+    "exit=false,kind=3": {
+      "model": "deadreckoning:block/dungeon_portal_armory"
+    },
+    "exit=true,kind=3": {
+      "model": "deadreckoning:block/dungeon_portal_exit"
+    },
+    "exit=false,kind=4": {
+      "model": "deadreckoning:block/dungeon_portal_void"
+    },
+    "exit=true,kind=4": {
+      "model": "deadreckoning:block/dungeon_portal_exit"
+    }
+  }
+}
