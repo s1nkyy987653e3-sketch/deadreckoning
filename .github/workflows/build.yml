@@ -24,7 +24,33 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Mod with Gradle
-        run: ./gradlew build --no-daemon
+        run: |
+          set +e
+          ./gradlew build --no-daemon > build_ci.log 2>&1
+          RC=$?
+          cat build_ci.log
+          if [ "$RC" -ne 0 ]; then
+            python3 - <<'PY'
+          import re
+          txt = open("build_ci.log", errors="replace").read().splitlines()
+          shown = 0
+          for i, line in enumerate(txt):
+              m = re.match(r'^(/.*?/src/[^:]+):(\d+):\s*error:\s*(.+)$', line)
+              if m and shown < 25:
+                  rel = m.group(1).split("/src/", 1)[1]
+                  detail = m.group(3)
+                  if i + 1 < len(txt) and txt[i+1].strip():
+                      detail += " | " + txt[i+1].strip()
+                  if i + 3 < len(txt) and ("symbol:" in txt[i+3] or "reason:" in txt[i+3]):
+                      detail += " | " + txt[i+3].strip()
+                  print(f"::error file=src/{rel},line={m.group(2)}::{detail}")
+                  shown += 1
+          if shown == 0:
+              tail = " // ".join(l.strip() for l in txt[-20:] if l.strip())
+              print(f"::error::{tail[:1500]}")
+          PY
+          fi
+          exit $RC
 
       - name: Upload Mod Jar
         uses: actions/upload-artifact@v4
