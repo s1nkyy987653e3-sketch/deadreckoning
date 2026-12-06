@@ -169,8 +169,8 @@ public final class TetherManager {
         ServerLevel level = diver.serverLevel();
         // Safe sanctuary inside the Start Lobby — never drain oxygen while configuring settings!
         if (com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(diver.blockPosition())) {
-            if (data.getOxygen() < MAX_OXYGEN) {
-                data.setOxygen(MAX_OXYGEN);
+            if (data.getOxygen() < 100.0F) {
+                data.setOxygen(100.0F);
                 PlayerRoleCapability.sync(diver);
             }
             return;

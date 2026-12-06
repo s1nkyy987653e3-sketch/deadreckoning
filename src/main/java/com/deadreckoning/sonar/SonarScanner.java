@@ -176,7 +176,7 @@ public final class SonarScanner {
                         BlipType.CLIFF,
                         "Семафор (закрыт)",
                         gateX,
-                        AbyssCanyonChunkGenerator.VIADUCT_DECK_Y + 2,
+                        com.deadreckoning.world.AbyssCanyonChunkGenerator.VIADUCT_DECK_Y + 2,
                         0,
                         gd
                 ));
