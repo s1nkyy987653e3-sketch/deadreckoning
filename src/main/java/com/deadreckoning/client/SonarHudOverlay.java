@@ -29,7 +29,7 @@ public class SonarHudOverlay implements IGuiOverlay {
     public void render(ForgeGui gui, GuiGraphics gg, float partialTick, int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.options.renderDebug) return;
-        if (mc.screen instanceof IntroCutsceneScreen) return;
+        if (mc.screen instanceof IntroCutsceneScreen || mc.screen instanceof WorldWarmupScreen) return;
 
         PlayerRole role = ClientRoleState.getRole();
         int y = 6;

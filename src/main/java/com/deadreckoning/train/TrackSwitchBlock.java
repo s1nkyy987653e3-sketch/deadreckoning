@@ -93,9 +93,18 @@ public class TrackSwitchBlock extends HorizontalDirectionalBlock {
         int gateX = CanyonPoiGenerator.openGateNear(serverLevel, pos.getX());
         GameStateSavedData gameState = GameStateSavedData.get(serverLevel);
         gameState.clearGateAt(gateX);
+        gameState.clearGateAt(pos.getX());
+        // Auto-release emergency/safety brake engaged when the locomotive halted at this closed gate!
+        boolean releasedBrake = false;
+        if (gameState.getBrake() >= 2 && Math.abs(gameState.getVelocityBps()) < 0.15F) {
+            gameState.setBrake(0);
+            releasedBrake = true;
+        }
+        TrainPhysicsManager.syncTrainStateToAll(serverLevel, gameState);
 
+        String extra = releasedBrake ? " Тормоз отпущен — можно ехать!" : " Можно ехать!";
         Component alert = Component.literal("✓ [СЕМАФОР] " + player.getScoreboardName()
-                + " перевёл стрелку (X=" + gateX + ")! Барьер открыт, сигнал ЗЕЛЁНЫЙ!")
+                + " перевёл стрелку (X=" + gateX + ")! Барьер открыт, сигнал ЗЕЛЁНЫЙ!" + extra)
                 .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD);
         for (ServerPlayer sp : serverLevel.players()) {
             sp.sendSystemMessage(alert);

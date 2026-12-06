@@ -47,14 +47,22 @@ public final class CanyonPoiGenerator {
             int idx = state.getPoiSectorIndex();
             RandomSource rnd = RandomSource.create(level.getSeed() ^ (sx * 9187231L + idx * 173L));
 
-            // Every 2nd sector (if SWITCHES enabled): spawn a Track Switch Gate + side lever tower!
-            if (state.isSwitchesEnabled() && idx > 0 && idx % 2 == 0) {
-                buildTrackSwitchGate(level, state, sx, rnd, (idx % 4 == 0) ? -1 : 1);
+            // Every 3rd sector (if SWITCHES enabled): spawn a high-clearance Track Switch Gate + side lever tower!
+            // Otherwise rotate through 9 varied POI & Dungeon Entrance archetypes so every expedition stays fresh!
+            if (state.isSwitchesEnabled() && idx > 0 && idx % 3 == 0) {
+                buildTrackSwitchGate(level, state, sx, rnd, (idx % 6 == 0) ? -1 : 1);
             } else {
-                switch (idx % 3) {
+                int slot = Math.floorMod(idx, 9);
+                switch (slot) {
                     case 0 -> buildFuelDepotStation(level, sx, rnd);
-                    case 1 -> buildLavaForgeCatwalk(level, state, sx, rnd);
-                    default -> buildWaterfallBastionBridge(level, state, sx, rnd);
+                    case 1 -> buildDungeonEntrance(level, state, sx, rnd, DungeonType.REACTOR_VAULT, -1, idx);
+                    case 2 -> buildDerailmentWreck(level, state, sx, rnd, 1);
+                    case 3 -> buildLavaForgeCatwalk(level, state, sx, rnd);
+                    case 4 -> buildDungeonEntrance(level, state, sx, rnd, DungeonType.CRYO_ARCHIVE, 1, idx);
+                    case 5 -> buildGantryRefuelCrane(level, state, sx, rnd);
+                    case 6 -> buildWaterfallBastionBridge(level, state, sx, rnd);
+                    case 7 -> buildDungeonEntrance(level, state, sx, rnd, DungeonType.NEST_MINE, -1, idx);
+                    default -> buildSignalRelayOutpost(level, state, sx, rnd, (idx & 1) == 0 ? 1 : -1);
                 }
             }
 
@@ -274,17 +282,18 @@ public final class CanyonPoiGenerator {
         BlockState masonry = ModBlocks.VIADUCT_MASONRY.get().defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
 
-        // Gantry frame over the tracks
-        for (int y = DECK_Y + 1; y <= DECK_Y + 6; y++) {
-            level.setBlock(new BlockPos(x, y, -3), strutY, Block.UPDATE_CLIENTS);
-            level.setBlock(new BlockPos(x, y, 3), strutY, Block.UPDATE_CLIENTS);
+        // High-clearance gantry frame over the tracks (DR-1047 roof & smokestack reach y = DECK_Y + 7, z = ±2)
+        // Side posts at z = ±4, crossbeam at DECK_Y + 9, signals at DECK_Y + 8 — generous clearance for VS2 physics!
+        for (int y = DECK_Y + 1; y <= DECK_Y + 9; y++) {
+            level.setBlock(new BlockPos(x, y, -4), strutY, Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x, y, 4), strutY, Block.UPDATE_CLIENTS);
         }
-        for (int z = -3; z <= 3; z++) {
-            level.setBlock(new BlockPos(x, DECK_Y + 6, z), strutZ, Block.UPDATE_CLIENTS);
+        for (int z = -4; z <= 4; z++) {
+            level.setBlock(new BlockPos(x, DECK_Y + 9, z), strutZ, Block.UPDATE_CLIENTS);
         }
-        // Dual bright RED stop signals facing approaching train
-        level.setBlock(new BlockPos(x, DECK_Y + 5, -2), sigRed, Block.UPDATE_CLIENTS);
-        level.setBlock(new BlockPos(x, DECK_Y + 5, 2), sigRed, Block.UPDATE_CLIENTS);
+        // Dual bright RED stop signals high overhead facing approaching train
+        level.setBlock(new BlockPos(x, DECK_Y + 8, -2), sigRed, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(x, DECK_Y + 8, 2), sigRed, Block.UPDATE_CLIENTS);
 
         // Removable hazard barricade beam across z = -1..+1, y = DECK_Y + 2..3 (leaves rail intact!)
         for (int z = -1; z <= 1; z++) {
@@ -329,7 +338,8 @@ public final class CanyonPoiGenerator {
     }
 
     /**
-     * Clears the red hazard barricade beam on the viaduct closest to {@code switchX}
+     * Clears the red hazard barricade beam (and any legacy low v2.3 gantry crossbeam/lamps blocking
+     * DR-1047's roof/smokestack up to {@code DECK_Y + 7}) on the viaduct closest to {@code switchX},
      * and flips its overhead signal lamps to bright GREEN.
      */
     public static int openGateNear(ServerLevel level, int switchX) {
@@ -339,67 +349,339 @@ public final class CanyonPoiGenerator {
                 .setValue(SignalLampBlock.SIGNAL, SignalLampBlock.SignalColor.GREEN);
 
         int foundX = switchX;
-        for (int x = switchX - 5; x <= switchX + 5; x++) {
-            BlockPos test = new BlockPos(x, DECK_Y + 2, 0);
-            if (level.getBlockState(test).is(ModBlocks.HAZARD_STEEL.get())) {
-                foundX = x;
-                for (int z = -2; z <= 2; z++) {
-                    BlockPos p2 = new BlockPos(x, DECK_Y + 2, z);
-                    BlockPos p3 = new BlockPos(x, DECK_Y + 3, z);
-                    if (level.getBlockState(p2).is(ModBlocks.HAZARD_STEEL.get())
-                            || level.getBlockState(p2).is(Blocks.IRON_BARS)) {
-                        level.setBlock(p2, air, Block.UPDATE_ALL);
-                    }
-                    if (level.getBlockState(p3).is(Blocks.IRON_BARS)
-                            || level.getBlockState(p3).is(ModBlocks.HAZARD_STEEL.get())) {
-                        level.setBlock(p3, air, Block.UPDATE_ALL);
+        for (int x = switchX - 7; x <= switchX + 7; x++) {
+            boolean hasGateHere = false;
+            for (int y = DECK_Y + 2; y <= DECK_Y + 6; y++) {
+                BlockState st = level.getBlockState(new BlockPos(x, y, 0));
+                if (st.is(ModBlocks.HAZARD_STEEL.get()) || st.is(Blocks.IRON_BARS) || st.is(ModBlocks.CATENARY_STRUT.get())) {
+                    hasGateHere = true;
+                    break;
+                }
+            }
+            if (!hasGateHere) {
+                // Also flip high v2.4 signals if present without middle blocks
+                for (int z : new int[]{-2, 2}) {
+                    BlockPos spHigh = new BlockPos(x, DECK_Y + 8, z);
+                    if (level.getBlockState(spHigh).is(ModBlocks.SIGNAL_LAMP.get())) {
+                        level.setBlock(spHigh, sigGreen, Block.UPDATE_ALL);
+                        foundX = x;
                     }
                 }
-                for (int z : new int[]{-2, 2}) {
-                    BlockPos sp = new BlockPos(x, DECK_Y + 5, z);
-                    if (level.getBlockState(sp).is(ModBlocks.SIGNAL_LAMP.get())) {
-                        level.setBlock(sp, sigGreen, Block.UPDATE_ALL);
+                continue;
+            }
+
+            foundX = x;
+            // Clear the entire locomotive envelope (z = -3..+3, y = DECK_Y + 2..7) leaving track rails at DECK_Y+1 intact!
+            for (int z = -3; z <= 3; z++) {
+                for (int y = DECK_Y + 2; y <= DECK_Y + 7; y++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    BlockState bs = level.getBlockState(p);
+                    if (bs.is(ModBlocks.HAZARD_STEEL.get())
+                            || bs.is(Blocks.IRON_BARS)
+                            || bs.is(ModBlocks.CATENARY_STRUT.get())
+                            || bs.is(ModBlocks.SIGNAL_LAMP.get())) {
+                        level.setBlock(p, air, Block.UPDATE_ALL);
                     }
+                }
+            }
+            // Flip overhead v2.4 signal lamps (DECK_Y + 8) to bright GREEN!
+            for (int z : new int[]{-2, 2}) {
+                BlockPos spHigh = new BlockPos(x, DECK_Y + 8, z);
+                if (level.getBlockState(spHigh).is(ModBlocks.SIGNAL_LAMP.get())) {
+                    level.setBlock(spHigh, sigGreen, Block.UPDATE_ALL);
                 }
             }
         }
         return foundX;
     }
 
+    /**
+     * Subterranean Dungeon Airlock Entrance connected to the viaduct via an armored side bridge.
+     * Distinct architectural silhouette & lighting per {@link DungeonType}!
+     */
+    private static void buildDungeonEntrance(ServerLevel level, GameStateSavedData state, int x,
+                                             RandomSource rnd, DungeonType type, int side, int sectorIdx) {
+        BlockState masonry = ModBlocks.VIADUCT_MASONRY.get().defaultBlockState();
+        BlockState hazard = ModBlocks.HAZARD_STEEL.get().defaultBlockState();
+        BlockState wallBlock = switch (type) {
+            case REACTOR_VAULT -> Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+            case CRYO_ARCHIVE -> Blocks.PRISMARINE_BRICKS.defaultBlockState();
+            case NEST_MINE -> Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+        };
+        BlockState accent = switch (type) {
+            case REACTOR_VAULT -> ModBlocks.EMBER_SLATE.get().defaultBlockState();
+            case CRYO_ARCHIVE -> Blocks.BLUE_ICE.defaultBlockState();
+            case NEST_MINE -> Blocks.MOSS_BLOCK.defaultBlockState();
+        };
+        BlockState lamp = switch (type) {
+            case REACTOR_VAULT -> Blocks.SHROOMLIGHT.defaultBlockState();
+            case CRYO_ARCHIVE -> Blocks.SEA_LANTERN.defaultBlockState();
+            case NEST_MINE -> Blocks.VERDANT_FROGLIGHT.defaultBlockState();
+        };
+        BlockState air = Blocks.AIR.defaultBlockState();
+
+        // Parapet entry gap at z = side * 4
+        for (int dx = -1; dx <= 1; dx++) {
+            level.setBlock(new BlockPos(x + dx, DECK_Y + 1, side * 4), air, Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x + dx, DECK_Y + 2, side * 4), air, Block.UPDATE_CLIENTS);
+        }
+        // Short beacon columns marking the dungeon turnoff right on the viaduct rim
+        level.setBlock(new BlockPos(x - 2, DECK_Y + 2, side * 4), hazard, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(x - 2, DECK_Y + 3, side * 4), lamp, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(x + 2, DECK_Y + 2, side * 4), hazard, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(x + 2, DECK_Y + 3, side * 4), lamp, Block.UPDATE_CLIENTS);
+
+        // Reinforced bridge from z = side * 5 .. side * 11
+        for (int step = 5; step <= 11; step++) {
+            int z = side * step;
+            for (int dx = -1; dx <= 1; dx++) {
+                level.setBlock(new BlockPos(x + dx, DECK_Y, z), dx == 0 ? wallBlock : masonry, Block.UPDATE_CLIENTS);
+                for (int y = DECK_Y + 1; y <= DECK_Y + 4; y++) {
+                    level.setBlock(new BlockPos(x + dx, y, z), air, Block.UPDATE_CLIENTS);
+                }
+            }
+            if ((step & 1) == 1) {
+                level.setBlock(new BlockPos(x - 1, DECK_Y + 1, z), Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(x + 1, DECK_Y + 1, z), Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        // Bunker headhouse platform (zCenter = side * 15, 7x7)
+        int zc = side * 15;
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                boolean rim = Math.abs(dx) == 3 || Math.abs(dz) == 3;
+                boolean doorSide = (side < 0 && dz == 3 && Math.abs(dx) <= 1) || (side > 0 && dz == -3 && Math.abs(dx) <= 1);
+                level.setBlock(new BlockPos(x + dx, DECK_Y, zc + dz),
+                        (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) ? hazard : wallBlock, Block.UPDATE_CLIENTS);
+                for (int y = DECK_Y + 1; y <= DECK_Y + 5; y++) {
+                    if (y == DECK_Y + 5) {
+                        level.setBlock(new BlockPos(x + dx, y, zc + dz),
+                                (dx == 0 && dz == 0) ? lamp : wallBlock, Block.UPDATE_CLIENTS);
+                    } else if (rim && !doorSide) {
+                        boolean corner = Math.abs(dx) == 3 && Math.abs(dz) == 3;
+                        level.setBlock(new BlockPos(x + dx, y, zc + dz),
+                                corner && y == DECK_Y + 3 ? lamp : (y == DECK_Y + 2 ? accent : wallBlock), Block.UPDATE_CLIENTS);
+                    } else {
+                        level.setBlock(new BlockPos(x + dx, y, zc + dz), air, Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+        }
+
+        // Tall surface beacon mast visible from the locomotive cab!
+        for (int y = DECK_Y + 6; y <= DECK_Y + 10; y++) {
+            level.setBlock(new BlockPos(x, y, zc), y == DECK_Y + 10 ? lamp : ModBlocks.CATENARY_STRUT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+
+        // Place interactive DungeonPortalBlock elevator hatch in center of the bunker
+        BlockPos portalPos = new BlockPos(x, DECK_Y + 1, zc);
+        level.setBlock(portalPos, ModBlocks.DUNGEON_PORTAL.get().defaultBlockState()
+                .setValue(DungeonPortalBlock.DUNGEON_KIND, type.getIndex())
+                .setValue(DungeonPortalBlock.IS_EXIT, false), Block.UPDATE_ALL);
+        if (level.getBlockEntity(portalPos) instanceof DungeonPortalBlockEntity pbe) {
+            int dungeonId = Math.max(1, sectorIdx + 1 + Math.abs(x / SECTOR_SPACING));
+            int tier = MobScalingHelper.computeTier(Math.max(0, x));
+            pbe.configureEntrance(dungeonId, type, tier);
+        }
+
+        // Single small entry crate + guardian sentry outside
+        placeLootBarrel(level, new BlockPos(x - 2, DECK_Y + 1, zc), rnd);
+        if (type == DungeonType.REACTOR_VAULT) {
+            spawnCinderStalker(level, x + 2, DECK_Y + 1, zc - side);
+        } else if (type == DungeonType.CRYO_ARCHIVE) {
+            spawnRailWraith(level, x + 2, DECK_Y + 1, zc - side);
+        } else {
+            spawnRailTick(level, x + 2, DECK_Y + 1, zc - side);
+            spawnRailTick(level, x, DECK_Y + 1, zc - side * 2);
+        }
+    }
+
+    /**
+     * Wrecked rusted cargo car perched beside the viaduct on a shattered siding with a black box & salvage crate.
+     */
+    private static void buildDerailmentWreck(ServerLevel level, GameStateSavedData state, int x, RandomSource rnd, int side) {
+        BlockState dark = ModBlocks.TRAIN_HULL_DARK.get().defaultBlockState();
+        BlockState crimson = ModBlocks.TRAIN_HULL_CRIMSON.get().defaultBlockState();
+        BlockState hazard = ModBlocks.HAZARD_STEEL.get().defaultBlockState();
+        BlockState masonry = ModBlocks.VIADUCT_MASONRY.get().defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
+
+        for (int dx = -5; dx <= 5; dx++) {
+            level.setBlock(new BlockPos(x + dx, DECK_Y + 1, side * 4), air, Block.UPDATE_CLIENTS);
+            for (int step = 5; step <= 9; step++) {
+                int z = side * step;
+                if (rnd.nextFloat() < 0.88F || step <= 7) {
+                    level.setBlock(new BlockPos(x + dx, DECK_Y, z), step == 5 ? hazard : masonry, Block.UPDATE_CLIENTS);
+                }
+                for (int y = DECK_Y + 1; y <= DECK_Y + 5; y++) {
+                    level.setBlock(new BlockPos(x + dx, y, z), air, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        // Broken half-open railcar body at z = side * 6..8
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int step = 6; step <= 8; step++) {
+                int z = side * step;
+                boolean sideWall = step == 8 || (step == 6 && Math.abs(dx) >= 2);
+                boolean endWall = Math.abs(dx) == 4;
+                level.setBlock(new BlockPos(x + dx, DECK_Y + 1, z), dark, Block.UPDATE_CLIENTS);
+                if (sideWall || endWall) {
+                    if (rnd.nextFloat() < 0.78F) level.setBlock(new BlockPos(x + dx, DECK_Y + 2, z), crimson, Block.UPDATE_CLIENTS);
+                    if (rnd.nextFloat() < 0.62F) level.setBlock(new BlockPos(x + dx, DECK_Y + 3, z), dark, Block.UPDATE_CLIENTS);
+                }
+                if (rnd.nextFloat() < 0.55F && dx < 3) {
+                    level.setBlock(new BlockPos(x + dx, DECK_Y + 4, z), dark, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        int zMid = side * 7;
+        level.setBlock(new BlockPos(x - 3, DECK_Y + 2, zMid), Blocks.MAGMA_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(x + 2, DECK_Y + 2, zMid), Blocks.LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
+        placeLootBarrel(level, new BlockPos(x - 1, DECK_Y + 2, zMid), rnd);
+        placeBlackBox(level, new BlockPos(x + 1, DECK_Y + 2, zMid), side > 0 ? Direction.NORTH : Direction.SOUTH, state.getPoiSectorIndex());
+        spawnRailTick(level, x, DECK_Y + 2, side * 5);
+        spawnCinderStalker(level, x + 3, DECK_Y + 1, side * 6);
+    }
+
+    /**
+     * Tall overhead industrial refueling crane spanning the viaduct at safe high clearance ({@code DECK_Y + 9}).
+     */
+    private static void buildGantryRefuelCrane(ServerLevel level, GameStateSavedData state, int x, RandomSource rnd) {
+        BlockState strutY = ModBlocks.CATENARY_STRUT.get().defaultBlockState().setValue(CatenaryStrutBlock.AXIS, Direction.Axis.Y);
+        BlockState strutZ = ModBlocks.CATENARY_STRUT.get().defaultBlockState().setValue(CatenaryStrutBlock.AXIS, Direction.Axis.Z);
+        BlockState hazard = ModBlocks.HAZARD_STEEL.get().defaultBlockState();
+        BlockState masonry = ModBlocks.VIADUCT_MASONRY.get().defaultBlockState();
+        BlockState copper = Blocks.OXIDIZED_CUT_COPPER.defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
+
+        // High crane towers at z = ±5 (zero collision with DR-1047!)
+        for (int side : new int[]{-1, 1}) {
+            for (int dx = -2; dx <= 2; dx++) {
+                level.setBlock(new BlockPos(x + dx, DECK_Y + 1, side * 4), air, Block.UPDATE_CLIENTS);
+                for (int step = 5; step <= 8; step++) {
+                    level.setBlock(new BlockPos(x + dx, DECK_Y, side * step), step == 5 ? hazard : masonry, Block.UPDATE_CLIENTS);
+                    for (int y = DECK_Y + 1; y <= DECK_Y + 4; y++) {
+                        level.setBlock(new BlockPos(x + dx, y, side * step), air, Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+            for (int y = DECK_Y + 1; y <= DECK_Y + 10; y++) {
+                level.setBlock(new BlockPos(x - 2, y, side * 5), strutY, Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(x + 2, y, side * 5), strutY, Block.UPDATE_CLIENTS);
+            }
+        }
+        for (int z = -5; z <= 5; z++) {
+            level.setBlock(new BlockPos(x - 2, DECK_Y + 10, z), strutZ, Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x + 2, DECK_Y + 10, z), strutZ, Block.UPDATE_CLIENTS);
+            if (Math.abs(z) <= 2) {
+                level.setBlock(new BlockPos(x, DECK_Y + 10, z), copper, Block.UPDATE_CLIENTS);
+            }
+        }
+        // Fuel silo tank on north platform + single fuel locker on south platform
+        for (int y = DECK_Y + 1; y <= DECK_Y + 5; y++) {
+            level.setBlock(new BlockPos(x, y, -7), copper, Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x - 1, y, -7), copper, Block.UPDATE_CLIENTS);
+        }
+        level.setBlock(new BlockPos(x, DECK_Y + 6, -7), Blocks.SHROOMLIGHT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        placeLootChest(level, new BlockPos(x, DECK_Y + 1, 7), Direction.NORTH, rnd, true);
+        placeLootBarrel(level, new BlockPos(x + 1, DECK_Y + 1, -6), rnd);
+        spawnRailWraith(level, x, DECK_Y + 1, 6);
+    }
+
+    /**
+     * Elevated steel Signal Relay Outpost on a short side catwalk with glowing twin antennas & watcher turret.
+     */
+    private static void buildSignalRelayOutpost(ServerLevel level, GameStateSavedData state, int x, RandomSource rnd, int side) {
+        BlockState masonry = ModBlocks.VIADUCT_MASONRY.get().defaultBlockState();
+        BlockState strutY = ModBlocks.CATENARY_STRUT.get().defaultBlockState().setValue(CatenaryStrutBlock.AXIS, Direction.Axis.Y);
+        BlockState dark = ModBlocks.TRAIN_HULL_DARK.get().defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
+
+        for (int dx = -1; dx <= 1; dx++) {
+            level.setBlock(new BlockPos(x + dx, DECK_Y + 1, side * 4), air, Block.UPDATE_CLIENTS);
+        }
+        for (int step = 5; step <= 10; step++) {
+            int z = side * step;
+            level.setBlock(new BlockPos(x, DECK_Y, z), masonry, Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x + 1, DECK_Y, z), masonry, Block.UPDATE_CLIENTS);
+            for (int y = DECK_Y + 1; y <= DECK_Y + 3; y++) {
+                level.setBlock(new BlockPos(x, y, z), air, Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(x + 1, y, z), air, Block.UPDATE_CLIENTS);
+            }
+        }
+        int zc = side * 13;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.setBlock(new BlockPos(x + dx, DECK_Y, zc + dz), dark, Block.UPDATE_CLIENTS);
+                for (int y = DECK_Y + 1; y <= DECK_Y + 4; y++) {
+                    level.setBlock(new BlockPos(x + dx, y, zc + dz), air, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        // Tall twin antenna masts with red warning lamps
+        for (int ax : new int[]{-2, 2}) {
+            for (int y = DECK_Y + 1; y <= DECK_Y + 11; y++) {
+                level.setBlock(new BlockPos(x + ax, y, zc + side * 2),
+                        y == DECK_Y + 11 ? ModBlocks.WATCHER_EYE.get().defaultBlockState() : strutY, Block.UPDATE_CLIENTS);
+            }
+        }
+        level.setBlock(new BlockPos(x, DECK_Y + 1, zc + side * 2), Blocks.SOUL_LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
+        placeLootChest(level, new BlockPos(x, DECK_Y + 1, zc), side > 0 ? Direction.NORTH : Direction.SOUTH, rnd, false);
+        spawnRailWraith(level, x - 1, DECK_Y + 1, zc - side);
+        spawnCinderStalker(level, x + 1, DECK_Y + 1, zc - side);
+    }
+
+    /**
+     * Rebalanced v2.4 surface Supply Locker loot — intentionally leaner & scarcer than v2.3
+     * so fuel conservation, armor crafting, and raiding underground Dungeons truly matter!
+     */
     private static void placeLootChest(ServerLevel level, BlockPos pos, Direction facing, RandomSource rnd, boolean fuelHeavy) {
         float lm = GameStateSavedData.get(level).getDifficulty().getPoiLootMult();
         level.setBlock(pos, ModBlocks.SUPPLY_LOCKER.get().defaultBlockState()
                         .setValue(com.deadreckoning.train.SupplyLockerBlock.FACING, facing),
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         if (level.getBlockEntity(pos) instanceof com.deadreckoning.train.SupplyLockerBlockEntity c) {
+            int slot = 0;
             if (fuelHeavy) {
-                c.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.max(2, Math.round((5 + rnd.nextInt(7)) * lm))));
-                if (rnd.nextFloat() < 0.70F * lm) {
-                    c.setItem(1, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 1 + (rnd.nextInt(3) == 0 ? 1 : 0)));
+                c.setItem(slot++, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.max(2, Math.round((2 + rnd.nextInt(4)) * lm))));
+                if (rnd.nextFloat() < 0.32F * lm) {
+                    c.setItem(slot++, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 1));
                 }
-                c.setItem(2, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.max(1, Math.round((3 + rnd.nextInt(5)) * lm))));
-                c.setItem(3, new ItemStack(ModItems.RATION_PACK.get(), 2 + rnd.nextInt(3)));
-                if (rnd.nextBoolean()) {
-                    c.setItem(4, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
+                if (rnd.nextFloat() < 0.70F) {
+                    c.setItem(slot++, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.max(1, Math.round((1 + rnd.nextInt(3)) * lm))));
                 }
-                if (rnd.nextInt(3) == 0) {
-                    c.setItem(5, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
-                }
-            } else {
-                c.setItem(0, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.max(2, Math.round((4 + rnd.nextInt(6)) * lm))));
-                c.setItem(1, new ItemStack(ModItems.SIGNAL_FLARE.get(), 2 + rnd.nextInt(4)));
-                c.setItem(2, new ItemStack(ModItems.RATION_PACK.get(), 2 + rnd.nextInt(3)));
-                c.setItem(3, new ItemStack(ModItems.MED_INJECTOR.get(), 1 + (rnd.nextInt(3) == 0 ? 1 : 0)));
-                c.setItem(4, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
-                c.setItem(5, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.max(2, Math.round((3 + rnd.nextInt(5)) * lm))));
-                if (rnd.nextInt(2) == 0) {
-                    c.setItem(6, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
+                if (rnd.nextFloat() < 0.45F) {
+                    c.setItem(slot++, new ItemStack(ModItems.RATION_PACK.get(), 1));
                 }
                 if (rnd.nextInt(6) == 0) {
-                    c.setItem(7, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
+                    c.setItem(slot++, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
                 }
-                if (rnd.nextInt(12) == 0) {
-                    c.setItem(8, new ItemStack(ModItems.REVIVE_BEACON.get(), 1));
+            } else {
+                c.setItem(slot++, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.max(1, Math.round((2 + rnd.nextInt(3)) * lm))));
+                if (rnd.nextFloat() < 0.65F) {
+                    c.setItem(slot++, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.max(1, Math.round((1 + rnd.nextInt(3)) * lm))));
+                }
+                if (rnd.nextFloat() < 0.50F) {
+                    c.setItem(slot++, new ItemStack(ModItems.SIGNAL_FLARE.get(), 1 + rnd.nextInt(2)));
+                }
+                if (rnd.nextFloat() < 0.50F) {
+                    c.setItem(slot++, new ItemStack(ModItems.RATION_PACK.get(), 1));
+                }
+                if (rnd.nextFloat() < 0.35F) {
+                    c.setItem(slot++, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+                }
+                if (rnd.nextFloat() < 0.35F) {
+                    c.setItem(slot++, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
+                }
+                if (rnd.nextInt(5) == 0) {
+                    c.setItem(slot++, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
+                }
+                if (rnd.nextInt(14) == 0) {
+                    c.setItem(slot++, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
+                }
+                if (rnd.nextInt(20) == 0) {
+                    c.setItem(slot++, new ItemStack(ModItems.REVIVE_BEACON.get(), 1));
                 }
             }
             c.setChanged();
@@ -413,10 +695,18 @@ public final class CanyonPoiGenerator {
                         .setValue(com.deadreckoning.train.CargoCrateBlock.FACING, f),
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         if (level.getBlockEntity(pos) instanceof com.deadreckoning.train.CargoCrateBlockEntity b) {
-            b.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.max(2, Math.round((3 + rnd.nextInt(5)) * lm))));
-            b.setItem(1, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.max(1, Math.round((2 + rnd.nextInt(4)) * lm))));
-            if (rnd.nextInt(3) == 0) {
-                b.setItem(2, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+            int slot = 0;
+            if (rnd.nextFloat() < 0.78F) {
+                b.setItem(slot++, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.max(1, Math.round((1 + rnd.nextInt(3)) * lm))));
+            }
+            if (rnd.nextFloat() < 0.65F) {
+                b.setItem(slot++, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.max(1, Math.round((1 + rnd.nextInt(2)) * lm))));
+            }
+            if (rnd.nextInt(6) == 0) {
+                b.setItem(slot++, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+            }
+            if (slot == 0) {
+                b.setItem(0, new ItemStack(ModItems.ABYSS_SCRAP.get(), 1));
             }
             b.setChanged();
         }

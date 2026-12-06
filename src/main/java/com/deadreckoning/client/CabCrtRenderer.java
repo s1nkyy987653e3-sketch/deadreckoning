@@ -24,11 +24,6 @@ import java.util.Locale;
  * paired with the lower 4×2 glowing backlit Toggle Switchboard (Photo #1 right side!).
  */
 public class CabCrtRenderer implements BlockEntityRenderer<CabCrtPanelBlockEntity> {
-    private static final String[] SHORT_LABELS = {
-            "HEADLT", "CAB LT", "WIPER", "HORN",
-            "SAND", "DOORS", "WINCH", "RADAR"
-    };
-
     private final Font font;
 
     public CabCrtRenderer(BlockEntityRendererProvider.Context ctx) {
@@ -61,62 +56,17 @@ public class CabCrtRenderer implements BlockEntityRenderer<CabCrtPanelBlockEntit
 
         VertexConsumer vc = Render3DUtil.solidWhite(buffers);
 
-        // ── Lower 4x2 Backlit Toggle Switchboard Cabinet ──
+        // ── Lower Industrial Relay & Ventilation Pedestal (8 switches moved to right-wall CAB_SWITCH_PANEL!) ──
         Render3DUtil.drawBox(pose, vc, -0.46F, 0.00F, -0.42F, 0.46F, 0.70F, 0.28F, 0xFF1D2127, packedLight);
-
-        pose.pushPose();
-        pose.translate(0.0F, 0.36F, 0.29F);
-        pose.mulPose(Axis.XP.rotationDegrees(-14.0F));
-        Render3DUtil.drawBox(pose, vc, -0.44F, -0.28F, -0.04F, 0.44F, 0.28F, 0.02F, 0xFF14171C, packedLight);
-
-        boolean[] states = {
-                ClientTrainState.isHeadlightsOn(),
-                ClientTrainState.isCabLightOn(),
-                ClientTrainState.isWiperOn(),
-                ClientTrainState.isHornActive(),
-                ClientTrainState.isSanderActive(),
-                ClientTrainState.isDoorsOpen(),
-                false,
-                ClientRoleState.isSonarHudEnabled() || ClientTrainState.isRadarPingActive()
-        };
-        int[] onColors = {
-                0xFFFFD452, 0xFFFF9F38, 0xFF4CEEFF, 0xFFFF4433,
-                0xFFFFCC33, 0xFF44FF77, 0xFFFF5533, 0xFF38FF70
-        };
-
-        // Draw all 8 physical 3D switch housings & rockers first (single batch), then text labels
-        for (int row = 0; row < 2; row++) {
-            for (int col = 0; col < 4; col++) {
-                int idx = row * 4 + col;
-                float sx = -0.31F + col * 0.207F;
-                float sy = row == 0 ? 0.11F : -0.14F;
-                boolean active = states[idx];
-                boolean swHovered = isHoveredBlock && hover.target() == CabControlClientHandler.SWITCH_GRID[idx];
-
-                int frameCol = swHovered ? 0xFFFFFFFF : 0xFF2E343E;
-                Render3DUtil.drawBox(pose, vc, sx - 0.075F, sy - 0.070F, 0.015F,
-                        sx + 0.075F, sy + 0.070F, 0.042F, frameCol, swHovered ? Render3DUtil.FULL_BRIGHT : packedLight);
-                Render3DUtil.drawQuadZ(pose, vc, sx - 0.060F, sy - 0.055F, sx + 0.060F, sy + 0.055F, 0.044F, 0xFF0A0C0F, packedLight);
-
-                int lensCol = active ? onColors[idx] : 0xFF3A352E;
-                float offY = active ? 0.012F : -0.012F;
-                Render3DUtil.drawBox(pose, vc, sx - 0.046F, sy - 0.036F + offY, 0.040F,
-                        sx + 0.046F, sy + 0.036F + offY, 0.068F, lensCol,
-                        active || swHovered ? Render3DUtil.FULL_BRIGHT : packedLight);
-            }
+        Render3DUtil.drawBox(pose, vc, -0.42F, 0.08F, 0.27F, 0.42F, 0.64F, 0.30F, 0xFF14181E, packedLight);
+        for (int s = 0; s < 5; s++) {
+            float vy = 0.14F + s * 0.08F;
+            Render3DUtil.drawQuadZ(pose, vc, -0.36F, vy, 0.36F, vy + 0.032F, 0.303F, 0xFF0A0D11, packedLight);
         }
-        for (int row = 0; row < 2; row++) {
-            for (int col = 0; col < 4; col++) {
-                int idx = row * 4 + col;
-                float sx = -0.31F + col * 0.207F;
-                float sy = row == 0 ? 0.11F : -0.14F;
-                boolean active = states[idx];
-                boolean swHovered = isHoveredBlock && hover.target() == CabControlClientHandler.SWITCH_GRID[idx];
-                Render3DUtil.drawText3D(pose, buffers, font, SHORT_LABELS[idx], sx, sy - 0.080F, 0.032F,
-                        0.0036F, swHovered ? 0xFFFFFF88 : (active ? 0xFFE8DFC0 : 0xFF8B939E), true, Render3DUtil.FULL_BRIGHT);
-            }
-        }
-        pose.popPose(); // end switchboard
+        // Subtle green power status bar + crimson trim plate pointing driver to right side panel
+        Render3DUtil.drawQuadZ(pose, vc, -0.36F, 0.56F, -0.10F, 0.60F, 0.304F, 0xFF28CC5B, Render3DUtil.FULL_BRIGHT);
+        Render3DUtil.drawText3D(pose, buffers, font, "ТУМБЛЕРЫ СПРАВА ▶", 0.14F, 0.595F, 0.306F,
+                0.0034F, 0xFFFFCA66, true, Render3DUtil.FULL_BRIGHT);
 
         // ── Upper Glowing Green CRT Dispatch & Sonar Terminal (y = 0.72 .. 1.56) ──
         VertexConsumer vc2 = Render3DUtil.solidWhite(buffers);

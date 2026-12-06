@@ -5,6 +5,7 @@ import com.deadreckoning.train.CabControlsBlock;
 import com.deadreckoning.train.CabCrtPanelBlock;
 import com.deadreckoning.train.CabGaugesBlock;
 import com.deadreckoning.train.CabLineMapBlock;
+import com.deadreckoning.train.CabSwitchPanelBlock;
 import com.deadreckoning.train.CassetteDeckBlock;
 import com.deadreckoning.train.RepairNodeBlock;
 import com.deadreckoning.train.ToggleLampBlock;
@@ -84,6 +85,8 @@ public class TrainContraptionRenderer extends EntityRenderer<TrainContraptionEnt
                 CabGaugesRenderer.renderModel(bs.getValue(CabGaugesBlock.FACING), font, pose, buffers, baseLight);
             } else if (bs.is(ModBlocks.CAB_CRT_PANEL.get())) {
                 CabCrtRenderer.renderModel(bs.getValue(CabCrtPanelBlock.FACING), font, pose, buffers, baseLight, true);
+            } else if (bs.is(ModBlocks.CAB_SWITCH_PANEL.get())) {
+                CabSwitchPanelRenderer.renderModel(bs.getValue(CabSwitchPanelBlock.FACING), font, pose, buffers, baseLight, true);
             } else if (bs.is(ModBlocks.CAB_LINE_MAP.get())) {
                 CabLineMapRenderer.renderModel(bs.getValue(CabLineMapBlock.FACING), font, pose, buffers, baseLight);
             } else if (bs.is(ModBlocks.CASSETTE_DECK.get())) {

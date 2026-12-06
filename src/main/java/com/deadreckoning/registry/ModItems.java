@@ -1,9 +1,12 @@
 package com.deadreckoning.registry;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.item.ArcCutterItem;
 import com.deadreckoning.item.DescribedItem;
+import com.deadreckoning.item.ExpeditionArmorItem;
 import com.deadreckoning.item.LoreCassetteItem;
 import com.deadreckoning.item.MedInjectorItem;
+import com.deadreckoning.item.ModArmorMaterials;
 import com.deadreckoning.item.ModToolTiers;
 import com.deadreckoning.item.OxygenCanisterItem;
 import com.deadreckoning.item.ReviveBeaconItem;
@@ -12,6 +15,7 @@ import com.deadreckoning.lobby.LobbyRemoteItem;
 import com.deadreckoning.sonar.SignalFlareItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
@@ -70,6 +74,13 @@ public final class ModItems {
                     "Стабилизированный кристалл Разлома из тайников и сильных мобов.",
                     "Нужно для апгрейдов DR-1047 и крафта Реаниматора «Импульс»"
             ));
+    public static final RegistryObject<Item> ABYSS_ALLOY = ITEMS.register(
+            "abyss_alloy", () -> new DescribedItem(
+                    new Item.Properties().stacksTo(64).rarity(Rarity.RARE),
+                    "СПЛАВ · ТИР II", ChatFormatting.LIGHT_PURPLE,
+                    "Высокопрочный слиток из подземных данжей Бездны и стражей.",
+                    "Используется для ковки Экзоброни, Дугового резака и Пневмобура"
+            ));
     public static final RegistryObject<Item> WRENCH_BLADE = ITEMS.register(
             "wrench_blade", () -> new DescribedItem.DescribedSword(
                     ModToolTiers.ABYSS_ALLOY, 4, -2.3F, new Item.Properties(),
@@ -84,14 +95,74 @@ public final class ModItems {
                     "Пневматическая путевая кирка с латунным усилителем.",
                     "ЛКМ — разбор завалов, сланца и конструкций каньона"
             ));
+    public static final RegistryObject<Item> ARC_CUTTER = ITEMS.register(
+            "arc_cutter", () -> new ArcCutterItem(
+                    ModToolTiers.ABYSS_EXO, 5, -2.15F, new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> PNEUMATIC_DRILL = ITEMS.register(
+            "pneumatic_drill", () -> new DescribedItem.DescribedPickaxe(
+                    ModToolTiers.ABYSS_EXO, 2, -2.5F, new Item.Properties().rarity(Rarity.RARE),
+                    "ИНСТРУМЕНТ · ТИР II", ChatFormatting.AQUA,
+                    "Ударный пневмобур из сплава Бездны с высокой скоростью проходки.",
+                    "ЛКМ — мгновенный разбор породы и бронеблоков в данжах"
+            ));
 
-    // ── Spawn eggs for custom Abyssal Canyon mobs ──
+    // ── Tier 1 Armor: Salvaged Rail-Scrap Plating ──
+    public static final RegistryObject<Item> RAIL_SCRAP_HELMET = ITEMS.register(
+            "rail_scrap_helmet", () -> new ExpeditionArmorItem(ModArmorMaterials.RAIL_SCRAP, ArmorItem.Type.HELMET,
+                    new Item.Properties(), "БРОНЯ · ТИР I", ChatFormatting.AQUA,
+                    "Клёпаный шлем путейца с защитным забралом от шлака.",
+                    "Полный сет (4/4): Сопротивление I"));
+    public static final RegistryObject<Item> RAIL_SCRAP_CHESTPLATE = ITEMS.register(
+            "rail_scrap_chestplate", () -> new ExpeditionArmorItem(ModArmorMaterials.RAIL_SCRAP, ArmorItem.Type.CHESTPLATE,
+                    new Item.Properties(), "БРОНЯ · ТИР I", ChatFormatting.AQUA,
+                    "Стальная нагрудная кираса из лома Бездны.",
+                    "Полный сет (4/4): Сопротивление I"));
+    public static final RegistryObject<Item> RAIL_SCRAP_LEGGINGS = ITEMS.register(
+            "rail_scrap_leggings", () -> new ExpeditionArmorItem(ModArmorMaterials.RAIL_SCRAP, ArmorItem.Type.LEGGINGS,
+                    new Item.Properties(), "БРОНЯ · ТИР I", ChatFormatting.AQUA,
+                    "Усиленные поножи путейца со щитками на коленях.",
+                    "Полный сет (4/4): Сопротивление I"));
+    public static final RegistryObject<Item> RAIL_SCRAP_BOOTS = ITEMS.register(
+            "rail_scrap_boots", () -> new ExpeditionArmorItem(ModArmorMaterials.RAIL_SCRAP, ArmorItem.Type.BOOTS,
+                    new Item.Properties(), "БРОНЯ · ТИР I", ChatFormatting.AQUA,
+                    "Тяжёлые рельсовые ботинки с противоскользящим протектором.",
+                    "Полный сет (4/4): Сопротивление I"));
+
+    // ── Tier 2 Armor: Pressurized Abyssal Exo-Rig ──
+    public static final RegistryObject<Item> ABYSS_EXO_HELMET = ITEMS.register(
+            "abyss_exo_helmet", () -> new ExpeditionArmorItem(ModArmorMaterials.ABYSS_EXO, ArmorItem.Type.HELMET,
+                    new Item.Properties().rarity(Rarity.EPIC), "ЭКЗОБРОНЯ · ТИР II", ChatFormatting.LIGHT_PURPLE,
+                    "Гермошлем с замкнутым циклом фильтрации и ПНВ-визором.",
+                    "Полный сет (4/4): Сопр. I + Огнестойкость + Ночное зрение + −40% расхода O₂"));
+    public static final RegistryObject<Item> ABYSS_EXO_CHESTPLATE = ITEMS.register(
+            "abyss_exo_chestplate", () -> new ExpeditionArmorItem(ModArmorMaterials.ABYSS_EXO, ArmorItem.Type.CHESTPLATE,
+                    new Item.Properties().rarity(Rarity.EPIC), "ЭКЗОБРОНЯ · ТИР II", ChatFormatting.LIGHT_PURPLE,
+                    "Силовой экзокаркас из сплава Бездны со стабилизатором.",
+                    "Полный сет (4/4): Сопр. I + Огнестойкость + Ночное зрение + −40% расхода O₂"));
+    public static final RegistryObject<Item> ABYSS_EXO_LEGGINGS = ITEMS.register(
+            "abyss_exo_leggings", () -> new ExpeditionArmorItem(ModArmorMaterials.ABYSS_EXO, ArmorItem.Type.LEGGINGS,
+                    new Item.Properties().rarity(Rarity.EPIC), "ЭКЗОБРОНЯ · ТИР II", ChatFormatting.LIGHT_PURPLE,
+                    "Сервоприводные экзо-поножи для штурма подземных бункеров.",
+                    "Полный сет (4/4): Сопр. I + Огнестойкость + Ночное зрение + −40% расхода O₂"));
+    public static final RegistryObject<Item> ABYSS_EXO_BOOTS = ITEMS.register(
+            "abyss_exo_boots", () -> new ExpeditionArmorItem(ModArmorMaterials.ABYSS_EXO, ArmorItem.Type.BOOTS,
+                    new Item.Properties().rarity(Rarity.EPIC), "ЭКЗОБРОНЯ · ТИР II", ChatFormatting.LIGHT_PURPLE,
+                    "Амортизирующие магнитные экзо-ботинки.",
+                    "Полный сет (4/4): Сопр. I + Огнестойкость + Ночное зрение + −40% расхода O₂"));
+
+    // ── Spawn eggs for custom Abyssal Canyon & Dungeon mobs ──
     public static final RegistryObject<Item> CINDER_STALKER_EGG = ITEMS.register(
             "cinder_stalker_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.CINDER_STALKER, 0x1E1A20, 0xFF6A1E, new Item.Properties()));
     public static final RegistryObject<Item> RAIL_WRAITH_EGG = ITEMS.register(
             "rail_wraith_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.RAIL_WRAITH, 0x151A22, 0xE62222, new Item.Properties()));
     public static final RegistryObject<Item> RAIL_TICK_EGG = ITEMS.register(
             "rail_tick_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.RAIL_TICK, 0x202228, 0xF5B82E, new Item.Properties()));
+    public static final RegistryObject<Item> SLAG_BRUTE_EGG = ITEMS.register(
+            "slag_brute_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.SLAG_BRUTE, 0x2A1A14, 0xFF7B1C, new Item.Properties()));
+    public static final RegistryObject<Item> CRYO_SHADE_EGG = ITEMS.register(
+            "cryo_shade_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.CRYO_SHADE, 0x12263A, 0x5CEEFF, new Item.Properties()));
+    public static final RegistryObject<Item> BROOD_MATRIARCH_EGG = ITEMS.register(
+            "brood_matriarch_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.BROOD_MATRIARCH, 0x1A281A, 0x6BFF5E, new Item.Properties()));
 
     // ── Voiced Lore Cassettes salvaged from Canyon Black Boxes (#01..#04) ──
     public static final RegistryObject<Item> LORE_CASSETTE_1 = ITEMS.register(
@@ -182,6 +253,10 @@ public final class ModItems {
             "СИСТЕМА ПОЕЗДА", ChatFormatting.YELLOW, "Узел диагностики и ремонта (котёл/тормоза/сонар).", "ПКМ Ломом Бездны (+50%) или рукой (+15%)");
     public static final RegistryObject<Item> UPGRADE_STATION_ITEM = describedBlock("upgrade_station", ModBlocks.UPGRADE_STATION,
             "СИСТЕМА ПОЕЗДА", ChatFormatting.LIGHT_PURPLE, "Верстак постоянных улучшений DR-1047.", "ПКМ — открыть меню апгрейдов состава");
+    public static final RegistryObject<Item> CAB_SWITCH_PANEL_ITEM = describedBlock("cab_switch_panel", ModBlocks.CAB_SWITCH_PANEL,
+            "КАБИНА", ChatFormatting.GOLD, "Боковой пульт из 8 подсвеченных тумблеров у кресла машиниста.", "ПКМ по тумблерам — фары, свет, дворники, гудок, песок, двери, лебёдка, сонар");
+    public static final RegistryObject<Item> DUNGEON_PORTAL_ITEM = describedBlock("dungeon_portal", ModBlocks.DUNGEON_PORTAL,
+            "ПОДЗЕМЕЛЬЕ", ChatFormatting.LIGHT_PURPLE, "Бронированный шлюз-лифт в подземный данж Бездны.", "ПКМ — спуститься в данж или вернуться на поверхность");
 
     private ModItems() {
     }

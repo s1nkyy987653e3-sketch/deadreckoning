@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "deadreckoning:abyss_alloy"
+    },
+    "C": {
+      "item": "deadreckoning:abyss_core"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:abyss_exo_helmet",
+    "count": 1
+  }
+}

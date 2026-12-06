@@ -59,15 +59,18 @@ public final class VoidWallEventHandler {
 
         long gameTime = serverLevel.getGameTime();
 
-        // Advance the Void Wall from West (-X) to East (+X) every tick
+        // Advance the Void Wall from West (-X) to East (+X) every tick (slowed to 25% while raiding a subterranean dungeon!)
+        boolean dungeonSlow = com.deadreckoning.world.DungeonManager.anyPlayerInDungeon(serverLevel);
+        double step = data.getSpeedBlocksPerTick() * (dungeonSlow ? 0.25D : 1.0D);
         boolean persistThisTick = (gameTime % 20L == 0L);
-        data.advance(data.getSpeedBlocksPerTick(), persistThisTick);
+        data.advance(step, persistThisTick);
 
         double wallX = data.getWallX();
         List<ServerPlayer> players = serverLevel.players();
 
         if (!players.isEmpty()) {
-            if (gameTime % 2L == 0L) {
+            // Subtle accent particles complementing the colossal 3D volumetric VoidWallRenderer
+            if (gameTime % 4L == 0L) {
                 spawnWallParticles(serverLevel, players, wallX);
             }
             if (gameTime % 40L == 0L) {
@@ -92,6 +95,7 @@ public final class VoidWallEventHandler {
         int maxY = Math.min(WALL_MAX_Y, level.getMaxBuildHeight());
 
         for (ServerPlayer player : players) {
+            if (com.deadreckoning.world.DungeonManager.isInsideDungeon(player)) continue;
             net.minecraft.world.phys.Vec3 wp = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, player.position());
             double distX = Math.abs(wp.x - wallX);
             if (distX > PARTICLE_VIEW_DISTANCE) {
@@ -99,23 +103,23 @@ public final class VoidWallEventHandler {
             }
 
             double baseZ = wp.z;
-            int localMinY = Mth.clamp((int) wp.y - 36, minY, maxY);
-            int localMaxY = Mth.clamp((int) wp.y + 52, minY, maxY);
+            int localMinY = Mth.clamp((int) wp.y - 26, minY, maxY);
+            int localMaxY = Mth.clamp((int) wp.y + 38, minY, maxY);
             int localSpanY = Math.max(1, localMaxY - localMinY);
 
-            // Dense curtain near the player's vertical field of view
-            for (int i = 0; i < 22; i++) {
-                double pz = baseZ + (random.nextDouble() * 84.0D - 42.0D);
+            // Light atmospheric rift sparks around the 3D volumetric Void Wall shader face
+            for (int i = 0; i < 6; i++) {
+                double pz = baseZ + (random.nextDouble() * 64.0D - 32.0D);
                 double py = localMinY + random.nextDouble() * localSpanY;
-                double px = wallX + (random.nextDouble() - 0.5D) * 0.9D;
+                double px = wallX + 0.9D + (random.nextDouble() - 0.3D) * 1.4D;
 
                 level.sendParticles(
                         player,
                         ParticleTypes.SQUID_INK,
                         true,
                         px, py, pz,
-                        2,
-                        0.25D, 2.2D, 1.4D,
+                        1,
+                        0.25D, 1.4D, 1.0D,
                         0.01D
                 );
             }
@@ -193,6 +197,7 @@ public final class VoidWallEventHandler {
 
     private static void playHeartbeat(List<ServerPlayer> players, double wallX, long gameTime) {
         for (ServerPlayer player : players) {
+            if (com.deadreckoning.world.DungeonManager.isInsideDungeon(player)) continue;
             double px = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(player.level(), player.position()).x;
             double signedDist = px - wallX;
             double dist = signedDist < 0.0D ? 0.0D : signedDist;
@@ -215,6 +220,7 @@ public final class VoidWallEventHandler {
         List<LivingEntity> victims = new ArrayList<>();
         for (Entity entity : level.getAllEntities()) {
             if (entity instanceof LivingEntity living && living.isAlive()) {
+                if (com.deadreckoning.world.DungeonManager.isInsideDungeon(living)) continue;
                 double ex = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(level, living.position()).x;
                 if (ex < wallX) {
                     victims.add(living);
@@ -255,6 +261,7 @@ public final class VoidWallEventHandler {
         BlockState air = Blocks.AIR.defaultBlockState();
 
         for (ServerPlayer player : players) {
+            if (com.deadreckoning.world.DungeonManager.isInsideDungeon(player)) continue;
             if (replacedTotal >= MAX_CORRUPT_REPLACEMENTS_PER_TICK) {
                 break;
             }

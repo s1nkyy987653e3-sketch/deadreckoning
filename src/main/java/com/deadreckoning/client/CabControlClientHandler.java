@@ -161,10 +161,14 @@ public final class CabControlClientHandler {
             return buildControlsHover(pos, lx);
         }
         if (state.is(ModBlocks.CAB_CRT_PANEL.get())) {
+            return new HoveredControl(pos, ControlTarget.CRT_SCREEN, null,
+                    "ТЕРМИНАЛ СОНАРА", "ПКМ — открыть экран сонара");
+        }
+        if (state.is(ModBlocks.CAB_SWITCH_PANEL.get())) {
             Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
             double lx = toLocalRight(hit, pos, facing);
             double ly = hit.y - pos.getY();
-            return buildCrtHover(pos, lx, ly);
+            return buildSwitchPanelHover(pos, lx, ly);
         }
         if (state.is(ModBlocks.CASSETTE_DECK.get())) {
             return buildCassetteHover(pos, null);
@@ -208,6 +212,7 @@ public final class CabControlClientHandler {
         Object[][] boxes = {
                 {"CONTROLS", new AABB(5.0, 1.0, 0.0, 6.0, 2.0, 1.0)},
                 {"CRT",      new AABB(5.0, 1.0, 1.0, 6.0, 2.55, 2.0)},
+                {"SWITCHES", new AABB(4.03, 1.0, 1.35, 4.97, 1.94, 2.0)},
                 {"SEAT",     new AABB(4.1, 1.0, 0.1, 4.9, 1.9, 0.9)},
                 {"SONAR",    new AABB(2.0, 1.0, 1.0, 3.0, 2.0, 2.0)},
                 {"FIREBOX",  new AABB(2.0, 1.0, -1.0, 3.0, 2.0, 0.0)},
@@ -245,7 +250,9 @@ public final class CabControlClientHandler {
 
         return switch (best.id()) {
             case "CONTROLS" -> buildControlsHover(origin.offset(TrainBuilder.OFFSET_CONTROLS), h.z - 0.5D);
-            case "CRT" -> buildCrtHover(origin.offset(TrainBuilder.OFFSET_CRT), h.z - 1.5D, h.y - 1.0D);
+            case "CRT" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_CRT), ControlTarget.CRT_SCREEN, null,
+                    "ТЕРМИНАЛ СОНАРА", "ПКМ — открыть экран сонара");
+            case "SWITCHES" -> buildSwitchPanelHover(origin.offset(TrainBuilder.OFFSET_SWITCH_PANEL), 4.5D - h.x, h.y - 1.0D);
             case "SEAT" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_SEAT), null,
                     TrainInteractPacket.Target.SEAT, "КРЕСЛО МАШИНИСТА", "ПКМ — сесть за пульт");
             case "SONAR" -> new HoveredControl(origin.offset(TrainBuilder.OFFSET_SONAR), null,
@@ -288,13 +295,10 @@ public final class CabControlClientHandler {
         }
     }
 
-    private static HoveredControl buildCrtHover(BlockPos pos, double lx, double ly) {
-        if (ly >= 0.72D) {
-            return new HoveredControl(pos, ControlTarget.CRT_SCREEN, null,
-                    "ТЕРМИНАЛ СОНАРА", "ПКМ — открыть экран сонара");
-        }
-        int col = Mth.clamp((int) Math.floor(((lx + 0.44D) / 0.88D) * 4.0D), 0, 3);
-        int row = ly >= 0.36D ? 0 : 1;
+    private static HoveredControl buildSwitchPanelHover(BlockPos pos, double lx, double ly) {
+        // Ergonomic side switchboard faceplate sits at y = 0.36..0.95 (2 rows x 4 cols)
+        int col = Mth.clamp((int) Math.floor(((lx + 0.43D) / 0.86D) * 4.0D), 0, 3);
+        int row = ly >= 0.64D ? 0 : 1;
         int idx = row * 4 + col;
         ControlTarget target = SWITCH_GRID[idx];
         return new HoveredControl(pos, target, null,

@@ -55,11 +55,24 @@ jobs:
           fi
           exit $RC
 
-      - name: Upload Mod Jar
+      - name: Package Custom Abyss Shaderpack
+        run: |
+          set -euo pipefail
+          MOD_VERSION=$(grep -E '^mod_version=' gradle.properties | head -n1 | cut -d'=' -f2 | tr -d '\r ')
+          if [ -d "shaderpack/shaders" ]; then
+            SHADER_ZIP="build/libs/DeadReckoning-Abyss-Shader-v${MOD_VERSION}.zip"
+            rm -f "$SHADER_ZIP"
+            (cd shaderpack && zip -r "../${SHADER_ZIP}" shaders README.txt)
+            ls -lh "$SHADER_ZIP"
+          fi
+
+      - name: Upload Mod Jar & Shaderpack
         uses: actions/upload-artifact@v4
         with:
           name: DeadReckoning-Mod-Jar
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            build/libs/DeadReckoning-Abyss-Shader-*.zip
           if-no-files-found: error
 
       - name: Publish Mod Jar to GitHub Releases
@@ -86,6 +99,14 @@ jobs:
             exit 1
           fi
 
+          ASSETS=("$JAR_PATH")
+          SHADER_ZIP="build/libs/DeadReckoning-Abyss-Shader-v${MOD_VERSION}.zip"
+          SHADER_NOTE=""
+          if [ -f "$SHADER_ZIP" ]; then
+            ASSETS+=("$SHADER_ZIP")
+            SHADER_NOTE="4. *(Опционально)* Для фирменной атмосферы Бездны скачайте **\`$(basename "$SHADER_ZIP")\`**, положите в \`.minecraft/shaderpacks/\` и включите через **Oculus + Embeddium**."
+          fi
+
           TAG="v${MOD_VERSION}"
           SHORT_SHA="${TARGET_SHA:0:7}"
           JAR_NAME="$(basename "$JAR_PATH")"
@@ -95,19 +116,20 @@ jobs:
             "" \
             "### Установка" \
             "1. Скачайте файл **\`${JAR_NAME}\`** ниже в блоке **Assets** (распаковывать не нужно!)." \
-            "2. Положите его в папку \`.minecraft/mods/\`." \
+            "2. Положите его в папку \`.minecraft/mods/\` (для физики поезда также поддерживается **Valkyrien Skies 2.4.11 + Kotlin for Forge 4.11.0**)." \
             "3. Запустите Minecraft **1.20.1 Forge**." \
+            "${SHADER_NOTE}" \
             "" \
             "- Коммит: \`${SHORT_SHA}\`" \
             "- Сборка CI: ${RUN_URL}")
 
           set +e
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$JAR_PATH" --clobber >rel.log 2>&1 && \
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber >rel.log 2>&1 && \
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest >>rel.log 2>&1
             RC=$?
           else
-            gh release create "$TAG" "$JAR_PATH" \
+            gh release create "$TAG" "${ASSETS[@]}" \
               --target "$TARGET_SHA" \
               --title "$TITLE" \
               --notes "$NOTES" \

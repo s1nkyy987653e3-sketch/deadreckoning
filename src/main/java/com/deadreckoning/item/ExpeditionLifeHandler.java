@@ -1,9 +1,13 @@
 package com.deadreckoning.item;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.entity.BroodMatriarchEntity;
 import com.deadreckoning.entity.CinderStalkerEntity;
+import com.deadreckoning.entity.CryoShadeEntity;
 import com.deadreckoning.entity.RailTickEntity;
 import com.deadreckoning.entity.RailWraithEntity;
+import com.deadreckoning.entity.SlagBruteEntity;
+import com.deadreckoning.world.DungeonManager;
 import com.deadreckoning.world.MobScalingHelper;
 import com.deadreckoning.lobby.LobbyBuilder;
 import com.deadreckoning.lobby.LobbyManager;
@@ -23,6 +27,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
@@ -62,7 +68,8 @@ public final class ExpeditionLifeHandler {
     @SubscribeEvent
     public static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         Mob mob = event.getEntity();
-        if (mob instanceof CinderStalkerEntity || mob instanceof RailWraithEntity || mob instanceof RailTickEntity) {
+        if (mob instanceof CinderStalkerEntity || mob instanceof RailWraithEntity || mob instanceof RailTickEntity
+                || mob instanceof SlagBruteEntity || mob instanceof CryoShadeEntity || mob instanceof BroodMatriarchEntity) {
             if (event.getLevel() instanceof ServerLevel sl && mob instanceof net.minecraft.world.entity.monster.Monster monster) {
                 MobScalingHelper.applyScaling(sl, monster, monster.blockPosition().getX());
             }
@@ -133,7 +140,9 @@ public final class ExpeditionLifeHandler {
             return;
         }
         GameStateSavedData state = GameStateSavedData.get(level);
+        // Always clear inventory on death so no stale items survive (only Lobby Remote remains after respawn/wipe!)
         if (!state.isGameStarted() || !state.isTrainBuilt()) {
+            victim.getInventory().clearContent();
             return;
         }
 
@@ -143,6 +152,7 @@ public final class ExpeditionLifeHandler {
         victim.getFoodData().setFoodLevel(20);
         victim.resetFallDistance();
         victim.removeAllEffects();
+        LobbyManager.wipeInventoryToLobbyRemoteOnly(victim);
 
         IPlayerRoleData vData = PlayerRoleCapability.get(victim).orElse(null);
         if (vData != null) {
@@ -190,28 +200,34 @@ public final class ExpeditionLifeHandler {
                 PlayerRoleCapability.sync(sp);
             }
         } else {
-            // Entire crew lost (or solo run failed) — return cleanly to the safe Start Lobby!
+            // Entire crew lost (or solo run failed) — clear inventories to ONLY Lobby Remote & return to safe Start Lobby!
             int dist = state.getDistanceTraveled();
             for (ServerPlayer sp : allPlayers) {
                 PlayerRoleCapability.get(sp).ifPresent(d -> d.setDowned(false));
                 sp.setGameMode(GameType.SURVIVAL);
+                LobbyManager.wipeInventoryToLobbyRemoteOnly(sp);
                 sp.sendSystemMessage(Component.literal(
-                        "☠ Рейс окончен. Пройдено: " + dist + " м. Возврат в лобби."
+                        "☠ Рейс окончен. Пройдено: " + dist + " м. Инвентарь очищен, возврат в лобби."
                 ).withStyle(ChatFormatting.RED));
                 sp.playNotifySound(SoundEvents.WARDEN_ROAR, SoundSource.PLAYERS, 0.45F, 0.75F);
             }
             LobbyManager.returnAllToLobby(level.getServer(), false);
+            for (ServerPlayer sp : allPlayers) {
+                LobbyManager.wipeInventoryToLobbyRemoteOnly(sp);
+            }
         }
     }
 
     /**
-     * Safety net for vanilla /kill or unexpected respawns: never respawn behind an active Void Wall!
+     * Safety net for vanilla /kill or unexpected respawns: wipe inventory to ONLY Lobby Remote
+     * and never respawn behind an active Void Wall!
      */
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        LobbyManager.wipeInventoryToLobbyRemoteOnly(player);
         ServerLevel level = player.serverLevel();
         VoidWallSavedData wall = VoidWallSavedData.get(level);
         GameStateSavedData state = GameStateSavedData.get(level);
@@ -224,26 +240,61 @@ public final class ExpeditionLifeHandler {
                 player.teleportTo(level, safe.getX() + 0.5D, safe.getY() + 0.1D, safe.getZ() + 0.5D, -90.0F, 0.0F);
             } else {
                 LobbyManager.sendPlayerToLobby(player);
+                LobbyManager.wipeInventoryToLobbyRemoteOnly(player);
             }
         }
     }
 
     /**
-     * Gently keeps downed spectators near their living teammate so they can follow the run.
+     * Server-side per-player tick:
+     * 1) Instant lethal death when falling into the deep Abyssal Canyon chasm ({@code y <= 18.0}).
+     * 2) Armor set bonuses (Tier 1 {@code RAIL_SCRAP}, Tier 2 {@code ABYSS_EXO}).
+     * 3) Keeps downed spectators gently near their living teammate.
      */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.side != LogicalSide.SERVER) {
             return;
         }
-        if (!(event.player instanceof ServerPlayer sp) || sp.tickCount % 20 != 0) {
+        if (!(event.player instanceof ServerPlayer sp)) {
             return;
         }
+        ServerLevel sl = sp.serverLevel();
+
+        // 1) Instant abyss chasm kill (every 5 ticks, ignoring creative/spectator, lobby & sealed dungeons!)
+        if (sp.tickCount % 5 == 0 && sp.isAlive() && !sp.isCreative() && !sp.isSpectator()) {
+            boolean isCanyon = sl.dimension().equals(ModWorldGen.ABYSS_CANYON_LEVEL)
+                    || sl.getChunkSource().getGenerator() instanceof AbyssCanyonChunkGenerator;
+            if (isCanyon && !LobbyBuilder.isInsideLobby(sp.blockPosition()) && !DungeonManager.isInsideDungeon(sp)) {
+                double wy = com.deadreckoning.compat.ValkyrienCompat.toWorldPos(sl, sp.position()).y;
+                if (wy <= 18.0D) {
+                    sp.displayClientMessage(Component.literal("☠ Вы сорвались в расщелину Бездны!")
+                            .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), true);
+                    sp.hurt(sl.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
+                    return;
+                }
+            }
+        }
+
+        if (sp.tickCount % 20 != 0) {
+            return;
+        }
+
+        // 2) Armor set bonuses (every 20 ticks)
+        if (sp.isAlive() && !sp.isSpectator()) {
+            if (ExpeditionArmorItem.hasFullSet(sp, ModArmorMaterials.ABYSS_EXO)) {
+                sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 55, 0, true, false, true));
+                sp.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 55, 0, true, false, true));
+                sp.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 240, 0, true, false, false));
+            } else if (ExpeditionArmorItem.hasFullSet(sp, ModArmorMaterials.RAIL_SCRAP)) {
+                sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 55, 0, true, false, true));
+            }
+        }
+
         IPlayerRoleData data = PlayerRoleCapability.get(sp).orElse(null);
         if (data == null || !data.isDowned()) {
             return;
         }
-        ServerLevel sl = sp.serverLevel();
         ServerPlayer mate = null;
         for (ServerPlayer cand : sl.players()) {
             if (cand != sp && !cand.isSpectator() && cand.isAlive()) {

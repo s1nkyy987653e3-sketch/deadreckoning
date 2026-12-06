@@ -69,6 +69,7 @@ public final class TrainBuilder {
     public static final BlockPos OFFSET_CONTROLS = new BlockPos(5, 1, 0);
     public static final BlockPos OFFSET_GAUGES = new BlockPos(6, 1, 0);
     public static final BlockPos OFFSET_CRT = new BlockPos(5, 1, 1);
+    public static final BlockPos OFFSET_SWITCH_PANEL = new BlockPos(4, 1, 1);
     public static final BlockPos OFFSET_LINE_MAP = new BlockPos(5, 1, -1);
     public static final BlockPos OFFSET_SONAR = new BlockPos(2, 1, 1);
     public static final BlockPos OFFSET_FIREBOX = new BlockPos(2, 1, -1);
@@ -306,10 +307,12 @@ public final class TrainBuilder {
             set(level, origin, OFFSET_LINE_MAP.getX(), OFFSET_LINE_MAP.getY(), OFFSET_LINE_MAP.getZ(),
                     ModBlocks.CAB_LINE_MAP.get().defaultBlockState().setValue(CabLineMapBlock.FACING, Direction.WEST));
 
-            // Right desk corner riser + angled 3D green CRT Dispatch/Sonar terminal + 8 toggle switches!
+            // Right desk corner riser + angled 3D green CRT Dispatch/Sonar terminal + side 8-button switchboard right beside seat!
             set(level, origin, 6, 1, 1, hullDark);
             set(level, origin, OFFSET_CRT.getX(), OFFSET_CRT.getY(), OFFSET_CRT.getZ(),
                     ModBlocks.CAB_CRT_PANEL.get().defaultBlockState().setValue(CabCrtPanelBlock.FACING, Direction.WEST));
+            set(level, origin, OFFSET_SWITCH_PANEL.getX(), OFFSET_SWITCH_PANEL.getY(), OFFSET_SWITCH_PANEL.getZ(),
+                    ModBlocks.CAB_SWITCH_PANEL.get().defaultBlockState().setValue(CabSwitchPanelBlock.FACING, Direction.NORTH));
 
             // Rear cab systems: Boiler Firebox fuel loader, Sonar Console, 3D Cassette Deck & Repair Nodes!
             set(level, origin, OFFSET_FIREBOX.getX(), OFFSET_FIREBOX.getY(), OFFSET_FIREBOX.getZ(),

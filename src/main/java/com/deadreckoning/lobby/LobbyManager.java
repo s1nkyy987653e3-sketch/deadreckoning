@@ -107,6 +107,16 @@ public final class LobbyManager {
         syncLobbyToAll(server);
     }
 
+    /**
+     * Completely clears a player's inventory (main, hotbar, armor, offhand) and places
+     * ONLY a single Lobby Remote tablet in slot 0.
+     */
+    public static void wipeInventoryToLobbyRemoteOnly(ServerPlayer player) {
+        player.getInventory().clearContent();
+        player.getInventory().setItem(0, new ItemStack(ModItems.LOBBY_REMOTE.get()));
+        player.containerMenu.broadcastChanges();
+    }
+
     public static void giveLobbyRemoteIfMissing(ServerPlayer player) {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             if (player.getInventory().getItem(i).is(ModItems.LOBBY_REMOTE.get())) {

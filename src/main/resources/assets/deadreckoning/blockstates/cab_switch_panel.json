@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deadreckoning:block/cab_switch_panel"
+    },
+    "facing=south": {
+      "model": "deadreckoning:block/cab_switch_panel",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "deadreckoning:block/cab_switch_panel",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "deadreckoning:block/cab_switch_panel",
+      "y": 270
+    }
+  }
+}

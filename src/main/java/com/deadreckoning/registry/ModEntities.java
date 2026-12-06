@@ -1,10 +1,13 @@
 package com.deadreckoning.registry;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.entity.BroodMatriarchEntity;
 import com.deadreckoning.entity.CinderStalkerEntity;
+import com.deadreckoning.entity.CryoShadeEntity;
 import com.deadreckoning.entity.RailTickEntity;
 import com.deadreckoning.entity.RailWraithEntity;
 import com.deadreckoning.entity.SlagBoltEntity;
+import com.deadreckoning.entity.SlagBruteEntity;
 import com.deadreckoning.train.SeatEntity;
 import com.deadreckoning.train.TrainContraptionEntity;
 import net.minecraft.world.entity.EntityType;
@@ -81,6 +84,32 @@ public final class ModEntities {
                     .build(DeadReckoningMod.id("slag_bolt").toString())
     );
 
+    // ── v2.4 Dungeon-Exclusive Guardians & Bosses ──
+    public static final RegistryObject<EntityType<SlagBruteEntity>> SLAG_BRUTE = ENTITY_TYPES.register(
+            "slag_brute",
+            () -> EntityType.Builder.<SlagBruteEntity>of(SlagBruteEntity::new, MobCategory.MONSTER)
+                    .sized(1.25F, 2.35F)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(DeadReckoningMod.id("slag_brute").toString())
+    );
+
+    public static final RegistryObject<EntityType<CryoShadeEntity>> CRYO_SHADE = ENTITY_TYPES.register(
+            "cryo_shade",
+            () -> EntityType.Builder.<CryoShadeEntity>of(CryoShadeEntity::new, MobCategory.MONSTER)
+                    .sized(0.80F, 2.15F)
+                    .clientTrackingRange(12)
+                    .build(DeadReckoningMod.id("cryo_shade").toString())
+    );
+
+    public static final RegistryObject<EntityType<BroodMatriarchEntity>> BROOD_MATRIARCH = ENTITY_TYPES.register(
+            "brood_matriarch",
+            () -> EntityType.Builder.<BroodMatriarchEntity>of(BroodMatriarchEntity::new, MobCategory.MONSTER)
+                    .sized(1.65F, 1.25F)
+                    .clientTrackingRange(12)
+                    .build(DeadReckoningMod.id("brood_matriarch").toString())
+    );
+
     private ModEntities() {
     }
 
@@ -93,5 +122,8 @@ public final class ModEntities {
         event.put(CINDER_STALKER.get(), CinderStalkerEntity.createAttributes().build());
         event.put(RAIL_WRAITH.get(), RailWraithEntity.createAttributes().build());
         event.put(RAIL_TICK.get(), RailTickEntity.createAttributes().build());
+        event.put(SLAG_BRUTE.get(), SlagBruteEntity.createAttributes().build());
+        event.put(CRYO_SHADE.get(), CryoShadeEntity.createAttributes().build());
+        event.put(BROOD_MATRIARCH.get(), BroodMatriarchEntity.createAttributes().build());
     }
 }

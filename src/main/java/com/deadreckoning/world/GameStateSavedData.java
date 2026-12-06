@@ -808,7 +808,7 @@ public class GameStateSavedData extends SavedData {
     }
 
     public void clearGateAt(int gateX) {
-        if (closedGateXs.removeIf(x -> Math.abs(x - gateX) <= 6)) {
+        if (closedGateXs.removeIf(x -> Math.abs(x - gateX) <= 10)) {
             setDirty();
         }
     }

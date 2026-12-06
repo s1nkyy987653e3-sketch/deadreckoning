@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "up": "deadreckoning:block/dungeon_portal_reactor",
+    "down": "deadreckoning:block/dungeon_portal_side",
+    "north": "deadreckoning:block/dungeon_portal_reactor",
+    "south": "deadreckoning:block/dungeon_portal_reactor",
+    "east": "deadreckoning:block/dungeon_portal_side",
+    "west": "deadreckoning:block/dungeon_portal_side",
+    "particle": "deadreckoning:block/dungeon_portal_reactor"
+  }
+}

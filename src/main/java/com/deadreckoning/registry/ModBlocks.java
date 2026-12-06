@@ -10,6 +10,7 @@ import com.deadreckoning.train.CabCrtPanelBlock;
 import com.deadreckoning.train.CabGaugesBlock;
 import com.deadreckoning.train.CabLineMapBlock;
 import com.deadreckoning.train.CabSeatBlock;
+import com.deadreckoning.train.CabSwitchPanelBlock;
 import com.deadreckoning.train.CargoCrateBlock;
 import com.deadreckoning.train.CassetteDeckBlock;
 import com.deadreckoning.train.RepairNodeBlock;
@@ -24,6 +25,7 @@ import com.deadreckoning.train.TrackSwitchBlock;
 import com.deadreckoning.train.TrainWindowBlock;
 import com.deadreckoning.train.ViaductRailBlock;
 import com.deadreckoning.world.BaseDriveBlock;
+import com.deadreckoning.world.DungeonPortalBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -371,6 +373,27 @@ public final class ModBlocks {
                     .strength(2.5F, 12.0F)
                     .sound(SoundType.METAL)
                     .noOcclusion())
+    );
+
+    // v2.4 ergonomic side cab switchboard & subterranean dungeon portal airlock
+    public static final RegistryObject<Block> CAB_SWITCH_PANEL = BLOCKS.register(
+            "cab_switch_panel",
+            () -> new CabSwitchPanelBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(5.0F, 18.0F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> 11))
+    );
+
+    public static final RegistryObject<Block> DUNGEON_PORTAL = BLOCKS.register(
+            "dungeon_portal",
+            () -> new DungeonPortalBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.METAL)
+                    .noLootTable()
+                    .lightLevel(state -> 13))
     );
 
     private ModBlocks() {

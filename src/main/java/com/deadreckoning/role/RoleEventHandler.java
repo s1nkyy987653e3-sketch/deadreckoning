@@ -169,8 +169,12 @@ public final class RoleEventHandler {
             }
             return;
         }
-        if (com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(player.blockPosition())) {
+        if (com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(player.blockPosition())
+                || com.deadreckoning.world.DungeonManager.isInsideDungeon(player)) {
             data.setExposureTickCounter(0);
+            if (player.tickCount % 20 == 0 && com.deadreckoning.world.DungeonManager.isInsideDungeon(player)) {
+                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 50, 1, true, false, true));
+            }
             return;
         }
         ServerLevel level = player.serverLevel();

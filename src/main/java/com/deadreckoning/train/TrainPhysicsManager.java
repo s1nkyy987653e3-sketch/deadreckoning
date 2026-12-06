@@ -95,7 +95,7 @@ public final class TrainPhysicsManager {
                 int next = Mth.clamp(prev + step, -1, 4);
                 if (next != prev) {
                     state.setThrottle(next);
-                    if (next > 0 && state.getBrake() == 1 && Math.abs(state.getVelocityBps()) < 0.05F) {
+                    if (next != 0 && state.getBrake() >= 1 && state.getBrake() <= 3 && Math.abs(state.getVelocityBps()) < 0.08F) {
                         state.setBrake(0);
                     }
                     float pitch = 0.72F + (next + 1) * 0.11F;

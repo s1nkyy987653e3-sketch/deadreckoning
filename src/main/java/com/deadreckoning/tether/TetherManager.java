@@ -153,8 +153,9 @@ public final class TetherManager {
 
     public static void tickDiver(ServerPlayer diver, IPlayerRoleData data) {
         ServerLevel level = diver.serverLevel();
-        // Safe sanctuary inside the Start Lobby — never drain oxygen while configuring settings!
-        if (com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(diver.blockPosition())) {
+        // Safe sanctuary inside the Start Lobby or pressurized underground Dungeon airlocks!
+        if (com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(diver.blockPosition())
+                || com.deadreckoning.world.DungeonManager.isInsideDungeon(diver)) {
             if (data.getOxygen() < 100.0F) {
                 data.setOxygen(100.0F);
                 PlayerRoleCapability.sync(diver);
@@ -238,6 +239,9 @@ public final class TetherManager {
                 if (oxTicks >= 20) {
                     oxTicks = 0;
                     float drainMult = com.deadreckoning.world.GameStateSavedData.get(level).getOxygenDrainMultiplier();
+                    if (com.deadreckoning.item.ExpeditionArmorItem.hasFullSet(diver, com.deadreckoning.item.ModArmorMaterials.ABYSS_EXO)) {
+                        drainMult *= 0.60F; // −40% oxygen consumption with full Tier 2 Abyss Exo-Rig!
+                    }
                     data.addOxygen(-OXYGEN_DRAIN_PER_SECOND * drainMult);
                 }
                 data.setOxygenTickCounter(oxTicks);

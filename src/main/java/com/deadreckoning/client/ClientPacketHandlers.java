@@ -89,7 +89,7 @@ public final class ClientPacketHandlers {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
             SmoothTrainClientHandler.stopAll();
-            mc.setScreen(new IntroCutsceneScreen());
+            mc.setScreen(new WorldWarmupScreen(true));
         }
     }
 }

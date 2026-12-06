@@ -6,11 +6,13 @@ import com.deadreckoning.train.CabControlsBlockEntity;
 import com.deadreckoning.train.CabCrtPanelBlockEntity;
 import com.deadreckoning.train.CabGaugesBlockEntity;
 import com.deadreckoning.train.CabLineMapBlockEntity;
+import com.deadreckoning.train.CabSwitchPanelBlockEntity;
 import com.deadreckoning.train.CargoCrateBlockEntity;
 import com.deadreckoning.train.CassetteDeckBlockEntity;
 import com.deadreckoning.train.RepairNodeBlockEntity;
 import com.deadreckoning.train.SupplyLockerBlockEntity;
 import com.deadreckoning.train.UpgradeStationBlockEntity;
+import com.deadreckoning.world.DungeonPortalBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -60,6 +62,14 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<CargoCrateBlockEntity>> CARGO_CRATE = BLOCK_ENTITIES.register(
             "cargo_crate",
             () -> BlockEntityType.Builder.of(CargoCrateBlockEntity::new, ModBlocks.CARGO_CRATE.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<CabSwitchPanelBlockEntity>> CAB_SWITCH_PANEL = BLOCK_ENTITIES.register(
+            "cab_switch_panel",
+            () -> BlockEntityType.Builder.of(CabSwitchPanelBlockEntity::new, ModBlocks.CAB_SWITCH_PANEL.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<DungeonPortalBlockEntity>> DUNGEON_PORTAL = BLOCK_ENTITIES.register(
+            "dungeon_portal",
+            () -> BlockEntityType.Builder.of(DungeonPortalBlockEntity::new, ModBlocks.DUNGEON_PORTAL.get()).build(null));
 
     private ModBlockEntities() {
     }
