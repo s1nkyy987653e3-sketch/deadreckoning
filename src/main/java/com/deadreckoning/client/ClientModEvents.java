@@ -1,6 +1,11 @@
 package com.deadreckoning.client;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.client.entity.CinderStalkerModel;
+import com.deadreckoning.client.entity.CinderStalkerRenderer;
+import com.deadreckoning.client.entity.RailWraithModel;
+import com.deadreckoning.client.entity.RailWraithRenderer;
+import com.deadreckoning.client.entity.SlagBoltRenderer;
 import com.deadreckoning.registry.ModBlockEntities;
 import com.deadreckoning.registry.ModEntities;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -29,8 +34,18 @@ public final class ClientModEvents {
     }
 
     @SubscribeEvent
+    public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(CinderStalkerModel.LAYER_LOCATION, CinderStalkerModel::createBodyLayer);
+        event.registerLayerDefinition(RailWraithModel.LAYER_LOCATION, RailWraithModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SEAT.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.CINDER_STALKER.get(), CinderStalkerRenderer::new);
+        event.registerEntityRenderer(ModEntities.RAIL_WRAITH.get(), RailWraithRenderer::new);
+        event.registerEntityRenderer(ModEntities.SLAG_BOLT.get(), SlagBoltRenderer::new);
+
         event.registerBlockEntityRenderer(ModBlockEntities.CAB_CONTROLS.get(), CabControlsRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CAB_GAUGES.get(), CabGaugesRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CAB_CRT_PANEL.get(), CabCrtRenderer::new);

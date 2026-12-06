@@ -19,6 +19,9 @@ public class SyncPlayerRolePacket {
     private final BlockPos tetherPos;
     private final boolean winching;
     private final boolean sonarHudEnabled;
+    private final int skyShieldTicks;
+    private final boolean downed;
+    private final String downedMateName;
 
     public SyncPlayerRolePacket(
             PlayerRole role,
@@ -26,7 +29,10 @@ public class SyncPlayerRolePacket {
             boolean tethered,
             @Nullable BlockPos tetherPos,
             boolean winching,
-            boolean sonarHudEnabled
+            boolean sonarHudEnabled,
+            int skyShieldTicks,
+            boolean downed,
+            String downedMateName
     ) {
         this.role = role;
         this.oxygen = oxygen;
@@ -34,6 +40,9 @@ public class SyncPlayerRolePacket {
         this.tetherPos = tetherPos;
         this.winching = winching;
         this.sonarHudEnabled = sonarHudEnabled;
+        this.skyShieldTicks = skyShieldTicks;
+        this.downed = downed;
+        this.downedMateName = downedMateName == null ? "" : downedMateName;
     }
 
     public static void encode(SyncPlayerRolePacket msg, FriendlyByteBuf buf) {
@@ -45,6 +54,9 @@ public class SyncPlayerRolePacket {
         }
         buf.writeBoolean(msg.winching);
         buf.writeBoolean(msg.sonarHudEnabled);
+        buf.writeVarInt(msg.skyShieldTicks);
+        buf.writeBoolean(msg.downed);
+        buf.writeUtf(msg.downedMateName, 40);
     }
 
     public static SyncPlayerRolePacket decode(FriendlyByteBuf buf) {
@@ -54,7 +66,11 @@ public class SyncPlayerRolePacket {
         BlockPos tetherPos = tethered ? buf.readBlockPos() : null;
         boolean winching = buf.readBoolean();
         boolean sonarHudEnabled = buf.readBoolean();
-        return new SyncPlayerRolePacket(role, oxygen, tethered, tetherPos, winching, sonarHudEnabled);
+        int skyShieldTicks = buf.readVarInt();
+        boolean downed = buf.readBoolean();
+        String downedMateName = buf.readUtf(40);
+        return new SyncPlayerRolePacket(role, oxygen, tethered, tetherPos, winching, sonarHudEnabled,
+                skyShieldTicks, downed, downedMateName);
     }
 
     public static void handle(SyncPlayerRolePacket msg, Supplier<NetworkEvent.Context> contextSupplier) {
@@ -65,28 +81,13 @@ public class SyncPlayerRolePacket {
         ctx.setPacketHandled(true);
     }
 
-    public PlayerRole getRole() {
-        return role;
-    }
-
-    public float getOxygen() {
-        return oxygen;
-    }
-
-    public boolean isTethered() {
-        return tethered;
-    }
-
-    @Nullable
-    public BlockPos getTetherPos() {
-        return tetherPos;
-    }
-
-    public boolean isWinching() {
-        return winching;
-    }
-
-    public boolean isSonarHudEnabled() {
-        return sonarHudEnabled;
-    }
+    public PlayerRole getRole() { return role; }
+    public float getOxygen() { return oxygen; }
+    public boolean isTethered() { return tethered; }
+    @Nullable public BlockPos getTetherPos() { return tetherPos; }
+    public boolean isWinching() { return winching; }
+    public boolean isSonarHudEnabled() { return sonarHudEnabled; }
+    public int getSkyShieldTicks() { return skyShieldTicks; }
+    public boolean isDowned() { return downed; }
+    public String getDownedMateName() { return downedMateName; }
 }

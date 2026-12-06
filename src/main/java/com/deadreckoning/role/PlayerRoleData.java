@@ -24,6 +24,8 @@ public class PlayerRoleData implements IPlayerRoleData {
     private static final String TAG_SONAR_X = "SonarX";
     private static final String TAG_SONAR_Y = "SonarY";
     private static final String TAG_SONAR_Z = "SonarZ";
+    private static final String TAG_SKY_SHIELD = "SkyShieldTicks";
+    private static final String TAG_DOWNED = "Downed";
 
     private PlayerRole role = PlayerRole.NONE;
     private float oxygen = 100.0F;
@@ -34,9 +36,11 @@ public class PlayerRoleData implements IPlayerRoleData {
     private ResourceKey<Level> tetherDimension = null;
     private boolean winching = false;
     private int winchTicksRemaining = 0;
-    private boolean sonarHudEnabled = true;
+    private boolean sonarHudEnabled = false;
     @Nullable
     private BlockPos linkedSonarPos = null;
+    private int skyShieldTicks = 0;
+    private boolean downed = false;
 
     // Transient server-side counters (do not need disk persistence)
     private int exposureTickCounter = 0;
@@ -181,9 +185,29 @@ public class PlayerRoleData implements IPlayerRoleData {
     }
 
     @Override
+    public int getSkyShieldTicks() {
+        return skyShieldTicks;
+    }
+
+    @Override
+    public void setSkyShieldTicks(int ticks) {
+        this.skyShieldTicks = Math.max(0, ticks);
+    }
+
+    @Override
+    public boolean isDowned() {
+        return downed;
+    }
+
+    @Override
+    public void setDowned(boolean downed) {
+        this.downed = downed;
+    }
+
+    @Override
     public void copyFrom(IPlayerRoleData other, boolean wasDeath) {
         this.role = other.getRole();
-        this.sonarHudEnabled = other.isSonarHudEnabled();
+        this.sonarHudEnabled = false;
         this.linkedSonarPos = other.getLinkedSonarPos();
         if (wasDeath) {
             this.oxygen = 100.0F;
@@ -191,6 +215,8 @@ public class PlayerRoleData implements IPlayerRoleData {
             this.exposureTickCounter = 0;
             this.oxygenTickCounter = 0;
             this.suffocationTickCounter = 0;
+            this.skyShieldTicks = 0;
+            this.downed = false;
         } else {
             this.oxygen = other.getOxygen();
             if (other.isTethered() && other.getTetherPos() != null && other.getTetherDimension() != null) {
@@ -203,6 +229,8 @@ public class PlayerRoleData implements IPlayerRoleData {
             this.exposureTickCounter = other.getExposureTickCounter();
             this.oxygenTickCounter = other.getOxygenTickCounter();
             this.suffocationTickCounter = other.getSuffocationTickCounter();
+            this.skyShieldTicks = other.getSkyShieldTicks();
+            this.downed = other.isDowned();
         }
     }
 
@@ -227,6 +255,8 @@ public class PlayerRoleData implements IPlayerRoleData {
             tag.putInt(TAG_SONAR_Y, linkedSonarPos.getY());
             tag.putInt(TAG_SONAR_Z, linkedSonarPos.getZ());
         }
+        tag.putInt(TAG_SKY_SHIELD, skyShieldTicks);
+        tag.putBoolean(TAG_DOWNED, downed);
         return tag;
     }
 
@@ -254,7 +284,9 @@ public class PlayerRoleData implements IPlayerRoleData {
 
         this.winching = this.tethered && tag.getBoolean(TAG_WINCHING);
         this.winchTicksRemaining = this.winching ? Math.max(0, tag.getInt(TAG_WINCH_TICKS)) : 0;
-        this.sonarHudEnabled = !tag.contains(TAG_SONAR_HUD) || tag.getBoolean(TAG_SONAR_HUD);
+        this.sonarHudEnabled = false;
+        this.skyShieldTicks = Math.max(0, tag.getInt(TAG_SKY_SHIELD));
+        this.downed = tag.getBoolean(TAG_DOWNED);
 
         if (tag.getBoolean(TAG_HAS_SONAR_POS)) {
             this.linkedSonarPos = new BlockPos(

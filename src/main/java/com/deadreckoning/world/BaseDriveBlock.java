@@ -85,8 +85,8 @@ public class BaseDriveBlock extends HorizontalDirectionalBlock {
                 return r;
             }
             serverPlayer.displayClientMessage(Component.literal(
-                    "🔥 Топка DR-1047 | Топливо: " + gameState.getWalkerFuel() + "/" + gameState.getWalkerMaxFuel()
-                            + " (ПКМ углём/деревом/лавой — заправить; ход — рычагами в кабине!)"
+                    "🔥 Топка DR-1047: " + gameState.getWalkerFuel() + "/" + gameState.getWalkerMaxFuel()
+                            + " (ПКМ брикетом или энергоячейкой)"
             ).withStyle(ChatFormatting.GOLD), true);
             return InteractionResult.CONSUME;
         }
@@ -225,6 +225,12 @@ public class BaseDriveBlock extends HorizontalDirectionalBlock {
     public static int getFuelValue(ItemStack stack) {
         if (stack.isEmpty()) {
             return 0;
+        }
+        if (stack.is(com.deadreckoning.registry.ModItems.COAL_BRIQUETTE.get())) {
+            return 22;
+        }
+        if (stack.is(com.deadreckoning.registry.ModItems.REFINED_FUEL_CELL.get())) {
+            return 90;
         }
         if (stack.is(Items.COAL) || stack.is(Items.CHARCOAL)) {
             return 8;

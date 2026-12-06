@@ -13,10 +13,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 
 /**
- * Renders the 3D backlit analog gauge cluster (SPEED km/h, TRACTION kN, BRAKE PRESS BAR)
- * using crisp 128x128 dial textures + live smoothly rotating red 3D needles, a 7-LED status
- * indicator tower (PWR/BRK/SIG/DOOR/FUEL/WALL/ALARM), and two animated 3D windshield wipers
- * sweeping across the panoramic locomotive front glass!
+ * Renders the backlit analog gauge cluster (SPEED km/h, TRACTION kN, BRAKE PRESS BAR),
+ * 7-LED status indicator tower (PWR/BRK/SIG/DOOR/FUEL/WALL/ALRM), and animated windshield wipers.
+ * Strictly bounded within [-0.485, +0.485] X so the binnacle never clips into adjacent cab hull blocks,
+ * and positioned high enough above the Throttle/Brake T-handles for unobstructed readability.
  */
 public class CabGaugesRenderer implements BlockEntityRenderer<CabGaugesBlockEntity> {
     private final Font font;
@@ -43,23 +43,26 @@ public class CabGaugesRenderer implements BlockEntityRenderer<CabGaugesBlockEnti
 
         VertexConsumer white = Render3DUtil.solidWhite(buffers);
 
-        // Wide heavy steel instrument hood spanning cleanly across [-0.68, +0.68]
+        // Compact steel riser pedestal supporting the elevated binnacle cleanly within the 1-block bay
+        Render3DUtil.drawBox(pose, white, -0.44F, 0.42F, -0.22F, 0.44F, 0.62F, 0.14F, 0xFF15191F, packedLight);
+
+        // Elevated tilted instrument hood bounded strictly inside [-0.485, +0.485] — zero side-wall clipping!
         pose.pushPose();
-        pose.translate(0.0F, 0.56F, 0.02F);
-        pose.mulPose(Axis.XP.rotationDegrees(-18.0F)); // Tilted gently upward toward seated driver's eyes!
+        pose.translate(0.0F, 0.68F, 0.06F);
+        pose.mulPose(Axis.XP.rotationDegrees(-15.0F));
 
         // Outer beveled metal binnacle housing
-        Render3DUtil.drawBox(pose, white, -0.70F, -0.14F, -0.26F, 0.70F, 0.44F, 0.16F, 0xFF1A1E24, packedLight);
-        // Dark anti-glare top brow overhang (matches Photo #1 dashboard hood!)
-        Render3DUtil.drawBox(pose, white, -0.72F, 0.41F, -0.26F, 0.72F, 0.48F, 0.24F, 0xFF13161B, packedLight);
+        Render3DUtil.drawBox(pose, white, -0.475F, -0.09F, -0.22F, 0.475F, 0.34F, 0.16F, 0xFF1A1E24, packedLight);
+        // Dark anti-glare top brow overhang
+        Render3DUtil.drawBox(pose, white, -0.485F, 0.32F, -0.22F, 0.485F, 0.37F, 0.23F, 0xFF13161B, packedLight);
         // Recessed matte charcoal inner faceplate
-        Render3DUtil.drawQuadZ(pose, white, -0.66F, -0.10F, 0.66F, 0.40F, 0.164F, 0xFF0D1014, packedLight);
+        Render3DUtil.drawQuadZ(pose, white, -0.455F, -0.07F, 0.455F, 0.31F, 0.164F, 0xFF0D1014, packedLight);
 
-        // ── 3 Backlit Analog Dials (128x128 high-res textures) ──
-        float dialSize = 0.34F;
-        float dialY0 = 0.01F;
+        // ── 3 Backlit Analog Dials (strictly fitted with clean spacing) ──
+        float dialSize = 0.235F;
+        float dialY0 = 0.015F;
         float dialY1 = dialY0 + dialSize;
-        float[] dialCenters = {-0.46F, -0.09F, 0.28F};
+        float[] dialCenters = {-0.320F, -0.065F, 0.190F};
 
         drawDial(pose, buffers, Render3DUtil.GAUGE_SPEED, dialCenters[0], dialY0, dialY1, dialSize,
                 Mth.lerp(speedKmh / 160.0F, -128.0F, 128.0F), 0xFFFF2B22);
@@ -68,20 +71,20 @@ public class CabGaugesRenderer implements BlockEntityRenderer<CabGaugesBlockEnti
         drawDial(pose, buffers, Render3DUtil.GAUGE_BRAKE, dialCenters[2], dialY0, dialY1, dialSize,
                 Mth.lerp(brakeBar / 10.0F, -128.0F, 128.0F), 0xFFFF2B22);
 
-        // Re-fetch solid white buffer cleanly for bottom pills & LEDs
-        drawGaugePill(pose, buffers, dialCenters[0], -0.075F, 0.23F, "SPEED", 0xFF1A4728, 0xFF5CFF8E);
-        drawGaugePill(pose, buffers, dialCenters[1], -0.075F, 0.25F, "TRACTION", 0xFF443310, 0xFFFFCC55);
-        drawGaugePill(pose, buffers, dialCenters[2], -0.075F, 0.26F, "BRAKE", 0xFF472512, 0xFFFFAA44);
-
-        // Small amber accent studs flanking each pill
+        // Label pills below each dial (batch quads first, then text)
         VertexConsumer w2 = Render3DUtil.solidWhite(buffers);
-        for (float dc : dialCenters) {
-            Render3DUtil.drawQuadZ(pose, w2, dc - 0.155F, -0.064F, dc - 0.135F, -0.042F, 0.171F, 0xFFFFB844, Render3DUtil.FULL_BRIGHT);
-            Render3DUtil.drawQuadZ(pose, w2, dc + 0.135F, -0.064F, dc + 0.155F, -0.042F, 0.171F, 0xFFFFB844, Render3DUtil.FULL_BRIGHT);
+        float pillY = -0.052F;
+        float pillH = 0.046F;
+        float[] pillWidths = {0.175F, 0.205F, 0.175F};
+        int[] pillBg = {0xFF1A4728, 0xFF443310, 0xFF472512};
+        for (int i = 0; i < 3; i++) {
+            float hw = pillWidths[i] * 0.5F;
+            Render3DUtil.drawQuadZ(pose, w2, dialCenters[i] - hw, pillY, dialCenters[i] + hw, pillY + pillH,
+                    0.170F, pillBg[i], Render3DUtil.FULL_BRIGHT);
         }
 
-        // ── Right-side 7-LED Status Tower (ATS/PWR, BRK, SIG, DOOR, FUEL, WALL, ALARM) ──
-        float ledX = 0.49F;
+        // Right-side 7-LED Status Tower (x = 0.335 .. 0.445, cleanly inside 0.455 faceplate!)
+        float ledX = 0.332F;
         boolean lowFuel = ClientTrainState.getFuel() <= 45;
         boolean gateBlocked = ClientTrainState.getGateBlockedDist() > 0 && ClientTrainState.getGateBlockedDist() <= 45;
         boolean wallDanger = ClientTrainState.isWallActive() && ClientTrainState.getWallDistance() < 60.0F;
@@ -98,37 +101,42 @@ public class CabGaugesRenderer implements BlockEntityRenderer<CabGaugesBlockEnti
         };
 
         for (int i = 0; i < ledNames.length; i++) {
-            float ly = 0.34F - i * 0.064F;
-            Render3DUtil.drawQuadZ(pose, Render3DUtil.solidWhite(buffers), ledX, ly - 0.02F, ledX + 0.036F, ly + 0.018F, 0.170F,
+            float ly = 0.258F - i * 0.048F;
+            Render3DUtil.drawQuadZ(pose, w2, ledX, ly - 0.015F, ledX + 0.026F, ly + 0.014F, 0.170F,
                     ledColors[i], Render3DUtil.FULL_BRIGHT);
         }
+
+        // Draw all text labels after solid quads
+        String[] pillLabels = {"SPEED", "TRACTION", "BRAKE"};
+        int[] pillFg = {0xFF5CFF8E, 0xFFFFCC55, 0xFFFFAA44};
+        for (int i = 0; i < 3; i++) {
+            Render3DUtil.drawText3D(pose, buffers, font, pillLabels[i], dialCenters[i], pillY + 0.037F, 0.173F,
+                    0.0034F, pillFg[i], true, Render3DUtil.FULL_BRIGHT);
+        }
         for (int i = 0; i < ledNames.length; i++) {
-            float ly = 0.34F - i * 0.064F;
-            Render3DUtil.drawText3D(pose, buffers, font, ledNames[i], ledX + 0.048F, ly + 0.016F, 0.172F,
-                    0.0046F, 0xFFC8D2DC, false, Render3DUtil.FULL_BRIGHT);
+            float ly = 0.258F - i * 0.048F;
+            Render3DUtil.drawText3D(pose, buffers, font, ledNames[i], ledX + 0.034F, ly + 0.012F, 0.172F,
+                    0.0033F, 0xFFC8D2DC, false, Render3DUtil.FULL_BRIGHT);
         }
 
         // Digital numeric speed micro-readout top-center above dials
         String readout = String.format("%03d km/h  |  %.0f kN  |  %.1f BAR",
                 Math.round(speedKmh), tractionKn, brakeBar);
-        Render3DUtil.drawText3D(pose, buffers, font, readout, -0.09F, 0.392F, 0.172F,
-                0.0044F, 0xFFFFD88A, true, Render3DUtil.FULL_BRIGHT);
+        Render3DUtil.drawText3D(pose, buffers, font, readout, -0.065F, 0.295F, 0.172F,
+                0.0034F, 0xFFFFD88A, true, Render3DUtil.FULL_BRIGHT);
 
         pose.popPose(); // end tilted gauge hood
 
-        // ── Animated 3D Windshield Wipers sweeping across front panoramic glass (Photo #1!) ──
-        float wiperAngle = (float) Math.sin(ClientTrainState.getWiperPhase()) * 32.0F;
+        // ── Animated Windshield Wipers sweeping across front panoramic glass ──
+        float wiperAngle = (float) Math.sin(ClientTrainState.getWiperPhase()) * 28.0F;
         VertexConsumer ww = Render3DUtil.solidWhite(buffers);
-        for (float wx : new float[]{-0.48F, 0.48F}) {
+        for (float wx : new float[]{-0.38F, 0.38F}) {
             pose.pushPose();
-            pose.translate(wx, 1.04F, -0.52F);
-            pose.mulPose(Axis.ZP.rotationDegrees(wiperAngle + (wx < 0 ? -8.0F : 8.0F)));
-            // Pivot joint
-            Render3DUtil.drawBox(pose, ww, -0.03F, -0.02F, -0.02F, 0.03F, 0.04F, 0.03F, 0xFF101317, packedLight);
-            // Slender dark steel wiper arm
-            Render3DUtil.drawBox(pose, ww, -0.014F, 0.02F, -0.012F, 0.014F, 0.56F, 0.014F, 0xFF14181E, packedLight);
-            // Rubber squeegee blade
-            Render3DUtil.drawBox(pose, ww, -0.022F, 0.42F, -0.018F, 0.022F, 0.78F, 0.016F, 0xFF0A0C0F, packedLight);
+            pose.translate(wx, 1.06F, -0.52F);
+            pose.mulPose(Axis.ZP.rotationDegrees(wiperAngle + (wx < 0 ? -6.0F : 6.0F)));
+            Render3DUtil.drawBox(pose, ww, -0.025F, -0.02F, -0.02F, 0.025F, 0.04F, 0.03F, 0xFF101317, packedLight);
+            Render3DUtil.drawBox(pose, ww, -0.012F, 0.02F, -0.012F, 0.012F, 0.54F, 0.014F, 0xFF14181E, packedLight);
+            Render3DUtil.drawBox(pose, ww, -0.020F, 0.40F, -0.018F, 0.020F, 0.74F, 0.016F, 0xFF0A0C0F, packedLight);
             pose.popPose();
         }
 
@@ -142,13 +150,7 @@ public class CabGaugesRenderer implements BlockEntityRenderer<CabGaugesBlockEnti
         Render3DUtil.drawTexQuadZ(pose, tv, cx - half, y0, cx + half, y1, 0.169F, Render3DUtil.FULL_BRIGHT);
 
         VertexConsumer nv = Render3DUtil.solidWhite(buffers);
-        Render3DUtil.drawNeedle(pose, nv, cx, (y0 + y1) * 0.5F, 0.176F, half * 0.68F, 0.0085F, needleDeg,
+        Render3DUtil.drawNeedle(pose, nv, cx, (y0 + y1) * 0.5F, 0.176F, half * 0.68F, 0.0068F, needleDeg,
                 needleColor, Render3DUtil.FULL_BRIGHT);
-    }
-
-    private void drawGaugePill(PoseStack pose, MultiBufferSource buffers,
-                               float cx, float y, float w, String label, int bg, int fg) {
-        Render3DUtil.drawQuadZ(pose, Render3DUtil.solidWhite(buffers), cx - w * 0.5F, y, cx + w * 0.5F, y + 0.056F, 0.170F, bg, Render3DUtil.FULL_BRIGHT);
-        Render3DUtil.drawText3D(pose, buffers, font, label, cx, y + 0.047F, 0.173F, 0.0044F, fg, true, Render3DUtil.FULL_BRIGHT);
     }
 }

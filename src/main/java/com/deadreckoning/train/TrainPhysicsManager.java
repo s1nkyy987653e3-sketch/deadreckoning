@@ -2,6 +2,7 @@ package com.deadreckoning.train;
 
 import com.deadreckoning.network.CabControlPacket;
 import com.deadreckoning.network.ModNetwork;
+import com.deadreckoning.network.OpenSonarScreenPacket;
 import com.deadreckoning.network.SyncTrainStatePacket;
 import com.deadreckoning.role.IPlayerRoleData;
 import com.deadreckoning.role.PlayerRole;
@@ -169,16 +170,9 @@ public final class TrainPhysicsManager {
             case SW_RADAR, CRT_SCREEN -> {
                 state.setRadarPingTicks(40);
                 playSwitch(level, consolePos, true);
-                IPlayerRoleData data = PlayerRoleCapability.get(sender).orElse(null);
-                if (data != null && target == CabControlPacket.ControlTarget.SW_RADAR) {
-                    boolean nextHud = !data.isSonarHudEnabled();
-                    data.setSonarHudEnabled(nextHud);
-                    PlayerRoleCapability.sync(sender);
-                    sender.displayClientMessage(Component.literal("📡 HUD-СОНАР: " + (nextHud ? "РАЗВЁРНУТ" : "СВЁРНУТ (смотрите на 3D CRT)"))
-                            .withStyle(ChatFormatting.GREEN), true);
-                }
-                level.playSound(null, consolePos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, 1.35F);
-                SonarScanner.sendScanToDispatcher(level, sender, target == CabControlPacket.ControlTarget.CRT_SCREEN);
+                level.playSound(null, consolePos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.65F, 1.35F);
+                SonarScanner.sendScanToDispatcher(level, sender, false);
+                ModNetwork.sendToPlayer(sender, new OpenSonarScreenPacket());
             }
         }
 
@@ -255,9 +249,8 @@ public final class TrainPhysicsManager {
         if (!hasFuel && throttle != 0) {
             state.setThrottle(0);
             for (ServerPlayer sp : level.players()) {
-                sp.sendSystemMessage(Component.literal(
-                        "⚠ [DR-1047] ТОПЛИВО ИСЧЕРПАНО! Заправьте топку позади кабины углём, деревом или стержнями ифрита!"
-                ).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+                sp.displayClientMessage(Component.literal("⚠ Топливо исчерпано — заправьте топку!")
+                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
                 sp.playNotifySound(SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.65F, 0.55F);
             }
         }
@@ -396,17 +389,14 @@ public final class TrainPhysicsManager {
         double startWallX = trainOrigin.getX() - 92.0D;
         wall.startAt(startWallX);
 
-        Component header = Component.literal("☠ ═══ ТРЕВОГА :: СТЕНА ПУСТОТЫ ПРОБУДИЛАСЬ! ═══ ☠")
-                .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
-        Component body = Component.literal(String.format(
+        Component alert = Component.literal(String.format(
                 Locale.ROOT,
-                "Локомотив тронулся! Чёрная Стена появилась в 92м позади (%.2f бл/с). Держите ход на ВОСТОК (+X)!",
+                "☠ Стена Пустоты пробудилась (92м позади, %.2f м/с).",
                 wall.getSpeedBlocksPerSecond()
-        )).withStyle(ChatFormatting.LIGHT_PURPLE);
+        )).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
 
         for (ServerPlayer sp : level.players()) {
-            sp.sendSystemMessage(header);
-            sp.sendSystemMessage(body);
+            sp.sendSystemMessage(alert);
             sp.displayClientMessage(Component.literal("☠ СТЕНА ПУСТОТЫ НАЧАЛА ПОГОНЮ!")
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
             sp.playNotifySound(SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 0.95F, 0.55F);

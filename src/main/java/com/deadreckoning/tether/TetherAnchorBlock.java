@@ -70,9 +70,8 @@ public class TetherAnchorBlock extends Block {
                 }
             }
             case DISPATCHER -> TetherManager.triggerEmergencyWinch(serverLevel, pos, serverPlayer);
-            case NONE -> serverPlayer.sendSystemMessage(Component.literal(
-                    "[Якорь-лебёдка] Сначала назначьте роль командой /dr_role <игрок> <dispatcher|diver>."
-            ).withStyle(ChatFormatting.YELLOW));
+            case NONE -> serverPlayer.displayClientMessage(Component.literal("Выберите роль в лобби [K]")
+                    .withStyle(ChatFormatting.YELLOW), true);
         }
 
         return InteractionResult.CONSUME;

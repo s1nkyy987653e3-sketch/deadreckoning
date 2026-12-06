@@ -39,19 +39,9 @@ public final class WorldCorridorEventHandler {
         GameStateSavedData state = GameStateSavedData.get(arena);
 
         if (!state.isGameStarted() && !state.isWalkerBuilt()) {
-            // Automatically drop joining players directly into the atmospheric Dark Deepslate Lobby!
             LobbyManager.sendPlayerToLobby(player);
-            player.sendSystemMessage(Component.literal("═══ DEAD RECKONING :: ABYSSAL RAIL ═══")
-                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
-            player.sendSystemMessage(Component.literal(
-                    "Добро пожаловать в лобби! Команды не нужны:")
-                    .withStyle(ChatFormatting.GRAY));
-            player.sendSystemMessage(Component.literal(
-                    "  • Нажимайте ПКМ по светящимся панелям на стене (START, WALL SPEED, SETTINGS, РОЛИ)")
-                    .withStyle(ChatFormatting.RED));
-            player.sendSystemMessage(Component.literal(
-                    "  • Или используйте Планшет Лобби (ПКМ) / клавишу [K] для открытия меню настроек!")
-                    .withStyle(ChatFormatting.GREEN));
+            player.displayClientMessage(Component.literal("ЛОББИ  ·  ПКМ по панелям  или  [K] — настройки")
+                    .withStyle(ChatFormatting.GRAY), true);
         } else {
             LobbyManager.syncLobbyToPlayer(player.server, player);
             if (state.isTrainBuilt()) {

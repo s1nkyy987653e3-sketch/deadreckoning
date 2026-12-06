@@ -21,6 +21,20 @@ public final class ModCreativeTabs {
                     .withTabsBefore(CreativeModeTabs.COMBAT)
                     .icon(() -> new ItemStack(ModItems.CAB_CONTROLS_ITEM.get()))
                     .displayItems((parameters, output) -> {
+                        // Custom Survival Gear & Resources
+                        output.accept(ModItems.MED_INJECTOR.get());
+                        output.accept(ModItems.REVIVE_BEACON.get());
+                        output.accept(ModItems.SKY_SHIELD_VISOR.get());
+                        output.accept(ModItems.OXYGEN_CANISTER.get());
+                        output.accept(ModItems.RATION_PACK.get());
+                        output.accept(ModItems.WRENCH_BLADE.get());
+                        output.accept(ModItems.RIVET_PICK.get());
+                        output.accept(ModItems.COAL_BRIQUETTE.get());
+                        output.accept(ModItems.REFINED_FUEL_CELL.get());
+                        output.accept(ModItems.ABYSS_SCRAP.get());
+                        output.accept(ModItems.ABYSS_CORE.get());
+                        output.accept(ModItems.CINDER_STALKER_EGG.get());
+                        output.accept(ModItems.RAIL_WRAITH_EGG.get());
                         // Tools & Core Systems
                         output.accept(ModItems.LOBBY_REMOTE.get());
                         output.accept(ModItems.SIGNAL_FLARE.get());

@@ -156,13 +156,15 @@ public class LobbyPanelRenderer implements BlockEntityRenderer<LobbyPanelBlockEn
 
     private void drawRolePlaque(PoseStack pose, MultiBufferSource buffers, VertexConsumer vc,
                                 String title, String desc, String occupant, int accent, int bg, float fz) {
-        Render3DUtil.drawQuadZ(pose, vc, -1.05F, -0.25F, 1.05F, 1.25F, fz, bg, Render3DUtil.FULL_BRIGHT);
-        Render3DUtil.drawBorderZ(pose, vc, -1.05F, -0.25F, 1.05F, 1.25F, fz + 0.004F, 0.05F, accent, Render3DUtil.FULL_BRIGHT);
-        Render3DUtil.drawText3D(pose, buffers, font, title, 0.0F, 1.02F, fz + 0.010F, 0.024F, accent, true, Render3DUtil.FULL_BRIGHT);
-        Render3DUtil.drawText3D(pose, buffers, font, desc, 0.0F, 0.68F, fz + 0.010F, 0.013F, 0xFFD0D8DE, true, Render3DUtil.FULL_BRIGHT);
+        // Sleek dark steel frame flush against the 3-block deepslate pilaster (zero floating stub cube!)
+        Render3DUtil.drawBox(pose, vc, -1.10F, -0.28F, 0.48F, 1.10F, 1.28F, fz + 0.002F, 0xFF1A1E24, Render3DUtil.FULL_BRIGHT);
+        Render3DUtil.drawQuadZ(pose, vc, -1.04F, -0.22F, 1.04F, 1.22F, fz + 0.004F, bg, Render3DUtil.FULL_BRIGHT);
+        Render3DUtil.drawBorderZ(pose, vc, -1.04F, -0.22F, 1.04F, 1.22F, fz + 0.007F, 0.045F, accent, Render3DUtil.FULL_BRIGHT);
+        Render3DUtil.drawText3D(pose, buffers, font, title, 0.0F, 1.02F, fz + 0.013F, 0.024F, accent, true, Render3DUtil.FULL_BRIGHT);
+        Render3DUtil.drawText3D(pose, buffers, font, desc, 0.0F, 0.68F, fz + 0.013F, 0.013F, 0xFFD0D8DE, true, Render3DUtil.FULL_BRIGHT);
         String who = occupant.length() > 18 ? occupant.substring(0, 17) + "." : occupant;
-        Render3DUtil.drawText3D(pose, buffers, font, "▸ " + who, 0.0F, 0.34F, fz + 0.010F, 0.016F, 0xFFFFFFFF, true, Render3DUtil.FULL_BRIGHT);
-        Render3DUtil.drawText3D(pose, buffers, font, "[ПКМ — ВЫБРАТЬ]", 0.0F, 0.04F, fz + 0.010F, 0.0115F, 0xFFFFDD88, true, Render3DUtil.FULL_BRIGHT);
+        Render3DUtil.drawText3D(pose, buffers, font, "▸ " + who, 0.0F, 0.34F, fz + 0.013F, 0.016F, 0xFFFFFFFF, true, Render3DUtil.FULL_BRIGHT);
+        Render3DUtil.drawText3D(pose, buffers, font, "[ПКМ — ВЫБРАТЬ]", 0.0F, 0.04F, fz + 0.013F, 0.0115F, 0xFFFFDD88, true, Render3DUtil.FULL_BRIGHT);
     }
 
     private void drawInfoBoard(PoseStack pose, MultiBufferSource buffers, VertexConsumer vc,

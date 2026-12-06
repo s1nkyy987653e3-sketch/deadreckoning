@@ -1,0 +1,11 @@
+{
+  "intro_narration": {
+    "subtitle": "subtitle.deadreckoning.intro_narration",
+    "sounds": [
+      {
+        "name": "deadreckoning:intro_narration",
+        "stream": true
+      }
+    ]
+  }
+}

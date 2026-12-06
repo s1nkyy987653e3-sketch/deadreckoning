@@ -191,31 +191,49 @@ public final class LobbyBuilder {
         placePanel(level, new BlockPos(altarX, FLOOR_Y + 1, 1), Direction.WEST, LobbyPanelType.TOGGLE_TRAPS);
         placePanel(level, new BlockPos(altarX, FLOOR_Y + 1, 2), Direction.WEST, LobbyPanelType.CYCLE_FUEL);
 
-        // 5. Left Flanking Wall: RULES Plaque + DISPATCHER Role Selection Pedestal (-Z)
+        // 5. Left Flanking Wall: RULES Plaque (high) + dedicated flush DISPATCHER Role Wall (-Z)
         for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++) {
             for (int z = -9; z <= -7; z++) {
-                level.setBlock(new BlockPos(altarX - 3, y, z), bricks, Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(altarX - 2, y, z), bricks, Block.UPDATE_CLIENTS);
             }
         }
-        placePanel(level, new BlockPos(altarX - 3, FLOOR_Y + 4, -8), Direction.WEST, LobbyPanelType.RULES);
-        // Role pedestal: DISPATCHER
-        level.setBlock(new BlockPos(altarX - 6, FLOOR_Y + 1, -6), cobble, Block.UPDATE_CLIENTS);
-        level.setBlock(new BlockPos(altarX - 6, FLOOR_Y + 2, -6), ModBlocks.SONAR_CONSOLE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-        level.setBlock(new BlockPos(altarX - 6, FLOOR_Y + 3, -6), warmLantern, Block.UPDATE_CLIENTS);
-        placePanel(level, new BlockPos(altarX - 5, FLOOR_Y + 2, -7), Direction.WEST, LobbyPanelType.ROLE_DISPATCHER);
+        placePanel(level, new BlockPos(altarX - 2, FLOOR_Y + 4, -8), Direction.WEST, LobbyPanelType.RULES);
 
-        // 6. Right Flanking Wall: INFO Plaque + DIVER Role Selection Pedestal (+Z)
+        // Flush 3-block-wide stone pilaster for DISPATCHER role plaque (facing SOUTH toward center aisle)
+        for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
+            for (int x = altarX - 9; x <= altarX - 7; x++) {
+                level.setBlock(new BlockPos(x, y, -10), bricks, Block.UPDATE_CLIENTS);
+            }
+        }
+        level.setBlock(new BlockPos(altarX - 9, FLOOR_Y + 4, -10), wall, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(altarX - 7, FLOOR_Y + 4, -10), wall, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(altarX - 8, FLOOR_Y + 4, -10), warmLantern, Block.UPDATE_CLIENTS);
+        placePanel(level, new BlockPos(altarX - 8, FLOOR_Y + 2, -10), Direction.SOUTH, LobbyPanelType.ROLE_DISPATCHER);
+        // Decorative Sonar Console pedestal placed neatly beside (NOT blocking!) the plaque
+        level.setBlock(new BlockPos(altarX - 5, FLOOR_Y + 1, -10), cobble, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(altarX - 5, FLOOR_Y + 2, -10), ModBlocks.SONAR_CONSOLE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        // 6. Right Flanking Wall: INFO Plaque (high) + dedicated flush DIVER Role Wall (+Z)
         for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++) {
             for (int z = 7; z <= 9; z++) {
-                level.setBlock(new BlockPos(altarX - 3, y, z), bricks, Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(altarX - 2, y, z), bricks, Block.UPDATE_CLIENTS);
             }
         }
-        placePanel(level, new BlockPos(altarX - 3, FLOOR_Y + 4, 8), Direction.WEST, LobbyPanelType.INFO);
-        // Role pedestal: DIVER
-        level.setBlock(new BlockPos(altarX - 6, FLOOR_Y + 1, 6), cobble, Block.UPDATE_CLIENTS);
-        level.setBlock(new BlockPos(altarX - 6, FLOOR_Y + 2, 6), ModBlocks.TETHER_ANCHOR.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-        level.setBlock(new BlockPos(altarX - 6, FLOOR_Y + 3, 6), soulLantern, Block.UPDATE_CLIENTS);
-        placePanel(level, new BlockPos(altarX - 5, FLOOR_Y + 2, 7), Direction.WEST, LobbyPanelType.ROLE_DIVER);
+        placePanel(level, new BlockPos(altarX - 2, FLOOR_Y + 4, 8), Direction.WEST, LobbyPanelType.INFO);
+
+        // Flush 3-block-wide stone pilaster for DIVER role plaque (facing NORTH toward center aisle)
+        for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
+            for (int x = altarX - 9; x <= altarX - 7; x++) {
+                level.setBlock(new BlockPos(x, y, 10), bricks, Block.UPDATE_CLIENTS);
+            }
+        }
+        level.setBlock(new BlockPos(altarX - 9, FLOOR_Y + 4, 10), wall, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(altarX - 7, FLOOR_Y + 4, 10), wall, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(altarX - 8, FLOOR_Y + 4, 10), soulLantern, Block.UPDATE_CLIENTS);
+        placePanel(level, new BlockPos(altarX - 8, FLOOR_Y + 2, 10), Direction.NORTH, LobbyPanelType.ROLE_DIVER);
+        // Decorative Tether Anchor pedestal placed neatly beside (NOT blocking!) the plaque
+        level.setBlock(new BlockPos(altarX - 5, FLOOR_Y + 1, 10), cobble, Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(altarX - 5, FLOOR_Y + 2, 10), ModBlocks.TETHER_ANCHOR.get().defaultBlockState(), Block.UPDATE_CLIENTS);
 
         // Subtle warm lighting near spawn so the chamber feels atmospheric yet clearly legible
         level.setBlock(new BlockPos(SPAWN_POS.getX() - 2, FLOOR_Y + 1, -3), candleWhite, Block.UPDATE_CLIENTS);

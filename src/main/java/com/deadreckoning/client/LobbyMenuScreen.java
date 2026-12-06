@@ -25,8 +25,8 @@ public class LobbyMenuScreen extends Screen {
     private final List<ClickableZone> zones = new ArrayList<>();
     private int panelX;
     private int panelY;
-    private final int panelW = 368;
-    private final int panelH = 248;
+    private final int panelW = 376;
+    private final int panelH = 262;
 
     public LobbyMenuScreen() {
         super(Component.literal("Dead Reckoning — Лобби"));
@@ -70,16 +70,16 @@ public class LobbyMenuScreen extends Screen {
         zones.add(new ClickableZone("fuel", stStart + (stW + stGap) * 4, panelY + 118, stW, 28, () -> send(Action.CYCLE_FUEL, 0)));
 
         // Role selection buttons
-        zones.add(new ClickableZone("role_disp", panelX + 14, panelY + 164, 136, 26, () -> send(Action.PICK_DISPATCHER, 0)));
-        zones.add(new ClickableZone("role_diver", panelX + 158, panelY + 164, 136, 26, () -> send(Action.PICK_DIVER, 0)));
-        zones.add(new ClickableZone("role_clear", panelX + 302, panelY + 164, 52, 26, () -> send(Action.CLEAR_ROLE, 0)));
+        zones.add(new ClickableZone("role_disp", panelX + 14, panelY + 164, 140, 26, () -> send(Action.PICK_DISPATCHER, 0)));
+        zones.add(new ClickableZone("role_diver", panelX + 162, panelY + 164, 140, 26, () -> send(Action.PICK_DIVER, 0)));
+        zones.add(new ClickableZone("role_clear", panelX + 310, panelY + 164, 52, 26, () -> send(Action.CLEAR_ROLE, 0)));
 
-        // Bottom utility buttons
-        zones.add(new ClickableZone("return_lobby", panelX + 14, panelY + 218, 132, 20, () -> {
+        // Bottom utility buttons (cleanly below status caption — zero overlap!)
+        zones.add(new ClickableZone("return_lobby", panelX + 14, panelY + 232, 144, 20, () -> {
             send(Action.RETURN_TO_LOBBY, 0);
             this.onClose();
         }));
-        zones.add(new ClickableZone("close", panelX + panelW - 102, panelY + 218, 88, 20, this::onClose));
+        zones.add(new ClickableZone("close", panelX + panelW - 108, panelY + 232, 94, 20, this::onClose));
     }
 
     private void send(Action action, int value) {
@@ -166,9 +166,9 @@ public class LobbyMenuScreen extends Screen {
                 fuelZ.x + fuelZ.w / 2, fuelZ.y + 16, 0xFFFFD84C);
 
         // ── ROLES section ──
-        g.drawCenteredString(this.font, "ВЫБОР РОЛИ  (БЕЗ КОМАНД)", panelX + panelW / 2, panelY + 153, 0xFFD9C7B0);
+        g.drawCenteredString(this.font, "ВЫБОР РОЛИ", panelX + panelW / 2, panelY + 153, 0xFFD9C7B0);
 
-        drawRoleBtn(g, find("role_disp"), mouseX, mouseY, "ДИСПЕТЧЕР", "Кабина + CRT + рычаги", 0xFF33FF77, 0xFF0A2414);
+        drawRoleBtn(g, find("role_disp"), mouseX, mouseY, "ДИСПЕТЧЕР", "Кабина + сонар + рычаги", 0xFF33FF77, 0xFF0A2414);
         drawRoleBtn(g, find("role_diver"), mouseX, mouseY, "НЫРЯЛЬЩИК", "Вылазки + трос + лут", 0xFF42DCFF, 0xFF08202A);
 
         ClickableZone clrZ = find("role_clear");
@@ -178,10 +178,13 @@ public class LobbyMenuScreen extends Screen {
         g.drawCenteredString(this.font, "СБРОС", clrZ.x + clrZ.w / 2, clrZ.y + 9, 0xFFCCCCCC);
 
         // Compact live roster bar
-        g.fill(panelX + 14, panelY + 194, panelX + panelW - 14, panelY + 213, 0xFF0E0D11);
-        drawBorder(g, panelX + 14, panelY + 194, panelW - 28, 19, 0xFF322E38);
+        g.fill(panelX + 14, panelY + 194, panelX + panelW - 14, panelY + 212, 0xFF0E0D11);
+        drawBorder(g, panelX + 14, panelY + 194, panelW - 28, 18, 0xFF322E38);
         String roster = buildRosterLine();
-        g.drawString(this.font, roster, panelX + 20, panelY + 200, 0xFFD6DCE2, false);
+        g.drawString(this.font, roster, panelX + 20, panelY + 199, 0xFFD6DCE2, false);
+
+        // Status caption on its own dedicated row above buttons (no overlapping text!)
+        g.drawCenteredString(this.font, "Стена Пустоты ждёт первого хода поезда", panelX + panelW / 2, panelY + 218, 0xFF9E948E);
 
         // ── Bottom utility buttons ──
         ClickableZone retZ = find("return_lobby");
@@ -189,8 +192,6 @@ public class LobbyMenuScreen extends Screen {
         g.fill(retZ.x, retZ.y, retZ.x + retZ.w, retZ.y + retZ.h, retHov ? 0xFF362228 : 0xFF20181C);
         drawBorder(g, retZ.x, retZ.y, retZ.w, retZ.h, retHov ? 0xFFCC5555 : 0xFF55383E);
         g.drawCenteredString(this.font, "↩ Вернуть всех в лобби", retZ.x + retZ.w / 2, retZ.y + 6, 0xFFE8C8C8);
-
-        g.drawCenteredString(this.font, "Стена ждёт старта поезда", panelX + panelW / 2 + 12, panelY + 224, 0xFF9E948E);
 
         ClickableZone closeZ = find("close");
         boolean closeHov = closeZ.contains(mouseX, mouseY);

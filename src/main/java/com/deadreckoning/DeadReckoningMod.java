@@ -6,6 +6,7 @@ import com.deadreckoning.registry.ModBlocks;
 import com.deadreckoning.registry.ModCreativeTabs;
 import com.deadreckoning.registry.ModEntities;
 import com.deadreckoning.registry.ModItems;
+import com.deadreckoning.registry.ModSounds;
 import com.deadreckoning.registry.ModWorldGen;
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
@@ -28,12 +29,13 @@ public class DeadReckoningMod {
         ModBlockEntities.register(modEventBus);
         ModEntities.register(modEventBus);
         ModItems.register(modEventBus);
+        ModSounds.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModWorldGen.register(modEventBus);
 
         modEventBus.addListener(this::onCommonSetup);
 
-        LOGGER.info("Dead Reckoning v2.0 (Abyssal Rail) initialized.");
+        LOGGER.info("Dead Reckoning v2.1 (Abyssal Rail) initialized.");
     }
 
     private void onCommonSetup(final FMLCommonSetupEvent event) {

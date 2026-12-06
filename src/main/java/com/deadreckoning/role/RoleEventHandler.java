@@ -149,6 +149,30 @@ public final class RoleEventHandler {
     }
 
     private static void tickDispatcher(ServerPlayer player, IPlayerRoleData data) {
+        // Countdown portable Sky-Shield («Экран Купол») protection
+        int shield = data.getSkyShieldTicks();
+        if (shield > 0) {
+            int next = shield - 1;
+            data.setSkyShieldTicks(next);
+            data.setExposureTickCounter(0);
+            if (next % 20 == 0 || next == 0) {
+                PlayerRoleCapability.sync(player);
+            }
+            if (next == 100) {
+                player.displayClientMessage(Component.literal("⚠ Экран «Купол»: осталось 5 сек.!")
+                        .withStyle(ChatFormatting.YELLOW), true);
+                player.playNotifySound(SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.5F, 0.9F);
+            } else if (next == 0) {
+                player.displayClientMessage(Component.literal("🛡 Экран «Купол» разрядился — вернитесь под крышу!")
+                        .withStyle(ChatFormatting.RED), true);
+                player.playNotifySound(SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.65F, 1.1F);
+            }
+            return;
+        }
+        if (com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(player.blockPosition())) {
+            data.setExposureTickCounter(0);
+            return;
+        }
         ServerLevel level = player.serverLevel();
         boolean exposed = isExposedToOpenSky(level, player);
 

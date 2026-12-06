@@ -39,13 +39,26 @@ public final class PlayerRoleCapability {
     }
 
     public static void sync(ServerPlayer player) {
+        String downedMate = "";
+        if (player.getServer() != null) {
+            for (ServerPlayer other : player.getServer().getPlayerList().getPlayers()) {
+                if (other != player && get(other).map(IPlayerRoleData::isDowned).orElse(false)) {
+                    downedMate = other.getScoreboardName();
+                    break;
+                }
+            }
+        }
+        final String mateFinal = downedMate;
         get(player).ifPresent(data -> ModNetwork.sendToPlayer(player, new SyncPlayerRolePacket(
                 data.getRole(),
                 data.getOxygen(),
                 data.isTethered(),
                 data.getTetherPos(),
                 data.isWinching(),
-                data.isSonarHudEnabled()
+                data.isSonarHudEnabled(),
+                data.getSkyShieldTicks(),
+                data.isDowned(),
+                mateFinal
         )));
     }
 

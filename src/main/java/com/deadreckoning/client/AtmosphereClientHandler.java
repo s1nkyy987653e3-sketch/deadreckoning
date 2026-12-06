@@ -122,11 +122,11 @@ public final class AtmosphereClientHandler {
         if (!seated) {
             return;
         }
-        // Subtle tactile steel rail-clack cab sway while driving!
+        // Gentle subtle cab sway while driving (kept smooth so gauges & horizon stay steady)
         double t = System.currentTimeMillis() * 0.001D;
-        float amp = Mth.clamp(speed / 4.5F, 0.0F, 1.0F);
-        float roll = (float) Math.sin(t * (2.6D + speed * 0.9D)) * 0.34F * amp;
-        float pitchBump = (float) Math.sin(t * (6.2D + speed * 2.4D)) * 0.14F * amp;
+        float amp = Mth.clamp(speed / 5.0F, 0.0F, 1.0F);
+        float roll = (float) Math.sin(t * (2.2D + speed * 0.45D)) * 0.14F * amp;
+        float pitchBump = (float) Math.sin(t * (4.4D + speed * 0.9D)) * 0.05F * amp;
         event.setRoll(event.getRoll() + roll);
         event.setPitch(event.getPitch() + pitchBump);
     }

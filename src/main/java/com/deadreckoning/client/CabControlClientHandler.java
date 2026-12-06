@@ -172,8 +172,8 @@ public final class CabControlClientHandler {
             double ly = hit.y - pos.getY();             // 0.0 .. 1.0
             if (ly >= 0.72D) {
                 return new HoveredControl(pos, ControlTarget.CRT_SCREEN,
-                        "CRT ТЕРМИНАЛ / СОНАР",
-                        "ПКМ — сканировать и вывести отчёт");
+                        "ТЕРМИНАЛ СОНАРА",
+                        "ПКМ — открыть экран сонара");
             }
             // Lower 4x2 switchboard grid
             int col = Mth.clamp((int) Math.floor(((lx + 0.44D) / 0.88D) * 4.0D), 0, 3);
@@ -214,7 +214,7 @@ public final class CabControlClientHandler {
             case SW_SAND -> ClientTrainState.isSanderActive() ? "АКТИВЕН" : "ГОТОВ";
             case SW_DOORS -> ClientTrainState.isDoorsOpen() ? "ОТКРЫТЫ" : "ЗАКРЫТЫ";
             case SW_WINCH -> "ВЫТЯНУТЬ";
-            case SW_RADAR -> ClientRoleState.isSonarHudEnabled() ? "HUD ВКЛ" : "HUD ВЫКЛ";
+            case SW_RADAR -> "ОТКРЫТЬ";
             default -> "";
         };
     }

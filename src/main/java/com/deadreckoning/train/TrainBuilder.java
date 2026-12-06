@@ -1,5 +1,7 @@
 package com.deadreckoning.train;
 
+import com.deadreckoning.network.ModNetwork;
+import com.deadreckoning.network.SyncTrainStepPacket;
 import com.deadreckoning.registry.ModBlocks;
 import com.deadreckoning.registry.ModItems;
 import com.deadreckoning.role.IPlayerRoleData;
@@ -18,6 +20,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.RelativeMovement;
+import java.util.EnumSet;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BarrelBlock;
@@ -428,8 +432,9 @@ public final class TrainBuilder {
             BlockPos rearBarrel = origin.offset(-12, 1, -1);
             level.setBlock(rearBarrel, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), SILENT_SET_FLAGS);
             if (level.getBlockEntity(rearBarrel) instanceof BarrelBlockEntity bbe) {
-                bbe.setItem(0, new ItemStack(Items.COAL, 32));
+                bbe.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 16));
                 bbe.setItem(1, new ItemStack(ModItems.SIGNAL_FLARE.get(), 8));
+                bbe.setItem(2, new ItemStack(ModItems.ABYSS_SCRAP.get(), 12));
                 bbe.setChanged();
             }
             set(level, origin, -12, 1, 1, Blocks.COAL_BLOCK.defaultBlockState());
@@ -542,6 +547,8 @@ public final class TrainBuilder {
             updateHeadlightBeam(level, newOrigin, state.isHeadlightsOn());
 
             // 6. Shift every entity aboard — keeping seated Dispatcher mounted seamlessly!
+            int movedSeatId = -1;
+            double movedSeatX = 0.0D, movedSeatY = 0.0D, movedSeatZ = 0.0D;
             for (Entity entity : aboard) {
                 if (entity.isPassenger() && entity.getVehicle() instanceof SeatEntity) {
                     continue; // Moved together with its SeatEntity right below
@@ -550,19 +557,32 @@ public final class TrainBuilder {
                 double ny = entity.getY();
                 double nz = entity.getZ();
                 if (entity instanceof SeatEntity seat) {
-                    seat.setPos(nx, ny, nz);
+                    seat.snapSeatAndPassengers(nx, ny, nz);
+                    movedSeatId = seat.getId();
+                    movedSeatX = nx;
+                    movedSeatY = ny;
+                    movedSeatZ = nz;
                     level.getChunkSource().broadcastAndSend(seat, new ClientboundTeleportEntityPacket(seat));
                     for (Entity passenger : seat.getPassengers()) {
-                        seat.positionRider(passenger);
                         if (passenger instanceof ServerPlayer sp) {
                             sp.resetFallDistance();
                         }
                     }
                 } else if (entity instanceof ServerPlayer sp) {
-                    sp.connection.teleport(nx, ny, nz, sp.getYRot(), sp.getXRot());
+                    // Keep yaw/pitch strictly relative (0.0F delta) so mouse look NEVER snaps while standing!
+                    sp.connection.teleport(nx, ny, nz, 0.0F, 0.0F,
+                            EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
                     sp.resetFallDistance();
                 } else {
                     entity.setPos(nx, ny, nz);
+                }
+            }
+            if (movedSeatId >= 0) {
+                SyncTrainStepPacket stepPkt = new SyncTrainStepPacket(stepX, movedSeatId, movedSeatX, movedSeatY, movedSeatZ);
+                for (ServerPlayer sp : level.players()) {
+                    if (sp.distanceToSqr(movedSeatX, movedSeatY, movedSeatZ) <= 96.0D * 96.0D) {
+                        ModNetwork.sendToPlayer(sp, stepPkt);
+                    }
                 }
             }
 
@@ -710,39 +730,36 @@ public final class TrainBuilder {
 
     private static void stockFuelChest(ServerLevel level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof ChestBlockEntity c) {
-            c.setItem(0, new ItemStack(Items.COAL, 64));
-            c.setItem(1, new ItemStack(Items.COAL, 32));
-            c.setItem(2, new ItemStack(Items.COAL_BLOCK, 4));
-            c.setItem(3, new ItemStack(Items.BLAZE_ROD, 6));
-            c.setItem(4, new ItemStack(Items.SPRUCE_LOG, 32));
-            c.setItem(5, new ItemStack(Items.CHARCOAL, 24));
+            c.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 32));
+            c.setItem(1, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 24));
+            c.setItem(2, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 4));
+            c.setItem(3, new ItemStack(ModItems.ABYSS_SCRAP.get(), 16));
             c.setChanged();
         }
     }
 
     private static void stockGearChest(ServerLevel level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof ChestBlockEntity c) {
-            c.setItem(0, new ItemStack(Items.IRON_HELMET, 1));
-            c.setItem(1, new ItemStack(Items.IRON_CHESTPLATE, 1));
-            c.setItem(2, new ItemStack(Items.IRON_LEGGINGS, 1));
-            c.setItem(3, new ItemStack(Items.IRON_BOOTS, 1));
-            c.setItem(4, new ItemStack(Items.BOW, 1));
-            c.setItem(5, new ItemStack(Items.ARROW, 48));
-            c.setItem(6, new ItemStack(Items.COOKED_BEEF, 24));
-            c.setItem(7, new ItemStack(Items.GOLDEN_APPLE, 2));
-            c.setItem(8, new ItemStack(Items.IRON_INGOT, 16));
-            c.setItem(9, new ItemStack(ModItems.SIGNAL_FLARE.get(), 16));
-            c.setItem(10, new ItemStack(Items.TORCH, 48));
-            c.setItem(11, new ItemStack(Items.WATER_BUCKET, 1));
+            c.setItem(0, new ItemStack(ModItems.MED_INJECTOR.get(), 4));
+            c.setItem(1, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 4));
+            c.setItem(2, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
+            c.setItem(3, new ItemStack(ModItems.RATION_PACK.get(), 16));
+            c.setItem(4, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
+            c.setItem(5, new ItemStack(ModItems.RIVET_PICK.get(), 1));
+            c.setItem(6, new ItemStack(ModItems.ABYSS_SCRAP.get(), 12));
+            c.setItem(7, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
+            c.setItem(8, new ItemStack(ModItems.SIGNAL_FLARE.get(), 16));
+            c.setItem(9, new ItemStack(ModItems.CAB_LAMP_ITEM.get(), 12));
             c.setChanged();
         }
     }
 
     private static void stockTransferBarrel(ServerLevel level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof BarrelBlockEntity b) {
-            b.setItem(0, new ItemStack(Items.COOKED_BEEF, 8));
-            b.setItem(1, new ItemStack(ModItems.SIGNAL_FLARE.get(), 6));
-            b.setItem(2, new ItemStack(Items.TORCH, 16));
+            b.setItem(0, new ItemStack(ModItems.RATION_PACK.get(), 6));
+            b.setItem(1, new ItemStack(ModItems.MED_INJECTOR.get(), 2));
+            b.setItem(2, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 2));
+            b.setItem(3, new ItemStack(ModItems.SIGNAL_FLARE.get(), 8));
             b.setChanged();
         }
     }

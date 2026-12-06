@@ -11,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
     private static SimpleChannel channel;
     private static int packetId = 0;
 
@@ -46,6 +46,18 @@ public final class ModNetwork {
                 SyncTrainStatePacket::encode, SyncTrainStatePacket::decode, SyncTrainStatePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
+        channel.registerMessage(nextId(), OpenSonarScreenPacket.class,
+                OpenSonarScreenPacket::encode, OpenSonarScreenPacket::decode, OpenSonarScreenPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        channel.registerMessage(nextId(), StartCutscenePacket.class,
+                StartCutscenePacket::encode, StartCutscenePacket::decode, StartCutscenePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        channel.registerMessage(nextId(), SyncTrainStepPacket.class,
+                SyncTrainStepPacket::encode, SyncTrainStepPacket::decode, SyncTrainStepPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
         // C2S packets
         channel.registerMessage(nextId(), LobbyActionPacket.class,
                 LobbyActionPacket::encode, LobbyActionPacket::decode, LobbyActionPacket::handle,
@@ -53,6 +65,10 @@ public final class ModNetwork {
 
         channel.registerMessage(nextId(), CabControlPacket.class,
                 CabControlPacket::encode, CabControlPacket::decode, CabControlPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        channel.registerMessage(nextId(), SonarActionPacket.class,
+                SonarActionPacket::encode, SonarActionPacket::decode, SonarActionPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 

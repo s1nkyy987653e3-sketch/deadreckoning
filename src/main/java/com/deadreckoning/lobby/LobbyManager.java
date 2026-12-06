@@ -297,46 +297,26 @@ public final class LobbyManager {
         TrainPhysicsManager.syncTrainStateToAll(arena, state);
         syncLobbyToAll(server);
 
-        // Atmospheric expedition briefing
-        Component bar = Component.literal("════════════════════════════════════════════")
-                .withStyle(ChatFormatting.DARK_RED);
+        // Concise single-line start notification + launch voiced Russian intro cutscene!
+        StringBuilder diverNames = new StringBuilder();
+        for (int i = 0; i < divers.size(); i++) {
+            if (i > 0) diverNames.append(", ");
+            diverNames.append(divers.get(i).getScoreboardName());
+        }
+        String rosterMsg = "🚂 DR-1047 на путях · Диспетчер: " + dispatcher.getScoreboardName()
+                + (diverNames.length() > 0 ? (" · Ныряльщик: " + diverNames) : "");
+        Component line = Component.literal(rosterMsg).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer p : allPlayers) {
-            p.sendSystemMessage(bar);
-            p.sendSystemMessage(Component.literal("  🚂 DEAD RECKONING :: ПОЕЗД DR-1047 НА ВИАДУКЕ")
-                    .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
-            p.sendSystemMessage(Component.literal("  • Диспетчер: ")
-                    .withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(dispatcher.getScoreboardName()).withStyle(ChatFormatting.GREEN))
-                    .append(Component.literal(" (кабина впереди)").withStyle(ChatFormatting.DARK_GRAY)));
-            if (!divers.isEmpty()) {
-                StringBuilder names = new StringBuilder();
-                for (int i = 0; i < divers.size(); i++) {
-                    if (i > 0) names.append(", ");
-                    names.append(divers.get(i).getScoreboardName());
-                }
-                p.sendSystemMessage(Component.literal("  • Ныряльщик: ")
-                        .withStyle(ChatFormatting.GRAY)
-                        .append(Component.literal(names.toString()).withStyle(ChatFormatting.AQUA))
-                        .append(Component.literal(" (вагон-шлюз, трос закреплён)").withStyle(ChatFormatting.DARK_GRAY)));
-            }
-            p.sendSystemMessage(Component.literal(
-                    "  ⚠ Стена Пустоты ПОКА СПИТ! Она пробудится и начнёт погоню,")
-                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-            p.sendSystemMessage(Component.literal(
-                    "    как только Диспетчер зайдёт в кабину и двинет рычаг ТЯГИ вперёд!")
-                    .withStyle(ChatFormatting.YELLOW));
-            p.sendSystemMessage(Component.literal(
-                    "  • Управление 3D-кабиной: ПКМ по креслу → наводитесь на рычаги ТЯГА/ТОРМОЗ и крутите колёсико (или ПКМ/ЛКМ)!")
-                    .withStyle(ChatFormatting.GRAY));
-            p.sendSystemMessage(Component.literal(
-                    "  • Клавиша [K] — открыть меню лобби / рестарт.")
-                    .withStyle(ChatFormatting.DARK_GRAY));
-            p.sendSystemMessage(bar);
-            p.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.85F, 0.85F);
+            p.sendSystemMessage(line);
+            ModNetwork.sendToPlayer(p, new com.deadreckoning.network.StartCutscenePacket());
         }
     }
 
     public static void returnAllToLobby(MinecraftServer server) {
+        returnAllToLobby(server, true);
+    }
+
+    public static void returnAllToLobby(MinecraftServer server, boolean broadcast) {
         ServerLevel arena = getArenaLevel(server);
         ensureLobbyBuilt(arena);
         GameStateSavedData state = GameStateSavedData.get(arena);
@@ -345,9 +325,14 @@ public final class LobbyManager {
         state.resetToLobby();
 
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            PlayerRoleCapability.get(p).ifPresent(d -> {
+                d.setDowned(false);
+                d.setSkyShieldTicks(0);
+            });
             sendPlayerToLobby(p);
-            p.sendSystemMessage(Component.literal("◂ Все игроки возвращены в стартовое лобби.")
-                    .withStyle(ChatFormatting.YELLOW));
+            if (broadcast) {
+                p.displayClientMessage(Component.literal("◂ Возврат в лобби").withStyle(ChatFormatting.YELLOW), true);
+            }
             p.playNotifySound(SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.7F, 0.9F);
         }
         TrainPhysicsManager.syncTrainStateToAll(arena, state);
@@ -365,8 +350,10 @@ public final class LobbyManager {
             data.setRole(PlayerRole.DISPATCHER);
             data.setOxygen(100.0F);
             data.setExposureTickCounter(0);
+            data.setSkyShieldTicks(0);
+            data.setDowned(false);
             data.setLinkedSonarPos(sonarPos);
-            data.setSonarHudEnabled(false); // 3D CRT monitor is right in front of the driver; toggle full HUD via RADAR switch!
+            data.setSonarHudEnabled(false);
             PlayerRoleCapability.sync(player);
         }
 
@@ -378,9 +365,11 @@ public final class LobbyManager {
         player.getFoodData().setFoodLevel(20);
         player.resetFallDistance();
 
-        giveIfMissing(player, new ItemStack(Items.COAL, 24));
-        giveIfMissing(player, new ItemStack(Items.COOKED_BEEF, 12));
-        giveIfMissing(player, new ItemStack(Items.IRON_PICKAXE, 1));
+        giveIfMissing(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 12));
+        giveIfMissing(player, new ItemStack(ModItems.RATION_PACK.get(), 8));
+        giveIfMissing(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
+        giveIfMissing(player, new ItemStack(ModItems.MED_INJECTOR.get(), 2));
+        giveIfMissing(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
     }
 
     private static void setupDiverOnTrain(ServerLevel level, ServerPlayer player, BlockPos origin, BlockPos anchorPos, int index) {
@@ -392,6 +381,8 @@ public final class LobbyManager {
             data.setOxygen(100.0F);
             data.setOxygenTickCounter(0);
             data.setSuffocationTickCounter(0);
+            data.setSkyShieldTicks(0);
+            data.setDowned(false);
             data.setLinkedSonarPos(null);
             data.setSonarHudEnabled(false);
         }
@@ -404,12 +395,12 @@ public final class LobbyManager {
         player.getFoodData().setFoodLevel(20);
         player.resetFallDistance();
 
-        giveIfMissing(player, new ItemStack(Items.IRON_SWORD, 1));
-        giveIfMissing(player, new ItemStack(Items.IRON_PICKAXE, 1));
-        giveIfMissing(player, new ItemStack(Items.SHIELD, 1));
-        giveIfMissing(player, new ItemStack(Items.COOKED_BEEF, 16));
-        giveIfMissing(player, new ItemStack(Items.TORCH, 32));
-        giveIfMissing(player, new ItemStack(Items.COBBLED_DEEPSLATE, 48));
+        giveIfMissing(player, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
+        giveIfMissing(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
+        giveIfMissing(player, new ItemStack(ModItems.MED_INJECTOR.get(), 3));
+        giveIfMissing(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 3));
+        giveIfMissing(player, new ItemStack(ModItems.RATION_PACK.get(), 10));
+        giveIfMissing(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 32));
         giveIfMissing(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 12));
 
         if (data != null) {

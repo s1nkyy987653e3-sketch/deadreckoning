@@ -1,6 +1,9 @@
 package com.deadreckoning.world;
 
+import com.deadreckoning.entity.CinderStalkerEntity;
+import com.deadreckoning.entity.RailWraithEntity;
 import com.deadreckoning.registry.ModBlocks;
+import com.deadreckoning.registry.ModEntities;
 import com.deadreckoning.registry.ModItems;
 import com.deadreckoning.train.CatenaryStrutBlock;
 import com.deadreckoning.train.SignalLampBlock;
@@ -9,12 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.Skeleton;
-import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -127,14 +125,13 @@ public final class CanyonPoiGenerator {
             BlockPos spawnerPos = new BlockPos(x, DECK_Y + 1, -17);
             level.setBlock(spawnerPos, Blocks.SPAWNER.defaultBlockState(), Block.UPDATE_ALL);
             if (level.getBlockEntity(spawnerPos) instanceof SpawnerBlockEntity sbe) {
-                sbe.setEntityId(EntityType.SKELETON, rnd);
+                sbe.setEntityId(ModEntities.RAIL_WRAITH.get(), rnd);
                 sbe.setChanged();
             }
         }
 
-        // Persistent skeleton guards
-        spawnSkeleton(level, x - 2, DECK_Y + 1, -17);
-        spawnSkeleton(level, x + 2, DECK_Y + 1, -18);
+        spawnRailWraith(level, x - 2, DECK_Y + 1, -17);
+        spawnCinderStalker(level, x + 2, DECK_Y + 1, -18);
     }
 
     /**
@@ -199,13 +196,13 @@ public final class CanyonPoiGenerator {
             BlockPos sp = new BlockPos(x + 2, DECK_Y + 1, 18);
             level.setBlock(sp, Blocks.SPAWNER.defaultBlockState(), Block.UPDATE_ALL);
             if (level.getBlockEntity(sp) instanceof SpawnerBlockEntity sbe) {
-                sbe.setEntityId(EntityType.ZOMBIE, rnd);
+                sbe.setEntityId(ModEntities.CINDER_STALKER.get(), rnd);
                 sbe.setChanged();
             }
         }
 
-        spawnZombie(level, x - 1, DECK_Y + 1, 17);
-        spawnZombie(level, x + 1, DECK_Y + 1, 17);
+        spawnCinderStalker(level, x - 1, DECK_Y + 1, 17);
+        spawnRailWraith(level, x + 1, DECK_Y + 1, 17);
     }
 
     /**
@@ -362,22 +359,30 @@ public final class CanyonPoiGenerator {
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         if (level.getBlockEntity(pos) instanceof ChestBlockEntity c) {
             if (fuelHeavy) {
-                c.setItem(0, new ItemStack(Items.COAL, 18 + rnd.nextInt(24)));
-                c.setItem(1, new ItemStack(Items.COAL_BLOCK, 1 + rnd.nextInt(3)));
-                c.setItem(2, new ItemStack(Items.BLAZE_ROD, 2 + rnd.nextInt(4)));
-                c.setItem(3, new ItemStack(Items.IRON_INGOT, 4 + rnd.nextInt(8)));
-                c.setItem(4, new ItemStack(Items.COOKED_BEEF, 4 + rnd.nextInt(6)));
-            } else {
-                c.setItem(0, new ItemStack(Items.IRON_INGOT, 6 + rnd.nextInt(10)));
-                c.setItem(1, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4 + rnd.nextInt(6)));
-                c.setItem(2, new ItemStack(Items.COOKED_BEEF, 6 + rnd.nextInt(10)));
-                c.setItem(3, new ItemStack(Items.ARROW, 12 + rnd.nextInt(20)));
-                c.setItem(4, new ItemStack(Items.COAL, 10 + rnd.nextInt(14)));
+                c.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 8 + rnd.nextInt(12)));
+                c.setItem(1, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 1 + rnd.nextInt(3)));
+                c.setItem(2, new ItemStack(ModItems.ABYSS_SCRAP.get(), 5 + rnd.nextInt(8)));
+                c.setItem(3, new ItemStack(ModItems.RATION_PACK.get(), 3 + rnd.nextInt(4)));
+                c.setItem(4, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1 + rnd.nextInt(2)));
                 if (rnd.nextInt(3) == 0) {
-                    c.setItem(5, new ItemStack(Items.DIAMOND, 1 + rnd.nextInt(3)));
+                    c.setItem(5, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
                 }
+            } else {
+                c.setItem(0, new ItemStack(ModItems.ABYSS_SCRAP.get(), 6 + rnd.nextInt(10)));
+                c.setItem(1, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4 + rnd.nextInt(6)));
+                c.setItem(2, new ItemStack(ModItems.RATION_PACK.get(), 4 + rnd.nextInt(6)));
+                c.setItem(3, new ItemStack(ModItems.MED_INJECTOR.get(), 1 + rnd.nextInt(3)));
+                c.setItem(4, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1 + rnd.nextInt(2)));
+                c.setItem(5, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 4 + rnd.nextInt(8)));
                 if (rnd.nextInt(2) == 0) {
-                    c.setItem(6, new ItemStack(Items.GOLDEN_APPLE, 1));
+                    c.setItem(6, new ItemStack(ModItems.ABYSS_CORE.get(), 1 + rnd.nextInt(2)));
+                }
+                if (rnd.nextInt(6) == 0) {
+                    c.setItem(7, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
+                }
+                if (rnd.nextInt(10) == 0) {
+                    // Very rare vault find — normally crafted from 2 Abyss Cores + Fuel Cell!
+                    c.setItem(8, new ItemStack(ModItems.REVIVE_BEACON.get(), 1));
                 }
             }
             c.setChanged();
@@ -388,30 +393,28 @@ public final class CanyonPoiGenerator {
         level.setBlock(pos, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP),
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         if (level.getBlockEntity(pos) instanceof BarrelBlockEntity b) {
-            b.setItem(0, new ItemStack(Items.COAL, 12 + rnd.nextInt(18)));
-            b.setItem(1, new ItemStack(Items.SPRUCE_LOG, 8 + rnd.nextInt(12)));
-            b.setItem(2, new ItemStack(Items.TORCH, 8 + rnd.nextInt(12)));
+            b.setItem(0, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 5 + rnd.nextInt(8)));
+            b.setItem(1, new ItemStack(ModItems.ABYSS_SCRAP.get(), 4 + rnd.nextInt(6)));
+            b.setItem(2, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
             b.setChanged();
         }
     }
 
-    private static void spawnSkeleton(ServerLevel level, int x, int y, int z) {
-        Skeleton sk = EntityType.SKELETON.create(level);
-        if (sk != null) {
-            sk.moveTo(x + 0.5D, y + 0.1D, z + 0.5D, 0.0F, 0.0F);
-            sk.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-            sk.setPersistenceRequired();
-            level.addFreshEntity(sk);
+    private static void spawnRailWraith(ServerLevel level, int x, int y, int z) {
+        RailWraithEntity rw = ModEntities.RAIL_WRAITH.get().create(level);
+        if (rw != null) {
+            rw.moveTo(x + 0.5D, y + 0.1D, z + 0.5D, 0.0F, 0.0F);
+            rw.setPersistenceRequired();
+            level.addFreshEntity(rw);
         }
     }
 
-    private static void spawnZombie(ServerLevel level, int x, int y, int z) {
-        Zombie zb = EntityType.ZOMBIE.create(level);
-        if (zb != null) {
-            zb.moveTo(x + 0.5D, y + 0.1D, z + 0.5D, 0.0F, 0.0F);
-            zb.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CHAINMAIL_HELMET));
-            zb.setPersistenceRequired();
-            level.addFreshEntity(zb);
+    private static void spawnCinderStalker(ServerLevel level, int x, int y, int z) {
+        CinderStalkerEntity cs = ModEntities.CINDER_STALKER.get().create(level);
+        if (cs != null) {
+            cs.moveTo(x + 0.5D, y + 0.1D, z + 0.5D, 0.0F, 0.0F);
+            cs.setPersistenceRequired();
+            level.addFreshEntity(cs);
         }
     }
 }

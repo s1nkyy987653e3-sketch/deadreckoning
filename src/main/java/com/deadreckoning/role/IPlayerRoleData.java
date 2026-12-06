@@ -58,6 +58,14 @@ public interface IPlayerRoleData {
 
     void setSuffocationTickCounter(int ticks);
 
+    int getSkyShieldTicks();
+
+    void setSkyShieldTicks(int ticks);
+
+    boolean isDowned();
+
+    void setDowned(boolean downed);
+
     void copyFrom(IPlayerRoleData other, boolean wasDeath);
 
     CompoundTag serializeNBT();

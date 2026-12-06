@@ -64,14 +64,8 @@ public final class TetherManager {
         level.playSound(null, anchorPos, SoundEvents.LEASH_KNOT_PLACE, SoundSource.BLOCKS, 1.0F, 0.9F);
         level.playSound(null, anchorPos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.9F, 1.15F);
 
-        diver.sendSystemMessage(Component.literal(
-                "[Якорь-лебёдка] Трос закреплён! Подача кислорода активна (макс. 60м, обрыв > 70м). Shift+ПКМ — отстегнуться."
-        ).withStyle(ChatFormatting.AQUA));
-
-        notifyDispatchers(level, Component.literal(
-                "[Якорь-лебёдка] Ныряльщик " + diver.getScoreboardName()
-                        + " пристегнулся к якорю (" + formatPos(anchorPos) + ")."
-        ).withStyle(ChatFormatting.GREEN));
+        diver.displayClientMessage(Component.literal("⛓ Трос закреплён · O2 активен (Shift+ПКМ — отцепить)")
+                .withStyle(ChatFormatting.AQUA), true);
 
         PlayerRoleCapability.sync(diver);
     }
@@ -81,13 +75,8 @@ public final class TetherManager {
         refreshAnchorActiveState(level, anchorPos);
 
         level.playSound(null, anchorPos, SoundEvents.LEASH_KNOT_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
-        diver.sendSystemMessage(Component.literal(
-                "[Якорь-лебёдка] Трос отстёгнут. Внимание: запас кислорода ограничен!"
-        ).withStyle(ChatFormatting.YELLOW));
-
-        notifyDispatchers(level, Component.literal(
-                "[Якорь-лебёдка] Ныряльщик " + diver.getScoreboardName() + " отстегнул трос."
-        ).withStyle(ChatFormatting.YELLOW));
+        diver.displayClientMessage(Component.literal("⛓ Трос отстёгнут · запас O2 ограничен")
+                .withStyle(ChatFormatting.YELLOW), true);
 
         PlayerRoleCapability.sync(diver);
     }
@@ -142,9 +131,8 @@ public final class TetherManager {
         }
 
         if (pulledDivers.isEmpty()) {
-            dispatcher.sendSystemMessage(Component.literal(
-                    "[Лебёдка] К этому якорю сейчас не пристёгнут ни один Ныряльщик."
-            ).withStyle(ChatFormatting.YELLOW));
+            dispatcher.displayClientMessage(Component.literal("⛓ Нет пристёгнутого Ныряльщика")
+                    .withStyle(ChatFormatting.YELLOW), true);
             dispatcher.playNotifySound(SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 0.5F, 0.7F);
             return;
         }
@@ -155,14 +143,12 @@ public final class TetherManager {
         for (ServerPlayer diver : pulledDivers) {
             diver.playNotifySound(SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.PLAYERS, 1.0F, 0.75F);
             diver.playNotifySound(SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.9F, 1.3F);
-            diver.sendSystemMessage(Component.literal(
-                    "⚡ ЭКСТРЕННАЯ ЛЕБЁДКА! Диспетчер " + dispatcher.getScoreboardName() + " вытягивает вас на базу!"
-            ).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            diver.displayClientMessage(Component.literal("⚡ Лебёдка! Вас вытягивают на поезд")
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
         }
 
-        dispatcher.sendSystemMessage(Component.literal(
-                "⚡ Экстренная лебёдка активирована! Притягиваем Ныряльщика (" + pulledDivers.size() + ")..."
-        ).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+        dispatcher.displayClientMessage(Component.literal("⚡ Лебёдка запущена (" + pulledDivers.size() + ")")
+                .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), true);
     }
 
     public static void tickDiver(ServerPlayer diver, IPlayerRoleData data) {

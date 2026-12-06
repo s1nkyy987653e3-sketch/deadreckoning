@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SCS",
+    "SFS"
+  ],
+  "key": {
+    "S": {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    "C": {
+      "item": "deadreckoning:abyss_core"
+    },
+    "F": {
+      "item": "deadreckoning:refined_fuel_cell"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:sky_shield_visor",
+    "count": 1
+  }
+}

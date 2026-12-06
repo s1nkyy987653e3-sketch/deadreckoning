@@ -11,7 +11,10 @@ public final class ClientRoleState {
     @Nullable
     private static BlockPos tetherPos = null;
     private static boolean winching = false;
-    private static boolean sonarHudEnabled = true;
+    private static boolean sonarHudEnabled = false;
+    private static int skyShieldTicks = 0;
+    private static boolean downed = false;
+    private static String downedMateName = "";
 
     private ClientRoleState() {
     }
@@ -22,7 +25,10 @@ public final class ClientRoleState {
             boolean newTethered,
             @Nullable BlockPos newTetherPos,
             boolean newWinching,
-            boolean newSonarHudEnabled
+            boolean newSonarHudEnabled,
+            int newSkyShieldTicks,
+            boolean newDowned,
+            String newDownedMateName
     ) {
         role = newRole == null ? PlayerRole.NONE : newRole;
         oxygen = newOxygen;
@@ -30,6 +36,9 @@ public final class ClientRoleState {
         tetherPos = tethered ? newTetherPos : null;
         winching = newWinching && tethered;
         sonarHudEnabled = newSonarHudEnabled;
+        skyShieldTicks = Math.max(0, newSkyShieldTicks);
+        downed = newDowned;
+        downedMateName = newDownedMateName == null ? "" : newDownedMateName;
     }
 
     public static void reset() {
@@ -38,31 +47,19 @@ public final class ClientRoleState {
         tethered = false;
         tetherPos = null;
         winching = false;
-        sonarHudEnabled = true;
+        sonarHudEnabled = false;
+        skyShieldTicks = 0;
+        downed = false;
+        downedMateName = "";
     }
 
-    public static PlayerRole getRole() {
-        return role;
-    }
-
-    public static float getOxygen() {
-        return oxygen;
-    }
-
-    public static boolean isTethered() {
-        return tethered;
-    }
-
-    @Nullable
-    public static BlockPos getTetherPos() {
-        return tetherPos;
-    }
-
-    public static boolean isWinching() {
-        return winching;
-    }
-
-    public static boolean isSonarHudEnabled() {
-        return sonarHudEnabled;
-    }
+    public static PlayerRole getRole() { return role; }
+    public static float getOxygen() { return oxygen; }
+    public static boolean isTethered() { return tethered; }
+    @Nullable public static BlockPos getTetherPos() { return tetherPos; }
+    public static boolean isWinching() { return winching; }
+    public static boolean isSonarHudEnabled() { return sonarHudEnabled; }
+    public static int getSkyShieldTicks() { return skyShieldTicks; }
+    public static boolean isDowned() { return downed; }
+    public static String getDownedMateName() { return downedMateName; }
 }

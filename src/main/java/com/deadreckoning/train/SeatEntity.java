@@ -15,7 +15,9 @@ import net.minecraftforge.network.NetworkHooks;
 
 /**
  * Lightweight invisible mount used by {@link CabSeatBlock} so the Dispatcher can sit
- * centered directly behind the 3D Throttle/Brake console and analog gauge cluster.
+ * centered directly behind the Throttle/Brake console and analog gauge cluster.
+ * Overrides {@link #lerpTo} to snap seat and passengers without 3-tick interpolation lag,
+ * eliminating camera rubber-banding when the locomotive steps along the viaduct.
  */
 public class SeatEntity extends Entity {
     private int emptyTicks = 0;
@@ -40,6 +42,35 @@ public class SeatEntity extends Entity {
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+    }
+
+    /**
+     * Immediately snaps the seat and any riding passengers so previous/current frame
+     * interpolation positions match the shifted block grid with zero jitter.
+     */
+    public void snapSeatAndPassengers(double x, double y, double z) {
+        this.setPos(x, y, z);
+        this.xo = x;
+        this.yo = y;
+        this.zo = z;
+        this.xOld = x;
+        this.yOld = y;
+        this.zOld = z;
+        for (Entity passenger : this.getPassengers()) {
+            this.positionRider(passenger);
+            passenger.xo = passenger.getX();
+            passenger.yo = passenger.getY();
+            passenger.zo = passenger.getZ();
+            passenger.xOld = passenger.getX();
+            passenger.yOld = passenger.getY();
+            passenger.zOld = passenger.getZ();
+        }
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int lerpSteps, boolean teleport) {
+        this.snapSeatAndPassengers(x, y, z);
+        this.setRot(yRot, xRot);
     }
 
     @Override
@@ -69,14 +100,12 @@ public class SeatEntity extends Entity {
 
     @Override
     public double getPassengersRidingOffset() {
-        // Positions seated player eye level right above the sloped desk looking through the panoramic windshield
-        return 0.08D;
+        return 0.14D;
     }
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
         BlockPos pos = this.blockPosition();
-        // Prefer stepping just behind (-X) the cab seat onto the cab grate floor
         BlockPos back = pos.west();
         if (!this.level().getBlockState(back).blocksMotion()) {
             return new Vec3(back.getX() + 0.5D, back.getY() + 0.1D, back.getZ() + 0.5D);
