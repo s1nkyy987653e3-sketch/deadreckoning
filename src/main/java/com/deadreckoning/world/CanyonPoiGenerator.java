@@ -310,8 +310,8 @@ public final class CanyonPoiGenerator {
         level.setBlock(switchPos.above(), sigRed, Block.UPDATE_CLIENTS);
         placeLootChest(level, new BlockPos(x - 2, DECK_Y + 1, side * 12), Direction.EAST, rnd, true);
 
-        spawnZombie(level, x + 1, DECK_Y + 1, side * 11);
-        spawnSkeleton(level, x + 1, DECK_Y + 1, side * 13);
+        spawnCinderStalker(level, x + 1, DECK_Y + 1, side * 11);
+        spawnRailWraith(level, x + 1, DECK_Y + 1, side * 13);
 
         state.registerClosedGate(x);
     }
