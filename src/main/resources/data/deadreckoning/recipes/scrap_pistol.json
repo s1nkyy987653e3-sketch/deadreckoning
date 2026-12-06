@@ -3,11 +3,15 @@
   "category": "equipment",
   "pattern": [
     "SSS",
+    "SIS",
     " SS"
   ],
   "key": {
     "S": {
       "item": "deadreckoning:abyss_scrap"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
     }
   },
   "result": {

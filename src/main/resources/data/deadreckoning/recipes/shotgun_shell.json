@@ -9,6 +9,9 @@
       "item": "deadreckoning:abyss_scrap"
     },
     {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    {
       "item": "deadreckoning:coal_briquette"
     },
     {
@@ -17,6 +20,6 @@
   ],
   "result": {
     "item": "deadreckoning:shotgun_shell",
-    "count": 12
+    "count": 6
   }
 }

@@ -36,7 +36,7 @@ public final class VoidWallEventHandler {
     private static final double HEARTBEAT_SOUND_DISTANCE = 55.0D;
     private static final double CORRUPTION_VIEW_DISTANCE = 96.0D;
 
-    private static final float VOID_WALL_DAMAGE = 4.0F;
+    private static final float VOID_WALL_DAMAGE = 6.5F;
     private static final int CORRUPT_ATTEMPTS_PER_PLAYER = 56;
     private static final int MAX_CORRUPT_REPLACEMENTS_PER_TICK = 120;
 

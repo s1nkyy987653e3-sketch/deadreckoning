@@ -9,12 +9,12 @@ import net.minecraft.world.item.ItemStack;
  * inside both the Lobby Menu ([K]) and the World Setup screen!
  */
 public enum StarterKitPreset {
-    MINIMAL(0, "МИНИМУМ", "Ключ, кирка, 2 пайка, 2 брикета", 0xFF9AA5B4),
-    STANDARD(1, "СТАНДАРТ", "Ключ, кирка, револьвер + 18п, 2 инъект., 4 пайка", 0xFF55E088),
-    COMBAT(2, "БОЕВОЙ", "Дробовик + 24к, термотопор, броня (2/4), 3 инъект.", 0xFFFF6644),
-    ENGINEER(3, "ИНЖЕНЕР", "Револьвер + 18п, 14 лома, 1 ядро, 12 брик., 2 ячейки", 0xFFFFC844),
-    SCOUT(4, "РАЗВЕДЧИК", "ПП + 48п, электродубинка, 4 O₂, 8 флаеров, броня (2/4)", 0xFF46D4FF),
-    ARSENAL(5, "АРСЕНАЛ", "Винтовка + 40п, фулл броня Тир I, 20 лома, 2 ядра", 0xFFC86BFF);
+    MINIMAL(0, "МИНИМУМ", "Ключ, кирка, 1 паёк, 1 брикет", 0xFF9AA5B4),
+    STANDARD(1, "СТАНДАРТ", "Ближний бой, кирка, 1 инъект., 2 пайка, 2 лома", 0xFF55E088),
+    COMBAT(2, "БОЕВОЙ", "Револьвер + 10п, монтировка, нагрудник, 1 инъект.", 0xFFFF6644),
+    ENGINEER(3, "ИНЖЕНЕР", "Ключ, 8 лома, 6 брик., 1 ячейка, 1 инъект.", 0xFFFFC844),
+    SCOUT(4, "РАЗВЕДЧИК", "Револьвер + 12п, дубинка, 2 O₂, 5 флаеров, ботинки", 0xFF46D4FF),
+    ARSENAL(5, "АРСЕНАЛ", "Дробовик + 12к, термотопор, броня (2/4), 10 лома", 0xFFC86BFF);
 
     private final int index;
     private final String titleRu;
@@ -52,91 +52,81 @@ public enum StarterKitPreset {
             case MINIMAL -> {
                 give(player, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
                 give(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-                give(player, new ItemStack(ModItems.RATION_PACK.get(), 2));
-                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 2));
-                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+                give(player, new ItemStack(ModItems.RATION_PACK.get(), 1));
+                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 1));
                 if (isDispatcher) give(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
                 else give(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
             }
             case STANDARD -> {
                 give(player, new ItemStack(isDispatcher ? ModItems.WRENCH_BLADE.get() : ModItems.CROWBAR.get(), 1));
-                give(player, new ItemStack(ModItems.SCRAP_PISTOL.get(), 1));
                 give(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-                give(player, new ItemStack(ModItems.PISTOL_AMMO.get(), 18));
-                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 2));
-                give(player, new ItemStack(ModItems.RATION_PACK.get(), 4));
-                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), isDispatcher ? 6 : 3));
-                give(player, new ItemStack(ModItems.ABYSS_SCRAP.get(), 4));
+                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+                give(player, new ItemStack(ModItems.RATION_PACK.get(), 2));
+                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), isDispatcher ? 3 : 2));
+                give(player, new ItemStack(ModItems.ABYSS_SCRAP.get(), 2));
                 if (isDispatcher) {
                     give(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
                 } else {
-                    give(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 2));
-                    give(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
-                    give(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 12));
+                    give(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
+                    give(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 3));
+                    give(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 8));
                 }
                 if (isSolo) {
-                    give(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 4));
-                    give(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 12));
+                    give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+                    give(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 3));
+                    give(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 8));
                 }
             }
             case COMBAT -> {
-                give(player, new ItemStack(ModItems.TRENCH_SHOTGUN.get(), 1));
-                give(player, new ItemStack(ModItems.THERMAL_AXE.get(), 1));
+                give(player, new ItemStack(ModItems.SCRAP_PISTOL.get(), 1));
+                give(player, new ItemStack(ModItems.CROWBAR.get(), 1));
                 give(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-                give(player, new ItemStack(ModItems.SHOTGUN_SHELL.get(), 24));
-                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 3));
-                give(player, new ItemStack(ModItems.RATION_PACK.get(), 4));
-                give(player, new ItemStack(ModItems.RAIL_SCRAP_HELMET.get(), 1));
+                give(player, new ItemStack(ModItems.PISTOL_AMMO.get(), 10));
+                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+                give(player, new ItemStack(ModItems.RATION_PACK.get(), 2));
                 give(player, new ItemStack(ModItems.RAIL_SCRAP_CHESTPLATE.get(), 1));
                 if (isDispatcher) give(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
-                else give(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 2));
-                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 4));
+                else give(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1));
+                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 2));
             }
             case ENGINEER -> {
                 give(player, new ItemStack(ModItems.WRENCH_BLADE.get(), 1));
-                give(player, new ItemStack(ModItems.SCRAP_PISTOL.get(), 1));
                 give(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-                give(player, new ItemStack(ModItems.PISTOL_AMMO.get(), 18));
-                give(player, new ItemStack(ModItems.ABYSS_SCRAP.get(), 14));
-                give(player, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
-                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 12));
-                give(player, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 2));
+                give(player, new ItemStack(ModItems.ABYSS_SCRAP.get(), 8));
+                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 6));
+                give(player, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 1));
                 give(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
-                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 2));
-                give(player, new ItemStack(ModItems.RATION_PACK.get(), 4));
-                give(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 16));
+                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+                give(player, new ItemStack(ModItems.RATION_PACK.get(), 2));
+                give(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 12));
             }
             case SCOUT -> {
-                give(player, new ItemStack(ModItems.RAIL_SMG.get(), 1));
+                give(player, new ItemStack(ModItems.SCRAP_PISTOL.get(), 1));
                 give(player, new ItemStack(ModItems.SHOCK_BATON.get(), 1));
                 give(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-                give(player, new ItemStack(ModItems.PISTOL_AMMO.get(), 48));
-                give(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 4));
-                give(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 8));
-                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 2));
-                give(player, new ItemStack(ModItems.RATION_PACK.get(), 5));
-                give(player, new ItemStack(ModItems.RAIL_SCRAP_LEGGINGS.get(), 1));
+                give(player, new ItemStack(ModItems.PISTOL_AMMO.get(), 12));
+                give(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 2));
+                give(player, new ItemStack(ModItems.SIGNAL_FLARE.get(), 5));
+                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 1));
+                give(player, new ItemStack(ModItems.RATION_PACK.get(), 3));
                 give(player, new ItemStack(ModItems.RAIL_SCRAP_BOOTS.get(), 1));
-                give(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 20));
+                give(player, new ItemStack(ModItems.VIADUCT_MASONRY_ITEM.get(), 12));
                 if (isDispatcher) give(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
             }
             case ARSENAL -> {
-                give(player, new ItemStack(ModItems.ABYSS_RIFLE.get(), 1));
+                give(player, new ItemStack(ModItems.TRENCH_SHOTGUN.get(), 1));
                 give(player, new ItemStack(ModItems.THERMAL_AXE.get(), 1));
                 give(player, new ItemStack(ModItems.RIVET_PICK.get(), 1));
-                give(player, new ItemStack(ModItems.RIFLE_AMMO.get(), 40));
-                give(player, new ItemStack(ModItems.ATT_HOLO_SIGHT.get(), 1));
+                give(player, new ItemStack(ModItems.SHOTGUN_SHELL.get(), 12));
                 give(player, new ItemStack(ModItems.RAIL_SCRAP_HELMET.get(), 1));
                 give(player, new ItemStack(ModItems.RAIL_SCRAP_CHESTPLATE.get(), 1));
-                give(player, new ItemStack(ModItems.RAIL_SCRAP_LEGGINGS.get(), 1));
-                give(player, new ItemStack(ModItems.RAIL_SCRAP_BOOTS.get(), 1));
-                give(player, new ItemStack(ModItems.ABYSS_SCRAP.get(), 20));
-                give(player, new ItemStack(ModItems.ABYSS_CORE.get(), 2));
-                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 16));
-                give(player, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 2));
-                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 4));
-                give(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 3));
-                give(player, new ItemStack(ModItems.RATION_PACK.get(), 6));
+                give(player, new ItemStack(ModItems.ABYSS_SCRAP.get(), 10));
+                give(player, new ItemStack(ModItems.ABYSS_CORE.get(), 1));
+                give(player, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 8));
+                give(player, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), 1));
+                give(player, new ItemStack(ModItems.MED_INJECTOR.get(), 2));
+                give(player, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 2));
+                give(player, new ItemStack(ModItems.RATION_PACK.get(), 4));
                 give(player, new ItemStack(ModItems.SKY_SHIELD_VISOR.get(), 1));
             }
         }

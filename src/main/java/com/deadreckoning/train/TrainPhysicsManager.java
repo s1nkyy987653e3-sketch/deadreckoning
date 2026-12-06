@@ -386,7 +386,7 @@ public final class TrainPhysicsManager {
             }
         }
 
-        // Finite Map Mode — Check Final Extraction Victory!
+        // Finite Map Mode — Check Final Extraction Victory + Launch Full Voiced Ending Cutscene!
         if (!state.isInfiniteMode() && !state.isVictoryReached()
                 && state.getDistanceTraveled() >= state.getTargetDistanceMeters()) {
             state.setVictoryReached(true);
@@ -395,23 +395,28 @@ public final class TrainPhysicsManager {
             vel = 0.0F;
             VoidWallSavedData wall = VoidWallSavedData.get(level);
             wall.stop();
-            for (ServerPlayer sp : level.players()) {
+            int dist = state.getDistanceTraveled();
+            int target = state.getTargetDistanceMeters();
+            String diffTitle = state.getDifficulty().getTitleRu();
+            int crew = Math.max(1, level.getServer().getPlayerCount());
+            com.deadreckoning.network.PlayEndingCutscenePacket cutscenePkt =
+                    new com.deadreckoning.network.PlayEndingCutscenePacket(dist, target, diffTitle, crew);
+            for (ServerPlayer sp : level.getServer().getPlayerList().getPlayers()) {
                 sp.sendSystemMessage(Component.literal(""));
                 sp.sendSystemMessage(Component.literal("════════════════════════════════════════════")
                         .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
                 sp.sendSystemMessage(Component.literal("  ★ ПОБЕДА! СТАНЦИЯ ЭВАКУАЦИИ ДОСТИГНУТА! ★")
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-                sp.sendSystemMessage(Component.literal("  Пройдено: " + state.getDistanceTraveled()
-                        + " м из " + state.getTargetDistanceMeters() + " м · Стена Пустоты остановлена!")
+                sp.sendSystemMessage(Component.literal("  Пройдено: " + dist
+                        + " м из " + target + " м · Стена Пустоты остановлена!")
                         .withStyle(ChatFormatting.AQUA));
-                sp.sendSystemMessage(Component.literal("  Нажмите [K] чтобы начать новый рейс (с восстановлением карты).")
+                sp.sendSystemMessage(Component.literal("  Повторить финал: /dr_ending · Новый рейс: [K]")
                         .withStyle(ChatFormatting.GRAY));
                 sp.sendSystemMessage(Component.literal("════════════════════════════════════════════")
                         .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
-                sp.displayClientMessage(Component.literal("★ ПОБЕДА! ФИНИШ " + state.getTargetDistanceMeters() + " м ДОСТИГНУТ!")
-                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
-                sp.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1.0F, 1.0F);
-                sp.playNotifySound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.AMBIENT, 0.85F, 1.1F);
+                // Quiet brake steam release so the calm tired ending narration starts cleanly!
+                sp.playNotifySound(SoundEvents.FIRE_EXTINGUISH, SoundSource.AMBIENT, 0.35F, 0.55F);
+                ModNetwork.sendToPlayer(sp, cutscenePkt);
             }
             com.deadreckoning.lobby.LobbyManager.syncLobbyToAll(level.getServer());
         }
@@ -420,12 +425,12 @@ public final class TrainPhysicsManager {
 
         // Fuel burn + Rail Tick siphon + Boiler damage penalty + Boiler upgrade savings + difficulty scaling
         if ((throttle != 0 && hasFuel) || (latched > 0 && hasFuel)) {
-            float dmgPenalty = boilerHp < 35 ? 1.38F : 1.0F;
+            float dmgPenalty = boilerHp < 35 ? 1.45F : 1.0F;
             float diffBurn = state.getDifficulty().getFuelBurnMult();
             float baseBurn = throttle != 0
-                    ? (0.045F + Math.abs(throttle) * 0.040F) * state.getBoilerFuelBurnMultiplier() * dmgPenalty * diffBurn
+                    ? (0.060F + Math.abs(throttle) * 0.052F) * state.getBoilerFuelBurnMultiplier() * dmgPenalty * diffBurn
                     : 0.0F;
-            float tickBurn = latched * 0.065F * diffBurn;
+            float tickBurn = latched * 0.095F * diffBurn;
             float burnAcc = state.getFuelBurnAccumulator() + baseBurn + tickBurn;
             if (burnAcc >= 1.0F) {
                 int used = (int) burnAcc;

@@ -61,37 +61,37 @@ public class FirearmItem extends Item {
 
     public int getEffectiveMagSize(ItemStack stack) {
         int base = gunType.getMagSize();
-        return hasAttachment(stack, GunAttachment.EXT_MAG) ? Math.round(base * 1.5F) : base;
+        return hasAttachment(stack, GunAttachment.EXT_MAG) ? Math.max(base + 1, Math.round(base * 1.35F)) : base;
     }
 
     public float getEffectiveDamage(ItemStack stack) {
         float base = gunType.getDamagePerPellet();
-        if (hasAttachment(stack, GunAttachment.HEAVY_BARREL)) base *= 1.25F;
+        if (hasAttachment(stack, GunAttachment.HEAVY_BARREL)) base *= 1.18F;
         if (hasAttachment(stack, GunAttachment.INCENDIARY_MOD)) {
-            base += (gunType.getPellets() > 1 ? 0.5F : 2.5F);
+            base += (gunType.getPellets() > 1 ? 0.35F : 1.5F);
         }
         return base;
     }
 
     public int getEffectiveCooldown(ItemStack stack) {
         int base = gunType.getCooldownTicks();
-        return hasAttachment(stack, GunAttachment.COMPENSATOR) ? Math.max(2, Math.round(base * 0.70F)) : base;
+        return hasAttachment(stack, GunAttachment.COMPENSATOR) ? Math.max(2, Math.round(base * 0.80F)) : base;
     }
 
     public float getEffectiveSpread(ItemStack stack) {
         float base = gunType.getSpreadDeg();
-        if (hasAttachment(stack, GunAttachment.HOLO_SIGHT)) base *= 0.55F;
+        if (hasAttachment(stack, GunAttachment.HOLO_SIGHT)) base *= 0.65F;
         return base;
     }
 
     public float getEffectiveSpeed(ItemStack stack) {
         float base = gunType.getBulletSpeed();
-        return hasAttachment(stack, GunAttachment.HEAVY_BARREL) ? base * 1.18F : base;
+        return hasAttachment(stack, GunAttachment.HEAVY_BARREL) ? base * 1.14F : base;
     }
 
     public float getEffectiveRecoil(ItemStack stack) {
         float base = gunType.getRecoilDeg();
-        return hasAttachment(stack, GunAttachment.COMPENSATOR) ? base * 0.62F : base;
+        return hasAttachment(stack, GunAttachment.COMPENSATOR) ? base * 0.72F : base;
     }
 
     public int getLoadedAmmo(ItemStack stack) {

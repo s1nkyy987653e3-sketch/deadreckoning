@@ -3,6 +3,7 @@ package com.deadreckoning.client;
 import com.deadreckoning.network.CassetteAudioPacket;
 import com.deadreckoning.network.LobbyActionPacket;
 import com.deadreckoning.network.ModNetwork;
+import com.deadreckoning.network.PlayEndingCutscenePacket;
 import com.deadreckoning.network.SyncLobbyStatePacket;
 import com.deadreckoning.network.SyncPlayerRolePacket;
 import com.deadreckoning.network.SyncSonarDataPacket;
@@ -97,6 +98,19 @@ public final class ClientPacketHandlers {
         if (mc.player != null) {
             SmoothTrainClientHandler.stopAll();
             mc.setScreen(new WorldWarmupScreen(true));
+        }
+    }
+
+    public static void startEndingCutscene(PlayEndingCutscenePacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            SmoothTrainClientHandler.stopAll();
+            mc.setScreen(new EndingCutsceneScreen(
+                    packet.getDistanceMeters(),
+                    packet.getTargetMeters(),
+                    packet.getDifficultyLabel(),
+                    packet.getCrewCount()
+            ));
         }
     }
 }

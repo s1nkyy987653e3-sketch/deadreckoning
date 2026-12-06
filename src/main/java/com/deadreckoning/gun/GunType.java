@@ -12,33 +12,33 @@ import java.util.function.Supplier;
 public enum GunType {
     SCRAP_PISTOL(
             0, "Револьвер «Шлак-6»", "ОГНЕСТРЕЛ · ТИР I", ChatFormatting.YELLOW,
-            7.5F, 1, 8, 6, 1.8F, 4.2F, 1.8F, 24,
+            6.0F, 1, 11, 6, 2.2F, 4.0F, 2.2F, 30,
             ModItems.PISTOL_AMMO, "9мм", 0xFFFFD866, 1.45F, false,
-            ModItems.SCRAP_PISTOL, 5, 0, 0
+            ModItems.SCRAP_PISTOL, 8, 0, 0
     ),
     TRENCH_SHOTGUN(
             1, "Дробовик «Виадук-12»", "ОГНЕСТРЕЛ · ТИР I", ChatFormatting.GOLD,
-            3.4F, 6, 18, 6, 7.2F, 3.8F, 4.0F, 36,
+            2.6F, 6, 23, 5, 8.2F, 3.6F, 4.8F, 44,
             ModItems.SHOTGUN_SHELL, "12к дробь", 0xFFFF8833, 0.72F, false,
-            ModItems.TRENCH_SHOTGUN, 9, 0, 0
+            ModItems.TRENCH_SHOTGUN, 14, 1, 0
     ),
     RAIL_SMG(
             2, "ПП «Импульс-С»", "ОГНЕСТРЕЛ · ТИР I", ChatFormatting.AQUA,
-            4.8F, 1, 3, 24, 3.6F, 4.4F, 1.1F, 30,
+            3.4F, 1, 4, 20, 4.4F, 4.2F, 1.4F, 36,
             ModItems.PISTOL_AMMO, "9мм", 0xFF7CEEFF, 1.75F, false,
-            ModItems.RAIL_SMG, 10, 1, 0
+            ModItems.RAIL_SMG, 14, 2, 0
     ),
     ABYSS_RIFLE(
             3, "Винтовка «АК-1047»", "ОГНЕСТРЕЛ · ТИР II", ChatFormatting.RED,
-            9.5F, 1, 5, 20, 1.4F, 5.2F, 1.9F, 34,
+            7.0F, 1, 7, 18, 1.8F, 5.0F, 2.4F, 42,
             ModItems.RIFLE_AMMO, "7.62мм", 0xFFFFB244, 1.05F, false,
-            ModItems.ABYSS_RIFLE, 10, 3, 1
+            ModItems.ABYSS_RIFLE, 16, 4, 2
     ),
     PLASMA_CARBINE(
             4, "Карабин «Разлом»", "ПЛАЗМА · ТИР II", ChatFormatting.LIGHT_PURPLE,
-            14.5F, 1, 8, 12, 0.7F, 5.6F, 1.2F, 38,
+            11.0F, 1, 11, 10, 0.9F, 5.4F, 1.6F, 48,
             ModItems.PLASMA_CELL, "Плазма", 0xFFCE6BFF, 1.90F, true,
-            ModItems.PLASMA_CARBINE, 8, 5, 2
+            ModItems.PLASMA_CARBINE, 14, 6, 3
     );
 
     private final int index;

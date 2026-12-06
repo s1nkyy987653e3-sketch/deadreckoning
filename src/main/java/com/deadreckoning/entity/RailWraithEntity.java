@@ -34,17 +34,17 @@ public class RailWraithEntity extends Monster implements RangedAttackMob {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 20.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.22D)
-                .add(Attributes.ATTACK_DAMAGE, 3.0D)
-                .add(Attributes.ARMOR, 1.0D)
-                .add(Attributes.FOLLOW_RANGE, 28.0D);
+                .add(Attributes.MAX_HEALTH, 32.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.24D)
+                .add(Attributes.ATTACK_DAMAGE, 5.0D)
+                .add(Attributes.ARMOR, 2.0D)
+                .add(Attributes.FOLLOW_RANGE, 34.0D);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new RangedAttackGoal(this, 1.0D, 58, 18.0F));
+        this.goalSelector.addGoal(2, new RangedAttackGoal(this, 1.05D, 42, 22.0F));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.72D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 14.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));

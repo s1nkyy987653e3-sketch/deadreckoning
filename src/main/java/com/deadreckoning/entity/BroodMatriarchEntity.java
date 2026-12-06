@@ -41,18 +41,18 @@ public class BroodMatriarchEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 58.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.23D)
-                .add(Attributes.ATTACK_DAMAGE, 4.5D)
-                .add(Attributes.ARMOR, 3.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.55D)
-                .add(Attributes.FOLLOW_RANGE, 26.0D);
+                .add(Attributes.MAX_HEALTH, 96.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.25D)
+                .add(Attributes.ATTACK_DAMAGE, 8.0D)
+                .add(Attributes.ARMOR, 5.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.70D)
+                .add(Attributes.FOLLOW_RANGE, 32.0D);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.18D, true));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.24D, true));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.80D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));

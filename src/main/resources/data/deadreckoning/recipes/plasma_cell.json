@@ -9,6 +9,12 @@
       "item": "deadreckoning:abyss_scrap"
     },
     {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    {
+      "item": "deadreckoning:coal_briquette"
+    },
+    {
       "item": "deadreckoning:coal_briquette"
     },
     {
@@ -17,6 +23,6 @@
   ],
   "result": {
     "item": "deadreckoning:plasma_cell",
-    "count": 10
+    "count": 6
   }
 }

@@ -13,13 +13,13 @@ import net.minecraft.world.entity.monster.Monster;
  * Mobs become noticeably tougher and hit harder in deep sectors while always remaining killable.
  */
 public final class MobScalingHelper {
-    public static final int METERS_PER_TIER = 220;
-    public static final int MAX_TIER = 6;
+    public static final int METERS_PER_TIER = 160;
+    public static final int MAX_TIER = 7;
 
-    private static final double[] HP_MULT = {1.00D, 1.10D, 1.22D, 1.34D, 1.48D, 1.62D, 1.76D};
-    private static final double[] DMG_MULT = {1.00D, 1.08D, 1.16D, 1.24D, 1.32D, 1.40D, 1.48D};
-    private static final double[] SPD_MULT = {1.00D, 1.02D, 1.04D, 1.06D, 1.07D, 1.08D, 1.10D};
-    private static final String[] ROMAN = {"", "II", "III", "IV", "V", "VI", "MAX"};
+    private static final double[] HP_MULT  = {1.00D, 1.16D, 1.34D, 1.54D, 1.76D, 1.98D, 2.22D, 2.45D};
+    private static final double[] DMG_MULT = {1.00D, 1.11D, 1.22D, 1.34D, 1.46D, 1.59D, 1.72D, 1.85D};
+    private static final double[] SPD_MULT = {1.00D, 1.03D, 1.05D, 1.08D, 1.10D, 1.12D, 1.14D, 1.16D};
+    private static final String[] ROMAN    = {"", "II", "III", "IV", "V", "VI", "VII", "MAX"};
 
     private static final String TAG_SCALED_TIER = "dr_scaled_tier";
 
@@ -66,7 +66,7 @@ public final class MobScalingHelper {
 
         AttributeInstance armor = mob.getAttribute(Attributes.ARMOR);
         if (armor != null && tier > 0) {
-            armor.setBaseValue(Math.min(10.0D, armor.getBaseValue() + tier * 0.75D));
+            armor.setBaseValue(Math.min(14.0D, armor.getBaseValue() + tier * 1.2D));
         }
 
         if (tier > 0) {

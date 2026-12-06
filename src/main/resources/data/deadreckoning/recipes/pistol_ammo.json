@@ -9,11 +9,17 @@
       "item": "deadreckoning:abyss_scrap"
     },
     {
+      "item": "deadreckoning:abyss_scrap"
+    },
+    {
+      "item": "deadreckoning:coal_briquette"
+    },
+    {
       "item": "deadreckoning:coal_briquette"
     }
   ],
   "result": {
     "item": "deadreckoning:pistol_ammo",
-    "count": 18
+    "count": 10
   }
 }

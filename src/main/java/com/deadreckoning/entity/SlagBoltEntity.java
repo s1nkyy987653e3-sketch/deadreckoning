@@ -60,12 +60,18 @@ public class SlagBoltEntity extends ThrowableProjectile {
             Entity target = result.getEntity();
             Entity owner = this.getOwner();
             if (target != owner && target instanceof LivingEntity living) {
-                if (owner instanceof LivingEntity ownerLiving) {
-                    living.hurt(this.damageSources().mobProjectile(this, ownerLiving), 2.8F);
-                } else {
-                    living.hurt(this.damageSources().magic(), 2.8F);
+                float boltDmg = 5.2F;
+                if (owner instanceof net.minecraft.world.entity.monster.Monster monster) {
+                    boltDmg *= com.deadreckoning.world.MobScalingHelper.getProjectileDamageMult(
+                            com.deadreckoning.world.MobScalingHelper.getTier(monster));
                 }
-                living.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false, true));
+                if (owner instanceof LivingEntity ownerLiving) {
+                    living.hurt(this.damageSources().mobProjectile(this, ownerLiving), boltDmg);
+                } else {
+                    living.hurt(this.damageSources().magic(), boltDmg);
+                }
+                living.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 65, 0, false, false, true));
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, false, true));
             }
             this.level().playSound(null, this.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.5F, 1.3F);
             this.discard();

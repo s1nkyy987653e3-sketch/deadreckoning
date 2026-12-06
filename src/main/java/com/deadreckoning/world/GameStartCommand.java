@@ -17,12 +17,52 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 public final class GameStartCommand {
-    public static final double DEFAULT_QUICKSTART_WALL_SPEED = 0.65D;
+    public static final double DEFAULT_QUICKSTART_WALL_SPEED = 0.85D;
 
     private GameStartCommand() {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        // /dr_ending [all] — replays the full voiced Russian Ending Lore Cutscene mini-film!
+        dispatcher.register(
+                Commands.literal("dr_ending")
+                        .executes(ctx -> {
+                            CommandSourceStack src = ctx.getSource();
+                            ServerLevel arena = LobbyManager.getArenaLevel(src.getServer());
+                            GameStateSavedData gs = GameStateSavedData.get(arena);
+                            int dist = Math.max(gs.getDistanceTraveled(), gs.getTargetDistanceMeters());
+                            com.deadreckoning.network.PlayEndingCutscenePacket pkt =
+                                    new com.deadreckoning.network.PlayEndingCutscenePacket(
+                                            dist, gs.getTargetDistanceMeters(),
+                                            gs.getDifficulty().getTitleRu(),
+                                            Math.max(1, src.getServer().getPlayerCount()));
+                            if (src.getEntity() instanceof ServerPlayer sp) {
+                                com.deadreckoning.network.ModNetwork.sendToPlayer(sp, pkt);
+                                return 1;
+                            }
+                            for (ServerPlayer sp : src.getServer().getPlayerList().getPlayers()) {
+                                com.deadreckoning.network.ModNetwork.sendToPlayer(sp, pkt);
+                            }
+                            return 1;
+                        })
+                        .then(Commands.literal("all")
+                                .executes(ctx -> {
+                                    CommandSourceStack src = ctx.getSource();
+                                    ServerLevel arena = LobbyManager.getArenaLevel(src.getServer());
+                                    GameStateSavedData gs = GameStateSavedData.get(arena);
+                                    int dist = Math.max(gs.getDistanceTraveled(), gs.getTargetDistanceMeters());
+                                    com.deadreckoning.network.PlayEndingCutscenePacket pkt =
+                                            new com.deadreckoning.network.PlayEndingCutscenePacket(
+                                                    dist, gs.getTargetDistanceMeters(),
+                                                    gs.getDifficulty().getTitleRu(),
+                                                    Math.max(1, src.getServer().getPlayerCount()));
+                                    for (ServerPlayer sp : src.getServer().getPlayerList().getPlayers()) {
+                                        com.deadreckoning.network.ModNetwork.sendToPlayer(sp, pkt);
+                                    }
+                                    return 1;
+                                }))
+        );
+
         // /dr_lobby — works for any player (permission 0) to teleport back to the start lobby!
         dispatcher.register(
                 Commands.literal("dr_lobby")

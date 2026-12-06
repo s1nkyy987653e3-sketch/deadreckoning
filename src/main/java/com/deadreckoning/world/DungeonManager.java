@@ -282,36 +282,38 @@ public final class DungeonManager {
         placeExitPortal(level, new BlockPos(ox, oy + 1, oz), id, type, entrancePos);
         placeExitPortal(level, new BlockPos(vault.cx(), oy + 1, vault.z2() - 2), id, type, entrancePos);
 
-        // PASS 4: Interior randomized props, rich loot & enemies per room
+        // PASS 4: Interior randomized props, balanced tiered loot & dangerous enemies per room
         float lootMult = GameStateSavedData.get(level).getEffectiveLootMult();
         for (Room r : rooms) {
             if ("ENTRY".equals(r.role())) {
-                placeSupplyLocker(level, new BlockPos(r.x1() + 1, oy + 1, r.z1() + 2), Direction.EAST, type, tier, false, false, lootMult, rng);
+                placeSupplyLocker(level, new BlockPos(r.x1() + 1, oy + 1, r.z1() + 2), Direction.EAST, type, tier, false, false, lootMult * 0.75F, rng);
                 continue;
             }
             decorateRoomProps(level, r, pal, type, rng);
             switch (r.role()) {
                 case "COMBAT" -> {
                     placeSupplyLocker(level, new BlockPos(r.x2() - 1, oy + 1, r.cz()), Direction.WEST, type, tier, false, false, lootMult, rng);
-                    spawnRoomMobs(level, r, type, tier, false, rng, 2 + rng.nextInt(2));
+                    spawnRoomMobs(level, r, type, tier, false, rng, 3 + rng.nextInt(3));
                 }
                 case "HAZARD" -> {
                     placeSupplyLocker(level, new BlockPos(r.x1() + 1, oy + 1, r.cz()), Direction.EAST, type, tier, false, false, lootMult, rng);
-                    placeCargoCrate(level, new BlockPos(r.x2() - 1, oy + 1, r.z2() - 2), type, tier, false, lootMult, rng);
-                    spawnRoomMobs(level, r, type, tier, false, rng, 2 + rng.nextInt(2));
+                    if (rng.nextBoolean()) {
+                        placeCargoCrate(level, new BlockPos(r.x2() - 1, oy + 1, r.z2() - 2), type, tier, false, lootMult, rng);
+                    }
+                    spawnRoomMobs(level, r, type, tier, false, rng, 3 + rng.nextInt(3));
                 }
                 case "STORAGE", "HUB" -> {
-                    placeSupplyLocker(level, new BlockPos(r.x1() + 1, oy + 1, r.z2() - 2), Direction.SOUTH, type, tier, true, false, lootMult, rng);
+                    placeSupplyLocker(level, new BlockPos(r.x1() + 1, oy + 1, r.z2() - 2), Direction.SOUTH, type, tier, false, false, lootMult, rng);
                     placeCargoCrate(level, new BlockPos(r.x2() - 1, oy + 1, r.z1() + 2), type, tier, false, lootMult, rng);
-                    spawnRoomMobs(level, r, type, tier, false, rng, 2);
+                    spawnRoomMobs(level, r, type, tier, false, rng, 3 + rng.nextInt(2));
                 }
                 case "VAULT" -> {
-                    // Rich treasure cache + guardian mini-boss!
+                    // Rewarding treasure cache guarded by mini-boss + escort squad!
                     placeSupplyLocker(level, new BlockPos(r.cx() - 2, oy + 1, r.z2() - 3), Direction.NORTH, type, tier + 1, true, false, lootMult, rng);
                     placeSupplyLocker(level, new BlockPos(r.cx() + 2, oy + 1, r.z2() - 3), Direction.NORTH, type, tier + 1, true, false, lootMult, rng);
-                    placeCargoCrate(level, new BlockPos(r.cx(), oy + 1, r.z2() - 4), type, tier + 1, true, lootMult, rng);
+                    placeCargoCrate(level, new BlockPos(r.cx(), oy + 1, r.z2() - 4), type, tier + 1, false, lootMult, rng);
                     spawnMiniGuardian(level, new BlockPos(r.cx(), oy + 1, r.cz()), type, tier, rng);
-                    spawnRoomMobs(level, r, type, tier, false, rng, 2);
+                    spawnRoomMobs(level, r, type, tier, false, rng, 3 + rng.nextInt(2));
                 }
             }
         }
@@ -454,8 +456,8 @@ public final class DungeonManager {
         decorateRoomProps(level, westBarracks, pal, type, rng);
         decorateRoomProps(level, eastGenerator, pal, type, rng);
 
-        // POPULATE HUGE MEGA-DUNGEON LOOT!
-        float lootMult = GameStateSavedData.get(level).getEffectiveLootMult() * 1.30F;
+        // POPULATE REWARDING MEGA-DUNGEON LOOT!
+        float lootMult = GameStateSavedData.get(level).getEffectiveLootMult() * 1.10F;
         // Entry supply kit
         placeSupplyLocker(level, new BlockPos(ox - 3, oy + 1, oz + 4), Direction.EAST, type, tier, false, false, lootMult, rng);
         // West Armory (guns, ammo, attachments!)
@@ -477,15 +479,17 @@ public final class DungeonManager {
         }
         placeCargoCrate(level, new BlockPos(ox, oy + 1, bossSanctum.z2() - 5), type, tier + 2, true, lootMult, rng);
 
-        // SPAWN BALANCED GARRISON + NAMED DUNGEON BOSS!
-        spawnRoomMobs(level, atrium, type, tier, true, rng, 3);
-        spawnRoomMobs(level, westArmory, type, tier, true, rng, 2);
-        spawnRoomMobs(level, eastArchive, type, tier, true, rng, 2);
-        spawnRoomMobs(level, westBarracks, type, tier, true, rng, 2);
-        spawnRoomMobs(level, eastGenerator, type, tier, true, rng, 2);
-        spawnRoomMobs(level, upperCommand, type, tier, true, rng, 2);
+        // SPAWN FORMIDABLE MEGA-DUNGEON GARRISON + NAMED BOSS & BODYGUARDS!
+        spawnRoomMobs(level, atrium, type, tier, true, rng, 5);
+        spawnRoomMobs(level, westArmory, type, tier, true, rng, 4);
+        spawnRoomMobs(level, eastArchive, type, tier, true, rng, 4);
+        spawnRoomMobs(level, westBarracks, type, tier, true, rng, 4);
+        spawnRoomMobs(level, eastGenerator, type, tier, true, rng, 4);
+        spawnRoomMobs(level, upperCommand, type, tier, true, rng, 4);
+        spawnMiniGuardian(level, new BlockPos(ox - 5, oy + 1, oz + 20), type, tier, rng);
         spawnMegaBoss(level, new BlockPos(ox, oy + 1, oz + 61), type, tier);
-        spawnRoomMobs(level, bossSanctum, type, tier, false, rng, 2);
+        spawnMiniGuardian(level, new BlockPos(ox - 4, oy + 1, oz + 58), type, tier, rng);
+        spawnRoomMobs(level, bossSanctum, type, tier, true, rng, 4);
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -707,52 +711,55 @@ public final class DungeonManager {
     private static void fillLoot(Container c, DungeonType type, int tier, boolean vault, boolean mega,
                                  float mult, RandomSource rng) {
         int slot = 0;
-        int scrap = Math.max(3, Math.round((4 + tier * 2 + (vault ? 5 : 0) + (mega ? 6 : 0)) * mult));
-        slot = put(c, slot, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.min(32, scrap)));
+        int scrap = Math.max(2, Math.round((2 + tier + (vault ? 3 : 0) + (mega ? 5 : 0)) * mult));
+        slot = put(c, slot, new ItemStack(ModItems.ABYSS_SCRAP.get(), Math.min(20, scrap)));
 
-        int coal = Math.max(2, Math.round((3 + rng.nextInt(5) + (type == DungeonType.REACTOR_VAULT ? 5 : 0)) * mult));
-        slot = put(c, slot, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.min(28, coal)));
+        int coal = Math.max(1, Math.round((2 + rng.nextInt(3) + (type == DungeonType.REACTOR_VAULT ? 3 : 0)) * mult));
+        slot = put(c, slot, new ItemStack(ModItems.COAL_BRIQUETTE.get(), Math.min(18, coal)));
 
-        if (vault || tier >= 2 || rng.nextFloat() < 0.55F) {
-            int alloy = Math.max(1, Math.round((1 + tier / 2 + (vault ? 1 : 0) + (mega ? 3 : 0)) * mult));
-            slot = put(c, slot, new ItemStack(ModItems.ABYSS_ALLOY.get(), Math.min(12, alloy)));
+        if (mega || (vault && rng.nextFloat() < 0.70F) || (tier >= 2 && rng.nextFloat() < 0.30F)) {
+            int alloy = Math.max(1, Math.round((1 + (mega ? 2 : 0) + (tier >= 4 ? 1 : 0)) * mult));
+            slot = put(c, slot, new ItemStack(ModItems.ABYSS_ALLOY.get(), Math.min(8, alloy)));
         }
-        if (vault || mega || rng.nextFloat() < 0.35F) {
-            int cores = mega ? (2 + rng.nextInt(2)) : (vault ? 1 + rng.nextInt(2) : 1);
+        if (mega || (vault && rng.nextFloat() < 0.48F) || rng.nextFloat() < 0.14F) {
+            int cores = mega ? (1 + rng.nextInt(2)) : 1;
             slot = put(c, slot, new ItemStack(ModItems.ABYSS_CORE.get(), cores));
         }
 
-        // Healing, fuel cells, O2, rations
-        slot = put(c, slot, new ItemStack(ModItems.MED_INJECTOR.get(), mega ? 3 : (vault ? 2 : 1 + rng.nextInt(2))));
-        slot = put(c, slot, new ItemStack(ModItems.RATION_PACK.get(), 2 + rng.nextInt(4)));
-        if (vault || type == DungeonType.REACTOR_VAULT || rng.nextFloat() < 0.45F) {
-            slot = put(c, slot, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), mega ? 3 : 1 + rng.nextInt(2)));
+        // Scarce meaningful healing, fuel cells, O2, rations
+        if (mega || vault || rng.nextFloat() < 0.50F) {
+            slot = put(c, slot, new ItemStack(ModItems.MED_INJECTOR.get(), mega ? 2 : 1));
         }
-        if (rng.nextFloat() < 0.50F) {
-            slot = put(c, slot, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1 + rng.nextInt(3)));
+        slot = put(c, slot, new ItemStack(ModItems.RATION_PACK.get(), 1 + rng.nextInt(3)));
+        if (mega || (vault && rng.nextFloat() < 0.65F) || (type == DungeonType.REACTOR_VAULT && rng.nextFloat() < 0.50F)) {
+            slot = put(c, slot, new ItemStack(ModItems.REFINED_FUEL_CELL.get(), mega ? 2 : 1));
+        }
+        if (rng.nextFloat() < 0.38F) {
+            slot = put(c, slot, new ItemStack(ModItems.OXYGEN_CANISTER.get(), 1 + rng.nextInt(2)));
         }
 
-        // Ammo drops (abundant in every dungeon, HUGE in Armory Bunkers!)
-        int ammoRolls = (type == DungeonType.ARMORY_BUNKER ? 2 : 1) + (vault ? 1 : 0);
+        // Tactical ammo drops (every shot counts; Armory Bunkers stay prime targets!)
+        int ammoRolls = (type == DungeonType.ARMORY_BUNKER ? 2 : 1) + (mega ? 1 : 0);
         for (int i = 0; i < ammoRolls; i++) {
+            if (!vault && !mega && i > 0 && rng.nextFloat() > 0.50F) continue;
             int roll = rng.nextInt(tier >= 2 || type == DungeonType.VOID_LAB ? 4 : 3);
             ItemStack ammo = switch (roll) {
-                case 0 -> new ItemStack(ModItems.PISTOL_AMMO.get(), Math.min(48, Math.round((12 + rng.nextInt(14)) * mult)));
-                case 1 -> new ItemStack(ModItems.SHOTGUN_SHELL.get(), Math.min(36, Math.round((8 + rng.nextInt(10)) * mult)));
-                case 2 -> new ItemStack(ModItems.RIFLE_AMMO.get(), Math.min(40, Math.round((10 + rng.nextInt(12)) * mult)));
-                default -> new ItemStack(ModItems.PLASMA_CELL.get(), Math.min(24, Math.round((6 + rng.nextInt(8)) * mult)));
+                case 0 -> new ItemStack(ModItems.PISTOL_AMMO.get(), Math.max(4, Math.min(24, Math.round((6 + rng.nextInt(7)) * mult))));
+                case 1 -> new ItemStack(ModItems.SHOTGUN_SHELL.get(), Math.max(3, Math.min(18, Math.round((4 + rng.nextInt(5)) * mult))));
+                case 2 -> new ItemStack(ModItems.RIFLE_AMMO.get(), Math.max(4, Math.min(22, Math.round((5 + rng.nextInt(6)) * mult))));
+                default -> new ItemStack(ModItems.PLASMA_CELL.get(), Math.max(2, Math.min(14, Math.round((3 + rng.nextInt(4)) * mult))));
             };
             slot = put(c, slot, ammo);
         }
 
-        // Guaranteed Weapons (Melee OR Firearm) scaling smoothly with tier & vault/mega!
-        if (vault || mega || type == DungeonType.ARMORY_BUNKER || rng.nextFloat() < 0.45F) {
+        // Tiered Weapons (Guaranteed in Mega Vaults & high chance in Vaults/Armories — earned, not spammed!)
+        if (mega || (vault && rng.nextFloat() < 0.62F) || (type == DungeonType.ARMORY_BUNKER && rng.nextFloat() < 0.38F) || rng.nextFloat() < 0.14F) {
             Item weapon = pickTieredWeapon(type, tier + (mega ? 1 : 0), rng);
             slot = put(c, slot, new ItemStack(weapon, 1));
         }
 
-        // Guaranteed Weapon Attachment in vaults, armories & mega chests!
-        if (vault || mega || (type == DungeonType.ARMORY_BUNKER && rng.nextFloat() < 0.65F) || rng.nextFloat() < 0.28F) {
+        // Weapon Attachments (High value prizes in vaults, armories & mega chests!)
+        if (mega || (vault && rng.nextFloat() < 0.48F) || (type == DungeonType.ARMORY_BUNKER && rng.nextFloat() < 0.32F) || rng.nextFloat() < 0.10F) {
             Item[] atts = {
                     ModItems.ATT_HOLO_SIGHT.get(), ModItems.ATT_HEAVY_BARREL.get(),
                     ModItems.ATT_EXT_MAG.get(), ModItems.ATT_COMPENSATOR.get(), ModItems.ATT_INCENDIARY_MOD.get()
@@ -761,9 +768,9 @@ public final class DungeonManager {
             slot = put(c, slot, new ItemStack(atts[rng.nextInt(maxAtt)], 1));
         }
 
-        // Guaranteed Armor drops (Tier I Rail-Scrap early -> Tier II Abyss-Exo in deep / Mega vaults!)
-        if (vault || mega || rng.nextFloat() < 0.38F) {
-            boolean exo = mega || tier >= 3 || (vault && tier >= 2 && rng.nextFloat() < 0.55F);
+        // Tiered Armor drops (Tier I Rail-Scrap -> Tier II Abyss-Exo in deep / Mega vaults!)
+        if (mega || (vault && rng.nextFloat() < 0.50F) || rng.nextFloat() < 0.14F) {
+            boolean exo = (mega && (tier >= 1 || rng.nextFloat() < 0.65F)) || tier >= 4 || (vault && tier >= 3 && rng.nextFloat() < 0.45F);
             Item[] pool = exo
                     ? new Item[]{ModItems.ABYSS_EXO_HELMET.get(), ModItems.ABYSS_EXO_CHESTPLATE.get(), ModItems.ABYSS_EXO_LEGGINGS.get(), ModItems.ABYSS_EXO_BOOTS.get()}
                     : new Item[]{ModItems.RAIL_SCRAP_HELMET.get(), ModItems.RAIL_SCRAP_CHESTPLATE.get(), ModItems.RAIL_SCRAP_LEGGINGS.get(), ModItems.RAIL_SCRAP_BOOTS.get()};
@@ -771,7 +778,7 @@ public final class DungeonManager {
         }
 
         // Bonus Revive Beacon / Pneumatic Drill in Mega-Dungeon Boss Vaults!
-        if (mega && rng.nextFloat() < 0.55F) {
+        if (mega && rng.nextFloat() < 0.40F) {
             put(c, slot, new ItemStack(rng.nextBoolean() ? ModItems.REVIVE_BEACON.get() : ModItems.PNEUMATIC_DRILL.get(), 1));
         }
     }
@@ -870,7 +877,7 @@ public final class DungeonManager {
 
         GameStateSavedData gs = GameStateSavedData.get(level);
         float mult = gs.getDifficulty().getMobStatMult() * gs.getCustomMobStatMult();
-        double bossHp = Math.max(55.0D, Math.round((85.0D + tier * 20.0D) * mult));
+        double bossHp = Math.max(120.0D, Math.round((180.0D + tier * 45.0D) * mult));
         AttributeInstance hp = boss.getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) {
             hp.setBaseValue(bossHp);
@@ -878,7 +885,15 @@ public final class DungeonManager {
         }
         AttributeInstance dmg = boss.getAttribute(Attributes.ATTACK_DAMAGE);
         if (dmg != null) {
-            dmg.setBaseValue(Math.max(4.0D, (6.0D + tier * 0.9D) * mult));
+            dmg.setBaseValue(Math.max(7.5D, (10.5D + tier * 1.6D) * mult));
+        }
+        AttributeInstance armor = boss.getAttribute(Attributes.ARMOR);
+        if (armor != null) {
+            armor.setBaseValue(Math.min(14.0D, 7.0D + tier * 1.2D));
+        }
+        AttributeInstance spd = boss.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (spd != null) {
+            spd.setBaseValue(spd.getBaseValue() * 1.08D);
         }
         Component title = Component.literal("☠ " + type.getBossNameRu() + " [ТИР " + roman(tier) + "]")
                 .withStyle(type.getChatColor(), ChatFormatting.BOLD);

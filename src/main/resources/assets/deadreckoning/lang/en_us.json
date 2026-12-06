@@ -123,5 +123,18 @@
   "item.deadreckoning.att_heavy_barrel": "Heavy Extended Barrel",
   "item.deadreckoning.att_ext_mag": "Extended Magazine",
   "item.deadreckoning.att_compensator": "Recoil Compensator",
-  "item.deadreckoning.att_incendiary_mod": "Incendiary Module"
+  "item.deadreckoning.att_incendiary_mod": "Incendiary Module",
+  "subtitle.deadreckoning.ending_01": "Old Dispatcher: Terminus Station",
+  "subtitle.deadreckoning.ending_02": "Old Dispatcher: Sector Five",
+  "subtitle.deadreckoning.ending_03": "Old Dispatcher: The Rift and the Wall",
+  "subtitle.deadreckoning.ending_04": "Old Dispatcher: Underground Archives",
+  "subtitle.deadreckoning.ending_05": "Old Dispatcher: Dead Reckoning Protocol",
+  "subtitle.deadreckoning.ending_06": "Old Dispatcher: One Tether",
+  "subtitle.deadreckoning.ending_07": "Old Dispatcher: Surface Gates",
+  "subtitle.deadreckoning.ending_08": "Old Dispatcher: End of Transmission",
+  "subtitle.deadreckoning.intro_briefing": "DR-1047 Crew Briefing",
+  "subtitle.deadreckoning.cassette_01": "Cassette #01 playing",
+  "subtitle.deadreckoning.cassette_02": "Cassette #02 playing",
+  "subtitle.deadreckoning.cassette_03": "Cassette #03 playing",
+  "subtitle.deadreckoning.cassette_04": "Cassette #04 playing"
 }

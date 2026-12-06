@@ -18,6 +18,16 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> CASSETTE_03 = reg("cassette_03");
     public static final RegistryObject<SoundEvent> CASSETTE_04 = reg("cassette_04");
 
+    // v2.6.0 — Voiced Russian Ending Lore Cutscene (8 scenes, calm tired masculine narrator)
+    public static final RegistryObject<SoundEvent> ENDING_01 = reg("ending_01");
+    public static final RegistryObject<SoundEvent> ENDING_02 = reg("ending_02");
+    public static final RegistryObject<SoundEvent> ENDING_03 = reg("ending_03");
+    public static final RegistryObject<SoundEvent> ENDING_04 = reg("ending_04");
+    public static final RegistryObject<SoundEvent> ENDING_05 = reg("ending_05");
+    public static final RegistryObject<SoundEvent> ENDING_06 = reg("ending_06");
+    public static final RegistryObject<SoundEvent> ENDING_07 = reg("ending_07");
+    public static final RegistryObject<SoundEvent> ENDING_08 = reg("ending_08");
+
     private ModSounds() {
     }
 

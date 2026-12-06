@@ -51,10 +51,10 @@ public class GunWorkbenchActionPacket {
 
     public static AmmoRecipe[] getAmmoRecipes() {
         return new AmmoRecipe[]{
-                new AmmoRecipe("Патроны 9мм (×18)", "Для револьвера и ПП", ModItems.PISTOL_AMMO.get(), 18, 2, 1, 0),
-                new AmmoRecipe("Картечь 12к (×12)", "Для дробовика «Виадук-12»", ModItems.SHOTGUN_SHELL.get(), 12, 2, 2, 0),
-                new AmmoRecipe("Патроны 7.62мм (×16)", "Для винтовки «АК-1047»", ModItems.RIFLE_AMMO.get(), 16, 3, 2, 0),
-                new AmmoRecipe("Плазмоячейки (×10)", "Для карабина «Разлом»", ModItems.PLASMA_CELL.get(), 10, 2, 1, 1)
+                new AmmoRecipe("Патроны 9мм (×10)", "Для револьвера и ПП", ModItems.PISTOL_AMMO.get(), 10, 3, 2, 0),
+                new AmmoRecipe("Картечь 12к (×6)", "Для дробовика «Виадук-12»", ModItems.SHOTGUN_SHELL.get(), 6, 3, 2, 0),
+                new AmmoRecipe("Патроны 7.62мм (×10)", "Для винтовки «АК-1047»", ModItems.RIFLE_AMMO.get(), 10, 4, 3, 0),
+                new AmmoRecipe("Плазмоячейки (×6)", "Для карабина «Разлом»", ModItems.PLASMA_CELL.get(), 6, 3, 2, 1)
         };
     }
 

@@ -123,5 +123,18 @@
   "item.deadreckoning.att_heavy_barrel": "Удлинённый ствол",
   "item.deadreckoning.att_ext_mag": "Расширенный магазин",
   "item.deadreckoning.att_compensator": "Компенсатор отдачи",
-  "item.deadreckoning.att_incendiary_mod": "Зажигательный модуль"
+  "item.deadreckoning.att_incendiary_mod": "Зажигательный модуль",
+  "subtitle.deadreckoning.ending_01": "Старый диспетчер: Конечная станция",
+  "subtitle.deadreckoning.ending_02": "Старый диспетчер: Пятый сектор",
+  "subtitle.deadreckoning.ending_03": "Старый диспетчер: Разлом и Стена",
+  "subtitle.deadreckoning.ending_04": "Старый диспетчер: Подземные архивы",
+  "subtitle.deadreckoning.ending_05": "Старый диспетчер: Протокол «Счисление»",
+  "subtitle.deadreckoning.ending_06": "Старый диспетчер: Один трос",
+  "subtitle.deadreckoning.ending_07": "Старый диспетчер: Ворота наверх",
+  "subtitle.deadreckoning.ending_08": "Старый диспетчер: Конец передачи",
+  "subtitle.deadreckoning.intro_briefing": "Инструктаж экипажа DR-1047",
+  "subtitle.deadreckoning.cassette_01": "Кассета #01 воспроизводится",
+  "subtitle.deadreckoning.cassette_02": "Кассета #02 воспроизводится",
+  "subtitle.deadreckoning.cassette_03": "Кассета #03 воспроизводится",
+  "subtitle.deadreckoning.cassette_04": "Кассета #04 воспроизводится"
 }

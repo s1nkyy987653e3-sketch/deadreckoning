@@ -2,37 +2,127 @@
   "intro_narration": {
     "subtitle": "subtitle.deadreckoning.intro_narration",
     "sounds": [
-      { "name": "deadreckoning:intro_narration", "stream": true }
+      {
+        "name": "deadreckoning:intro_narration",
+        "stream": true
+      }
     ]
   },
   "intro_briefing": {
     "subtitle": "subtitle.deadreckoning.intro_briefing",
     "sounds": [
-      { "name": "deadreckoning:intro_briefing", "stream": true }
+      {
+        "name": "deadreckoning:intro_briefing",
+        "stream": true
+      }
     ]
   },
   "cassette_01": {
     "subtitle": "subtitle.deadreckoning.cassette_01",
     "sounds": [
-      { "name": "deadreckoning:cassette_01", "stream": true }
+      {
+        "name": "deadreckoning:cassette_01",
+        "stream": true
+      }
     ]
   },
   "cassette_02": {
     "subtitle": "subtitle.deadreckoning.cassette_02",
     "sounds": [
-      { "name": "deadreckoning:cassette_02", "stream": true }
+      {
+        "name": "deadreckoning:cassette_02",
+        "stream": true
+      }
     ]
   },
   "cassette_03": {
     "subtitle": "subtitle.deadreckoning.cassette_03",
     "sounds": [
-      { "name": "deadreckoning:cassette_03", "stream": true }
+      {
+        "name": "deadreckoning:cassette_03",
+        "stream": true
+      }
     ]
   },
   "cassette_04": {
     "subtitle": "subtitle.deadreckoning.cassette_04",
     "sounds": [
-      { "name": "deadreckoning:cassette_04", "stream": true }
+      {
+        "name": "deadreckoning:cassette_04",
+        "stream": true
+      }
+    ]
+  },
+  "ending_01": {
+    "subtitle": "subtitle.deadreckoning.ending_01",
+    "sounds": [
+      {
+        "name": "deadreckoning:ending_01",
+        "stream": true
+      }
+    ]
+  },
+  "ending_02": {
+    "subtitle": "subtitle.deadreckoning.ending_02",
+    "sounds": [
+      {
+        "name": "deadreckoning:ending_02",
+        "stream": true
+      }
+    ]
+  },
+  "ending_03": {
+    "subtitle": "subtitle.deadreckoning.ending_03",
+    "sounds": [
+      {
+        "name": "deadreckoning:ending_03",
+        "stream": true
+      }
+    ]
+  },
+  "ending_04": {
+    "subtitle": "subtitle.deadreckoning.ending_04",
+    "sounds": [
+      {
+        "name": "deadreckoning:ending_04",
+        "stream": true
+      }
+    ]
+  },
+  "ending_05": {
+    "subtitle": "subtitle.deadreckoning.ending_05",
+    "sounds": [
+      {
+        "name": "deadreckoning:ending_05",
+        "stream": true
+      }
+    ]
+  },
+  "ending_06": {
+    "subtitle": "subtitle.deadreckoning.ending_06",
+    "sounds": [
+      {
+        "name": "deadreckoning:ending_06",
+        "stream": true
+      }
+    ]
+  },
+  "ending_07": {
+    "subtitle": "subtitle.deadreckoning.ending_07",
+    "sounds": [
+      {
+        "name": "deadreckoning:ending_07",
+        "stream": true
+      }
+    ]
+  },
+  "ending_08": {
+    "subtitle": "subtitle.deadreckoning.ending_08",
+    "sounds": [
+      {
+        "name": "deadreckoning:ending_08",
+        "stream": true
+      }
     ]
   }
 }

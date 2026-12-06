@@ -65,37 +65,37 @@ public class SpecialMeleeItem extends SwordItem {
         switch (kind) {
             case ANTI_TICK -> {
                 if (target instanceof RailTickEntity) {
-                    target.hurt(sl.damageSources().mobAttack(attacker), 6.0F);
+                    target.hurt(sl.damageSources().mobAttack(attacker), 4.0F);
                     sl.sendParticles(ParticleTypes.CRIT, tx, ty, tz, 8, 0.25, 0.25, 0.25, 0.08);
                 }
                 sl.playSound(null, target.blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.25F, 1.8F);
             }
             case SHOCK -> {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 55, 1));
-                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 45, 0));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 0));
                 sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, tx, ty, tz, 12, 0.3, 0.3, 0.3, 0.10);
                 sl.playSound(null, target.blockPosition(), SoundEvents.BEE_STING, SoundSource.PLAYERS, 0.35F, 1.9F);
             }
             case THERMAL -> {
-                target.setSecondsOnFire(4);
+                target.setSecondsOnFire(3);
                 sl.sendParticles(ParticleTypes.FLAME, tx, ty, tz, 10, 0.35, 0.3, 0.35, 0.06);
                 sl.playSound(null, target.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.35F, 1.35F);
             }
             case CRYO -> {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2));
-                target.setTicksFrozen(Math.min(240, target.getTicksFrozen() + 100));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 55, 1));
+                target.setTicksFrozen(Math.min(180, target.getTicksFrozen() + 65));
                 sl.sendParticles(ParticleTypes.SNOWFLAKE, tx, ty, tz, 14, 0.35, 0.4, 0.35, 0.05);
                 sl.playSound(null, target.blockPosition(), SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 0.45F, 1.4F);
             }
             case QUAKE -> {
-                AABB area = target.getBoundingBox().inflate(3.2D, 1.5D, 3.2D);
+                AABB area = target.getBoundingBox().inflate(2.8D, 1.4D, 2.8D);
                 for (Monster m : sl.getEntitiesOfClass(Monster.class, area, e -> e.isAlive() && e != target && e != attacker)) {
-                    m.hurt(sl.damageSources().mobAttack(attacker), 5.5F);
-                    Vec3 push = m.position().subtract(target.position()).normalize().scale(0.55D);
-                    m.push(push.x, 0.28D, push.z);
+                    m.hurt(sl.damageSources().mobAttack(attacker), 3.8F);
+                    Vec3 push = m.position().subtract(target.position()).normalize().scale(0.42D);
+                    m.push(push.x, 0.22D, push.z);
                 }
-                Vec3 mainPush = target.position().subtract(attacker.position()).normalize().scale(0.75D);
-                target.push(mainPush.x, 0.36D, mainPush.z);
+                Vec3 mainPush = target.position().subtract(attacker.position()).normalize().scale(0.55D);
+                target.push(mainPush.x, 0.28D, mainPush.z);
                 sl.sendParticles(ParticleTypes.EXPLOSION, tx, ty, tz, 1, 0, 0, 0, 0);
                 sl.sendParticles(ParticleTypes.PORTAL, tx, ty, tz, 16, 0.8, 0.3, 0.8, 0.1);
                 sl.playSound(null, target.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.50F, 0.62F);

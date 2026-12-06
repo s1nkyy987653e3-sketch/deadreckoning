@@ -62,7 +62,7 @@ public class ExpeditionSetupScreen extends Screen {
     private boolean infiniteMode = true;
     private int targetDistanceMeters = 3000;
     private int startFuel = ExpeditionDifficulty.NORMAL.getStartFuel();
-    private int wallSpeedPreset = 1;
+    private int wallSpeedPreset = 2;
     private int mobStatPreset = 2;
     private int lootMultPreset = 1;
     private com.deadreckoning.world.StarterKitPreset dispatcherKit = com.deadreckoning.world.StarterKitPreset.STANDARD;

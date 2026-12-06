@@ -21,22 +21,22 @@ import java.util.function.Supplier;
 public enum ModArmorMaterials implements ArmorMaterial {
     RAIL_SCRAP(
             "rail_scrap",
-            20,
-            makeMap(2, 5, 6, 3),
-            10,
+            17,
+            makeMap(2, 3, 5, 2),
+            9,
             SoundEvents.ARMOR_EQUIP_IRON,
-            0.8F,
-            0.05F,
+            0.4F,
+            0.03F,
             () -> Ingredient.of(ModItems.ABYSS_SCRAP.get())
     ),
     ABYSS_EXO(
             "abyss_exo",
-            36,
-            makeMap(4, 7, 9, 4),
-            16,
+            32,
+            makeMap(3, 6, 7, 3),
+            15,
             SoundEvents.ARMOR_EQUIP_NETHERITE,
-            2.6F,
-            0.15F,
+            1.8F,
+            0.12F,
             () -> Ingredient.of(ModItems.ABYSS_ALLOY.get())
     );
 

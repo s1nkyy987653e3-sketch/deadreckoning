@@ -30,13 +30,13 @@ public class GameStateSavedData extends SavedData {
     public static final int DEFAULT_MAX_FUEL = 500;
     public static final int DEFAULT_START_FUEL = 350;
 
-    public static final double[] WALL_SPEED_PRESETS = {0.25D, 0.45D, 0.70D, 1.05D, 1.50D};
+    public static final double[] WALL_SPEED_PRESETS = {0.40D, 0.65D, 0.90D, 1.30D, 1.80D};
     public static final String[] WALL_SPEED_LABELS = {"ОЧ.МЕДЛ", "МЕДЛ", "НОРМА", "БЫСТРО", "АД"};
     public static final int[] FUEL_OPTIONS = {100, 150, 200, 250, 300, 350, 400, 450, 500};
-    public static final float[] MOB_STAT_PRESETS = {0.50F, 0.75F, 1.00F, 1.30F, 1.60F};
-    public static final String[] MOB_STAT_LABELS = {"50%", "75%", "100%", "130%", "160%"};
-    public static final float[] LOOT_MULT_PRESETS = {0.75F, 1.00F, 1.50F, 2.00F, 2.50F};
-    public static final String[] LOOT_MULT_LABELS = {"0.75×", "1.0×", "1.5×", "2.0×", "2.5×"};
+    public static final float[] MOB_STAT_PRESETS = {0.60F, 0.80F, 1.00F, 1.35F, 1.75F};
+    public static final String[] MOB_STAT_LABELS = {"60%", "80%", "100%", "135%", "175%"};
+    public static final float[] LOOT_MULT_PRESETS = {0.65F, 0.90F, 1.20F, 1.60F, 2.20F};
+    public static final String[] LOOT_MULT_LABELS = {"0.65×", "0.9×", "1.2×", "1.6×", "2.2×"};
     public static final int MIN_TARGET_DISTANCE = 1000;
     public static final int MAX_TARGET_DISTANCE = 10000;
     public static final int TARGET_DISTANCE_STEP = 500;
@@ -45,7 +45,7 @@ public class GameStateSavedData extends SavedData {
     private boolean gameStarted = false;
     private boolean lobbyBuilt = false;
     private boolean wallArmedPendingMove = false;
-    private int wallSpeedPreset = 1; // 0.45 m/s comfortable default
+    private int wallSpeedPreset = 2; // 0.90 m/s tense survival default
     private ExpeditionDifficulty difficulty = ExpeditionDifficulty.NORMAL;
     private PendingExpeditionConfig.AnomalyPreset anomalyPreset = PendingExpeditionConfig.AnomalyPreset.STANDARD;
     private boolean soloMode = false;

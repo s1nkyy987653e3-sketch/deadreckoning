@@ -584,14 +584,18 @@ public final class CanyonPoiGenerator {
             pbe.configureEntrance(dungeonId, type, tier, isLarge);
         }
 
-        // Single small entry crate + guardian sentry outside
+        // Entry crate + guardian patrol outside dungeon entrance
         placeLootBarrel(level, new BlockPos(x - 2, DECK_Y + 1, zc), rnd);
         if (type == DungeonType.REACTOR_VAULT || type == DungeonType.ARMORY_BUNKER) {
             spawnCinderStalker(level, x + 2, DECK_Y + 1, zc - side);
+            spawnCinderStalker(level, x - 1, DECK_Y + 1, zc - side * 2);
         } else if (type == DungeonType.CRYO_ARCHIVE || type == DungeonType.VOID_LAB) {
             spawnRailWraith(level, x + 2, DECK_Y + 1, zc - side);
+            spawnCinderStalker(level, x - 1, DECK_Y + 1, zc - side * 2);
         } else {
             spawnRailTick(level, x + 2, DECK_Y + 1, zc - side);
+            spawnRailTick(level, x, DECK_Y + 1, zc - side * 2);
+            spawnRailTick(level, x - 2, DECK_Y + 1, zc - side);
         }
     }
 

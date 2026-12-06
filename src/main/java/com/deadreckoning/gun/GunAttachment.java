@@ -12,29 +12,29 @@ import java.util.function.Supplier;
  */
 public enum GunAttachment {
     HOLO_SIGHT(
-            0, "att_holo_sight", "Коллиматорный прицел", "−45% разброс · +точность",
+            0, "att_holo_sight", "Коллиматорный прицел", "−35% разброс · +точность",
             ChatFormatting.AQUA, 0xFF4CEEFF, ModItems.ATT_HOLO_SIGHT,
-            3, 0, 0 // scrap, alloy, core
+            6, 0, 0 // scrap, alloy, core
     ),
     HEAVY_BARREL(
-            1, "att_heavy_barrel", "Удлинённый ствол", "+25% урон · быстрее пуля",
+            1, "att_heavy_barrel", "Удлинённый ствол", "+18% урон · быстрее пуля",
             ChatFormatting.GOLD, 0xFFFFB844, ModItems.ATT_HEAVY_BARREL,
-            4, 0, 0
+            7, 1, 0
     ),
     EXT_MAG(
-            2, "att_ext_mag", "Расширенный магазин", "+50% ёмкость магазина",
+            2, "att_ext_mag", "Расширенный магазин", "+35% ёмкость магазина",
             ChatFormatting.GREEN, 0xFF55E088, ModItems.ATT_EXT_MAG,
-            4, 0, 0
+            6, 1, 0
     ),
     COMPENSATOR(
-            3, "att_compensator", "Компенсатор отдачи", "+30% скорострельность · ↓отдача",
+            3, "att_compensator", "Компенсатор отдачи", "+20% скорострельность · ↓отдача",
             ChatFormatting.YELLOW, 0xFFFFE055, ModItems.ATT_COMPENSATOR,
-            3, 1, 0
+            6, 2, 0
     ),
     INCENDIARY_MOD(
-            4, "att_incendiary_mod", "Зажигательный модуль", "Поджог +2.5 ед. доп. урона",
+            4, "att_incendiary_mod", "Зажигательный модуль", "Поджог +1.5 ед. доп. урона",
             ChatFormatting.RED, 0xFFFF5533, ModItems.ATT_INCENDIARY_MOD,
-            3, 1, 1
+            6, 2, 2
     );
 
     private final int index;

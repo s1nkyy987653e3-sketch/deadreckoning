@@ -11,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "5";
+    private static final String PROTOCOL_VERSION = "6";
     private static SimpleChannel channel;
     private static int packetId = 0;
 
@@ -72,6 +72,10 @@ public final class ModNetwork {
 
         channel.registerMessage(nextId(), OpenGunWorkbenchPacket.class,
                 OpenGunWorkbenchPacket::encode, OpenGunWorkbenchPacket::decode, OpenGunWorkbenchPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        channel.registerMessage(nextId(), PlayEndingCutscenePacket.class,
+                PlayEndingCutscenePacket::encode, PlayEndingCutscenePacket::decode, PlayEndingCutscenePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         // C2S packets

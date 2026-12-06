@@ -8,45 +8,45 @@ import net.minecraft.world.Difficulty;
 public enum ExpeditionDifficulty {
     EASY(
             0, "easy", "РАЗВЕДКА", "Лёгкая",
-            "Медленная стена · мягкий износ · щадящие мобы",
+            "Умеренная стена · мягкий износ · спокойные вылазки",
             0xFF55E088,
             Difficulty.EASY,
             false,
-            0.40D,   // wallSpeedBps
-            250,     // startFuel (out of 500)
-            0.75F,   // fuelBurnMult
-            0.65F,   // wearMult
-            0.70F,   // mobStatMult
-            1.35F,   // anomalyCooldownMult (longer = calmer)
-            1.25F    // poiLootMult
+            0.50D,   // wallSpeedBps
+            220,     // startFuel (out of 500)
+            0.85F,   // fuelBurnMult
+            0.80F,   // wearMult
+            0.80F,   // mobStatMult
+            1.25F,   // anomalyCooldownMult (longer = calmer)
+            1.10F    // poiLootMult
     ),
     NORMAL(
             1, "normal", "ЭКСПЕДИЦИЯ", "Стандарт",
-            "Честный баланс · апгрейды и оружие · комфорт в коопе",
+            "Напряжённое выживание · цена каждой пули · кооп",
             0xFFFFB844,
             Difficulty.NORMAL,
             false,
-            0.65D,
-            200,
-            0.95F,
-            0.90F,
-            0.90F,
-            1.05F,
-            1.15F
+            0.85D,
+            160,
+            1.15F,
+            1.15F,
+            1.10F,
+            0.92F,
+            0.95F
     ),
     HARD(
             2, "hard", "БЕЗДНА", "Хардкор",
-            "Быстрая стена · крепкие враги · ценный лут",
+            "Стремительная стена · беспощадные враги · дефицит",
             0xFFFF4C44,
             Difficulty.HARD,
             false, // keep custom downed/revive flow working cleanly
-            1.05D,
-            150,
-            1.20F,
-            1.30F,
-            1.20F,
-            0.75F,
-            1.00F
+            1.35D,
+            120,
+            1.40F,
+            1.50F,
+            1.45F,
+            0.68F,
+            0.80F
     );
 
     private final int index;
@@ -106,9 +106,9 @@ public enum ExpeditionDifficulty {
 
     public int toWallSpeedPreset() {
         return switch (this) {
-            case EASY -> 0;
-            case NORMAL -> 1;
-            case HARD -> 2;
+            case EASY -> 1;   // 0.65 m/s
+            case NORMAL -> 2; // 0.90 m/s
+            case HARD -> 3;   // 1.30 m/s
         };
     }
 
