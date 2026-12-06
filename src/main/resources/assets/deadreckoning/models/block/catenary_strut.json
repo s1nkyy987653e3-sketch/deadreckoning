@@ -1,0 +1,41 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "deadreckoning:block/catenary_strut",
+    "strut": "deadreckoning:block/catenary_strut"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        16,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#strut"
+        },
+        "south": {
+          "texture": "#strut"
+        },
+        "east": {
+          "texture": "#strut"
+        },
+        "west": {
+          "texture": "#strut"
+        },
+        "up": {
+          "texture": "#strut"
+        },
+        "down": {
+          "texture": "#strut"
+        }
+      }
+    }
+  ]
+}

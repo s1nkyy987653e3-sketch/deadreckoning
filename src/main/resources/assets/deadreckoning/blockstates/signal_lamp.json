@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,signal=red": {
+      "model": "deadreckoning:block/signal_lamp_red"
+    },
+    "facing=north,signal=amber": {
+      "model": "deadreckoning:block/signal_lamp_amber"
+    },
+    "facing=north,signal=green": {
+      "model": "deadreckoning:block/signal_lamp_green"
+    },
+    "facing=east,signal=red": {
+      "model": "deadreckoning:block/signal_lamp_red",
+      "y": 90
+    },
+    "facing=east,signal=amber": {
+      "model": "deadreckoning:block/signal_lamp_amber",
+      "y": 90
+    },
+    "facing=east,signal=green": {
+      "model": "deadreckoning:block/signal_lamp_green",
+      "y": 90
+    },
+    "facing=south,signal=red": {
+      "model": "deadreckoning:block/signal_lamp_red",
+      "y": 180
+    },
+    "facing=south,signal=amber": {
+      "model": "deadreckoning:block/signal_lamp_amber",
+      "y": 180
+    },
+    "facing=south,signal=green": {
+      "model": "deadreckoning:block/signal_lamp_green",
+      "y": 180
+    },
+    "facing=west,signal=red": {
+      "model": "deadreckoning:block/signal_lamp_red",
+      "y": 270
+    },
+    "facing=west,signal=amber": {
+      "model": "deadreckoning:block/signal_lamp_amber",
+      "y": 270
+    },
+    "facing=west,signal=green": {
+      "model": "deadreckoning:block/signal_lamp_green",
+      "y": 270
+    }
+  }
+}

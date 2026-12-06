@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "deadreckoning:block/train_headlight_off",
+    "side": "deadreckoning:block/train_hull_dark",
+    "top": "deadreckoning:block/train_hull_dark"
+  }
+}

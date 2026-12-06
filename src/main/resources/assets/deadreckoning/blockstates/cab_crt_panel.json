@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deadreckoning:block/cab_crt_panel"
+    },
+    "facing=east": {
+      "model": "deadreckoning:block/cab_crt_panel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deadreckoning:block/cab_crt_panel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deadreckoning:block/cab_crt_panel",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "deadreckoning:block/catenary_strut"
+    },
+    "axis=z": {
+      "model": "deadreckoning:block/catenary_strut",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "deadreckoning:block/catenary_strut",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

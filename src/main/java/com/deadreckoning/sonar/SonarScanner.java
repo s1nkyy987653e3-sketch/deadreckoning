@@ -157,7 +157,7 @@ public final class SonarScanner {
 
         // 4. Chests & Loot Containers across loaded chunks within 100 blocks [LOOT]
         GameStateSavedData gameState = GameStateSavedData.get(level);
-        List<BlipContact> lootBlips = scanLoadedContainers(level, origin, gameState.getWalkerOrigin(), SCAN_RADIUS);
+        List<BlipContact> lootBlips = scanLoadedContainers(level, origin, gameState.getWalkerOrigin(), gameState.getTrainOrigin(), SCAN_RADIUS);
         appendLimited(allBlips, lootBlips, MAX_LOOT_BLIPS);
 
         // 5. Exposed/nearby Ores sampled safely around Diver (or origin) [ORE]
@@ -165,8 +165,28 @@ public final class SonarScanner {
         List<BlipContact> oreBlips = sampleNearbyOres(level, origin, oreCenter, 22);
         appendLimited(allBlips, oreBlips, MAX_ORE_BLIPS);
 
-        // 6. Dangerous cliff drops 30 blocks ahead along +X [CLIFF]
-        CliffScanResult cliff = scanCliffsAheadEast(level, origin, gameState.getWalkerOrigin());
+        // 6. Dangerous cliff drops (or closed viaduct Track Switch gates) ahead along +X [CLIFF]
+        CliffScanResult cliff;
+        if (gameState.isTrainBuilt() && gameState.getTrainOrigin() != null) {
+            int noseX = gameState.getTrainOrigin().getX() + com.deadreckoning.train.TrainBuilder.MAX_REL_X;
+            int gateX = gameState.findNearestClosedGateAhead(noseX);
+            if (gateX >= 0 && gateX - noseX <= SCAN_RADIUS) {
+                int gd = Math.max(1, gateX - noseX);
+                List<BlipContact> gateBlips = List.of(new BlipContact(
+                        BlipType.CLIFF,
+                        "Семафор (закрыт)",
+                        gateX,
+                        AbyssCanyonChunkGenerator.VIADUCT_DECK_Y + 2,
+                        0,
+                        gd
+                ));
+                cliff = new CliffScanResult(gd, 1, gateBlips);
+            } else {
+                cliff = new CliffScanResult(0, 0, List.of());
+            }
+        } else {
+            cliff = scanCliffsAheadEast(level, origin, gameState.getWalkerOrigin());
+        }
         appendLimited(allBlips, cliff.blips(), MAX_CLIFF_BLIPS);
 
         return new SyncSonarDataPacket(
@@ -180,15 +200,15 @@ public final class SonarScanner {
                 allBlips,
                 cliff.nearestDistance(),
                 cliff.maxDropDepth(),
-                gameState.isWalkerBuilt(),
+                gameState.isWalkerBuilt() || gameState.isTrainBuilt(),
                 gameState.getWalkerFuel(),
                 gameState.getWalkerMaxFuel(),
-                gameState.isAutoDriveEnabled(),
+                gameState.isAutoDriveEnabled() || gameState.getThrottle() > 0,
                 gameState.getDistanceTraveled()
         );
     }
 
-    private static List<BlipContact> scanLoadedContainers(ServerLevel level, BlockPos origin, BlockPos walkerOrigin, int radius) {
+    private static List<BlipContact> scanLoadedContainers(ServerLevel level, BlockPos origin, BlockPos walkerOrigin, BlockPos trainOrigin, int radius) {
         List<BlipContact> found = new ArrayList<>();
         double maxDistSq = (double) radius * (double) radius;
         int minChunkX = (origin.getX() - radius) >> 4;
@@ -208,8 +228,10 @@ public final class SonarScanner {
                     if (dSq > maxDistSq) {
                         continue;
                     }
-                    // Skip storage containers belonging to the walker base itself
-                    if (dSq <= 25.0D || WalkerBaseBuilder.isInsideWalkerFootprint(walkerOrigin, bePos)) {
+                    // Skip storage containers belonging to the walker base or expedition train itself
+                    if (dSq <= 25.0D
+                            || WalkerBaseBuilder.isInsideWalkerFootprint(walkerOrigin, bePos)
+                            || com.deadreckoning.train.TrainBuilder.isInsideTrainFootprint(trainOrigin, bePos)) {
                         continue;
                     }
                     BlockState state = be.getBlockState();

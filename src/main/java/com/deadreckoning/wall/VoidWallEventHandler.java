@@ -221,7 +221,8 @@ public final class VoidWallEventHandler {
                 continue;
             }
             if (victim instanceof ServerPlayer serverPlayer) {
-                if (serverPlayer.isCreative() || serverPlayer.isSpectator()) {
+                if (serverPlayer.isCreative() || serverPlayer.isSpectator()
+                        || com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(serverPlayer.blockPosition())) {
                     continue;
                 }
                 serverPlayer.displayClientMessage(
@@ -273,7 +274,7 @@ public final class VoidWallEventHandler {
                 int by = yLow + random.nextInt(yRange);
 
                 pos.set(bx, by, bz);
-                if (!level.isLoaded(pos)) {
+                if (!level.isLoaded(pos) || com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(pos)) {
                     continue;
                 }
 

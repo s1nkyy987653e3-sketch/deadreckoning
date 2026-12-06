@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "HHH",
+    "HRH",
+    "HHH"
+  ],
+  "key": {
+    "H": {
+      "item": "deadreckoning:train_hull_dark"
+    },
+    "R": {
+      "item": "minecraft:red_dye"
+    }
+  },
+  "result": {
+    "item": "deadreckoning:train_hull_crimson",
+    "count": 8
+  }
+}

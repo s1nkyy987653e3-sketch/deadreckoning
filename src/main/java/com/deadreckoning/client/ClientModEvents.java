@@ -1,36 +1,65 @@
 package com.deadreckoning.client;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.registry.ModBlockEntities;
+import com.deadreckoning.registry.ModEntities;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
 
+@Mod.EventBusSubscriber(modid = DeadReckoningMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientModEvents {
+    public static KeyMapping KEY_LOBBY_MENU;
+
     private ClientModEvents() {
     }
 
-    @Mod.EventBusSubscriber(modid = DeadReckoningMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static final class ModBus {
-        private ModBus() {
-        }
+    @SubscribeEvent
+    public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "sonar_console_hud", SonarHudOverlay.OVERLAY);
+    }
 
-        @SubscribeEvent
-        public static void onRegisterGuiOverlays(RegisterGuiOverlaysEvent event) {
-            event.registerAboveAll("sonar_radar", new SonarHudOverlay());
-        }
+    @SubscribeEvent
+    public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.SEAT.get(), NoopRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CAB_CONTROLS.get(), CabControlsRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CAB_GAUGES.get(), CabGaugesRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CAB_CRT_PANEL.get(), CabCrtRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CAB_LINE_MAP.get(), CabLineMapRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.LOBBY_PANEL.get(), LobbyPanelRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
+        KEY_LOBBY_MENU = new KeyMapping(
+                "key.deadreckoning.lobby_menu",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_K,
+                "key.categories.deadreckoning"
+        );
+        event.register(KEY_LOBBY_MENU);
     }
 
     @Mod.EventBusSubscriber(modid = DeadReckoningMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
-    public static final class ForgeBus {
-        private ForgeBus() {
+    public static final class ClientForgeEvents {
+        private ClientForgeEvents() {
         }
 
         @SubscribeEvent
-        public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        public static void onClientDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
             ClientRoleState.reset();
             ClientSonarState.reset();
+            ClientLobbyState.reset();
+            ClientTrainState.reset();
         }
     }
 }

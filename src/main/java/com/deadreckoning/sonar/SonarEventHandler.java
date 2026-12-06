@@ -55,14 +55,14 @@ public final class SonarEventHandler {
             }
         }
 
-        // Refresh each Dispatcher's HUD radar once per second
+        // Refresh each Dispatcher's live 3D CRT cab monitor & optional HUD radar once per second
         if (gameTime % 20L == 0L) {
             for (ServerPlayer player : players) {
                 if (!player.isAlive() || player.isSpectator()) {
                     continue;
                 }
                 IPlayerRoleData data = PlayerRoleCapability.get(player).orElse(null);
-                if (data != null && data.getRole() == PlayerRole.DISPATCHER && data.isSonarHudEnabled()) {
+                if (data != null && data.getRole() == PlayerRole.DISPATCHER) {
                     SonarScanner.sendScanToDispatcher(serverLevel, player, false);
                 }
             }

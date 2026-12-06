@@ -1,6 +1,7 @@
 package com.deadreckoning.network;
 
 import com.deadreckoning.DeadReckoningMod;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
@@ -10,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
     private static SimpleChannel channel;
     private static int packetId = 0;
 
@@ -28,23 +29,31 @@ public final class ModNetwork {
                 PROTOCOL_VERSION::equals
         );
 
-        channel.registerMessage(
-                nextId(),
-                SyncPlayerRolePacket.class,
-                SyncPlayerRolePacket::encode,
-                SyncPlayerRolePacket::decode,
-                SyncPlayerRolePacket::handle,
-                Optional.of(NetworkDirection.PLAY_TO_CLIENT)
-        );
+        // S2C packets
+        channel.registerMessage(nextId(), SyncPlayerRolePacket.class,
+                SyncPlayerRolePacket::encode, SyncPlayerRolePacket::decode, SyncPlayerRolePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
-        channel.registerMessage(
-                nextId(),
-                SyncSonarDataPacket.class,
-                SyncSonarDataPacket::encode,
-                SyncSonarDataPacket::decode,
-                SyncSonarDataPacket::handle,
-                Optional.of(NetworkDirection.PLAY_TO_CLIENT)
-        );
+        channel.registerMessage(nextId(), SyncSonarDataPacket.class,
+                SyncSonarDataPacket::encode, SyncSonarDataPacket::decode, SyncSonarDataPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        channel.registerMessage(nextId(), SyncLobbyStatePacket.class,
+                SyncLobbyStatePacket::encode, SyncLobbyStatePacket::decode, SyncLobbyStatePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        channel.registerMessage(nextId(), SyncTrainStatePacket.class,
+                SyncTrainStatePacket::encode, SyncTrainStatePacket::decode, SyncTrainStatePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // C2S packets
+        channel.registerMessage(nextId(), LobbyActionPacket.class,
+                LobbyActionPacket::encode, LobbyActionPacket::decode, LobbyActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        channel.registerMessage(nextId(), CabControlPacket.class,
+                CabControlPacket::encode, CabControlPacket::decode, CabControlPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     private static int nextId() {
@@ -54,6 +63,20 @@ public final class ModNetwork {
     public static void sendToPlayer(ServerPlayer player, Object message) {
         if (channel != null && player != null && player.connection != null) {
             channel.send(PacketDistributor.PLAYER.with(() -> player), message);
+        }
+    }
+
+    public static void sendToLevel(ServerLevel level, Object message) {
+        if (channel != null && level != null) {
+            for (ServerPlayer player : level.players()) {
+                sendToPlayer(player, message);
+            }
+        }
+    }
+
+    public static void sendToServer(Object message) {
+        if (channel != null) {
+            channel.sendToServer(message);
         }
     }
 }

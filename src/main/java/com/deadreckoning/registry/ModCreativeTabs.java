@@ -19,12 +19,41 @@ public final class ModCreativeTabs {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.deadreckoning.main"))
                     .withTabsBefore(CreativeModeTabs.COMBAT)
-                    .icon(() -> new ItemStack(ModItems.SONAR_CONSOLE_ITEM.get()))
+                    .icon(() -> new ItemStack(ModItems.CAB_CONTROLS_ITEM.get()))
                     .displayItems((parameters, output) -> {
+                        // Tools & Core Systems
+                        output.accept(ModItems.LOBBY_REMOTE.get());
+                        output.accept(ModItems.SIGNAL_FLARE.get());
                         output.accept(ModItems.TETHER_ANCHOR_ITEM.get());
                         output.accept(ModItems.SONAR_CONSOLE_ITEM.get());
                         output.accept(ModItems.BASE_DRIVE_ITEM.get());
-                        output.accept(ModItems.SIGNAL_FLARE.get());
+                        // 3D Dispatcher Cab
+                        output.accept(ModItems.CAB_SEAT_ITEM.get());
+                        output.accept(ModItems.CAB_CONTROLS_ITEM.get());
+                        output.accept(ModItems.CAB_GAUGES_ITEM.get());
+                        output.accept(ModItems.CAB_CRT_PANEL_ITEM.get());
+                        output.accept(ModItems.CAB_LINE_MAP_ITEM.get());
+                        output.accept(ModItems.CAB_LAMP_ITEM.get());
+                        // Train Hull
+                        output.accept(ModItems.TRAIN_HULL_DARK_ITEM.get());
+                        output.accept(ModItems.TRAIN_HULL_CRIMSON_ITEM.get());
+                        output.accept(ModItems.TRAIN_GRATE_FLOOR_ITEM.get());
+                        output.accept(ModItems.TRAIN_WINDOW_ITEM.get());
+                        output.accept(ModItems.TRAIN_HEADLIGHT_ITEM.get());
+                        output.accept(ModItems.HAZARD_STEEL_ITEM.get());
+                        // Viaduct & Canyon World Blocks
+                        output.accept(ModItems.VIADUCT_MASONRY_ITEM.get());
+                        output.accept(ModItems.VIADUCT_RAIL_ITEM.get());
+                        output.accept(ModItems.CATENARY_STRUT_ITEM.get());
+                        output.accept(ModItems.SIGNAL_LAMP_ITEM.get());
+                        output.accept(ModItems.CAUTION_SIGN_ITEM.get());
+                        output.accept(ModItems.TRACK_SWITCH_ITEM.get());
+                        output.accept(ModItems.ABYSS_SLATE_ITEM.get());
+                        output.accept(ModItems.WET_LOBBY_TILE_ITEM.get());
+                        output.accept(ModItems.EMBER_SLATE_ITEM.get());
+                        output.accept(ModItems.MOSSY_ABYSS_STONE_ITEM.get());
+                        output.accept(ModItems.WATCHER_EYE_ITEM.get());
+                        output.accept(ModItems.LOBBY_PANEL_ITEM.get());
                     })
                     .build()
     );

@@ -75,9 +75,25 @@ public class BaseDriveBlock extends HorizontalDirectionalBlock {
         }
 
         GameStateSavedData gameState = GameStateSavedData.get(serverLevel);
+        // Support refueling the Armored Expedition Train boiler firebox directly!
+        if (gameState.isTrainBuilt()) {
+            ItemStack held = serverPlayer.getItemInHand(hand);
+            int fuelValue = getFuelValue(held);
+            if (fuelValue > 0) {
+                InteractionResult r = handleRefuel(serverLevel, serverPlayer, gameState, held, fuelValue, pos);
+                com.deadreckoning.train.TrainPhysicsManager.syncTrainStateToAll(serverLevel, gameState);
+                return r;
+            }
+            serverPlayer.displayClientMessage(Component.literal(
+                    "🔥 Топка DR-1047 | Топливо: " + gameState.getWalkerFuel() + "/" + gameState.getWalkerMaxFuel()
+                            + " (ПКМ углём/деревом/лавой — заправить; ход — рычагами в кабине!)"
+            ).withStyle(ChatFormatting.GOLD), true);
+            return InteractionResult.CONSUME;
+        }
+
         if (!gameState.isWalkerBuilt()) {
             serverPlayer.sendSystemMessage(Component.literal(
-                    "[Шагоход] База не зарегистрирована! Введите /dr_start (или /dr_base spawn), чтобы создать шагоход."
+                    "[Шагоход] База не зарегистрирована! Нажмите [K] или введите /dr_start."
             ).withStyle(ChatFormatting.YELLOW));
             return InteractionResult.CONSUME;
         }

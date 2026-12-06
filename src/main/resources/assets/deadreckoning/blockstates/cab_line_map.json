@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deadreckoning:block/cab_line_map"
+    },
+    "facing=east": {
+      "model": "deadreckoning:block/cab_line_map",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deadreckoning:block/cab_line_map",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deadreckoning:block/cab_line_map",
+      "y": 270
+    }
+  }
+}

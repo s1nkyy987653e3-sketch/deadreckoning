@@ -66,7 +66,7 @@ public final class WalkerBaseBuilder {
     }
 
     public static boolean isMovingWalker() {
-        return movingWalker;
+        return movingWalker || com.deadreckoning.train.TrainBuilder.isMovingTrain();
     }
 
     public static BlockPos getSonarOffset() {

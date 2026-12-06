@@ -1,9 +1,12 @@
 package com.deadreckoning;
 
 import com.deadreckoning.network.ModNetwork;
+import com.deadreckoning.registry.ModBlockEntities;
 import com.deadreckoning.registry.ModBlocks;
 import com.deadreckoning.registry.ModCreativeTabs;
+import com.deadreckoning.registry.ModEntities;
 import com.deadreckoning.registry.ModItems;
+import com.deadreckoning.registry.ModWorldGen;
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -22,12 +25,15 @@ public class DeadReckoningMod {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         ModBlocks.register(modEventBus);
+        ModBlockEntities.register(modEventBus);
+        ModEntities.register(modEventBus);
         ModItems.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
+        ModWorldGen.register(modEventBus);
 
         modEventBus.addListener(this::onCommonSetup);
 
-        LOGGER.info("Dead Reckoning mod initialized.");
+        LOGGER.info("Dead Reckoning v2.0 (Abyssal Rail) initialized.");
     }
 
     private void onCommonSetup(final FMLCommonSetupEvent event) {

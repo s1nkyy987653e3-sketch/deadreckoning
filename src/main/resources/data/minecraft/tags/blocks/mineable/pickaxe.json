@@ -3,6 +3,30 @@
   "values": [
     "deadreckoning:tether_anchor",
     "deadreckoning:sonar_console",
-    "deadreckoning:base_drive"
+    "deadreckoning:base_drive",
+    "deadreckoning:abyss_slate",
+    "deadreckoning:wet_lobby_tile",
+    "deadreckoning:ember_slate",
+    "deadreckoning:mossy_abyss_stone",
+    "deadreckoning:viaduct_masonry",
+    "deadreckoning:viaduct_rail",
+    "deadreckoning:catenary_strut",
+    "deadreckoning:signal_lamp",
+    "deadreckoning:watcher_eye",
+    "deadreckoning:hazard_steel",
+    "deadreckoning:caution_sign",
+    "deadreckoning:track_switch",
+    "deadreckoning:train_hull_dark",
+    "deadreckoning:train_hull_crimson",
+    "deadreckoning:train_grate_floor",
+    "deadreckoning:train_window",
+    "deadreckoning:train_headlight",
+    "deadreckoning:cab_lamp",
+    "deadreckoning:cab_seat",
+    "deadreckoning:cab_controls",
+    "deadreckoning:cab_gauges",
+    "deadreckoning:cab_crt_panel",
+    "deadreckoning:cab_line_map",
+    "deadreckoning:lobby_panel"
   ]
 }

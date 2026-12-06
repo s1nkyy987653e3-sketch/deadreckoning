@@ -1,14 +1,14 @@
 package com.deadreckoning.world;
 
 import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.lobby.LobbyBuilder;
+import com.deadreckoning.lobby.LobbyManager;
 import com.deadreckoning.role.PlayerRole;
 import com.deadreckoning.role.PlayerRoleCapability;
+import com.deadreckoning.train.TrainPhysicsManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -23,7 +23,7 @@ import java.util.List;
 
 @Mod.EventBusSubscriber(modid = DeadReckoningMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WorldCorridorEventHandler {
-    private static final long AUTOPILOT_INTERVAL_TICKS = 80L; // +2 blocks every 4s = 0.5 blocks/sec
+    private static final long AUTOPILOT_INTERVAL_TICKS = 80L;
     private static final int AUTOPILOT_STEP_X = 2;
 
     private WorldCorridorEventHandler() {
@@ -34,41 +34,37 @@ public final class WorldCorridorEventHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        ServerLevel level = player.serverLevel();
-        GameStateSavedData state = GameStateSavedData.get(level);
-        if (state.isGameStarted() || state.isWalkerBuilt()) {
-            return;
+        ServerLevel arena = LobbyManager.getArenaLevel(player.server);
+        LobbyManager.ensureLobbyBuilt(arena);
+        GameStateSavedData state = GameStateSavedData.get(arena);
+
+        if (!state.isGameStarted() && !state.isWalkerBuilt()) {
+            // Automatically drop joining players directly into the atmospheric Dark Deepslate Lobby!
+            LobbyManager.sendPlayerToLobby(player);
+            player.sendSystemMessage(Component.literal("═══ DEAD RECKONING :: ABYSSAL RAIL ═══")
+                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+            player.sendSystemMessage(Component.literal(
+                    "Добро пожаловать в лобби! Команды не нужны:")
+                    .withStyle(ChatFormatting.GRAY));
+            player.sendSystemMessage(Component.literal(
+                    "  • Нажимайте ПКМ по светящимся панелям на стене (START, WALL SPEED, SETTINGS, РОЛИ)")
+                    .withStyle(ChatFormatting.RED));
+            player.sendSystemMessage(Component.literal(
+                    "  • Или используйте Планшет Лобби (ПКМ) / клавишу [K] для открытия меню настроек!")
+                    .withStyle(ChatFormatting.GREEN));
+        } else {
+            LobbyManager.syncLobbyToPlayer(player.server, player);
+            if (state.isTrainBuilt()) {
+                TrainPhysicsManager.syncTrainStateToAll(arena, state);
+            }
         }
+    }
 
-        MutableComponent quickBtn = Component.literal("[ ▶ АВТОСТАРТ (/dr_start) ]")
-                .withStyle(style -> style
-                        .withColor(ChatFormatting.GREEN)
-                        .withBold(true)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/dr_start"))
-                        .withHoverEvent(new HoverEvent(
-                                HoverEvent.Action.SHOW_TEXT,
-                                Component.literal("Построит шагоход, выдаст роли и лут, создаст руины и запустит Стену Пустоты!")
-                        )));
-
-        MutableComponent chooseBtn = Component.literal("[ 👥 ВЫБРАТЬ РОЛИ ]")
-                .withStyle(style -> style
-                        .withColor(ChatFormatting.AQUA)
-                        .withBold(true)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/dr_start "))
-                        .withHoverEvent(new HoverEvent(
-                                HoverEvent.Action.SHOW_TEXT,
-                                Component.literal("Подставит /dr_start <диспетчер> <ныряльщик> [скорость_стены]")
-                        )));
-
-        player.sendSystemMessage(Component.literal("═══ DEAD RECKONING :: ГОТОВО К ЗАПУСКУ ═══")
-                .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
-        player.sendSystemMessage(Component.literal(
-                "Ничего строить вручную не нужно! Нажмите кнопку ниже (когда друг зайдёт в мир):")
-                .withStyle(ChatFormatting.GRAY));
-        player.sendSystemMessage(Component.literal("  ").append(quickBtn).append(Component.literal("   ")).append(chooseBtn));
-        player.sendSystemMessage(Component.literal(
-                "Или введите: /dr_start <ник_диспетчера> <ник_ныряльщика> [скорость]")
-                .withStyle(ChatFormatting.DARK_GRAY));
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            LobbyManager.syncLobbyToAll(sp.server);
+        }
     }
 
     @SubscribeEvent
@@ -87,13 +83,41 @@ public final class WorldCorridorEventHandler {
 
         GameStateSavedData state = GameStateSavedData.get(serverLevel);
         long gameTime = serverLevel.getGameTime();
+        boolean isCanyon = serverLevel.getChunkSource().getGenerator() instanceof AbyssCanyonChunkGenerator;
 
-        // 1. Dynamically generate upcoming POIs along +X corridor inside loaded chunks
-        if (state.isPoiGenerationEnabled() && gameTime % 40L == 0L) {
+        // Keep lobby players fed & comfortable while configuring settings
+        if (!state.isGameStarted() && gameTime % 40L == 0L) {
+            for (ServerPlayer p : players) {
+                if (LobbyBuilder.isInsideLobby(p.blockPosition())) {
+                    p.getFoodData().setFoodLevel(20);
+                    if (p.getHealth() < p.getMaxHealth()) {
+                        p.setHealth(p.getMaxHealth());
+                    }
+                }
+            }
+            if (gameTime % 80L == 0L) {
+                LobbyManager.syncLobbyToAll(serverLevel.getServer());
+            }
+        }
+
+        // Maintain chosen atmospheric rain state in the Abyssal Canyon
+        if (isCanyon && gameTime % 200L == 0L) {
+            if (state.isRainEnabled() != serverLevel.isRaining()) {
+                LobbyManager.applyWeather(serverLevel, state.isRainEnabled());
+            }
+        }
+
+        // 1. Armored Expedition Train DR-1047 smooth physics & delayed Void Wall awakening
+        if (state.isTrainBuilt()) {
+            TrainPhysicsManager.tick(serverLevel, state);
+        }
+
+        // 2. Dynamic +X POI generation (Canyon side bridges/stations/gates OR legacy wasteland corridor)
+        if (state.isPoiGenerationEnabled() && gameTime % 30L == 0L) {
             int maxAnchorX = Integer.MIN_VALUE;
-            BlockPos walkerOrigin = state.getWalkerOrigin();
-            if (walkerOrigin != null) {
-                maxAnchorX = walkerOrigin.getX();
+            BlockPos activeOrigin = state.isTrainBuilt() ? state.getTrainOrigin() : state.getWalkerOrigin();
+            if (activeOrigin != null) {
+                maxAnchorX = activeOrigin.getX();
             }
             for (ServerPlayer player : players) {
                 int px = player.blockPosition().getX();
@@ -102,11 +126,15 @@ public final class WorldCorridorEventHandler {
                 }
             }
             if (maxAnchorX != Integer.MIN_VALUE) {
-                WorldCorridorGenerator.tickGenerateAhead(serverLevel, state, maxAnchorX, 1);
+                if (isCanyon || state.isTrainBuilt()) {
+                    CanyonPoiGenerator.tickGenerateAhead(serverLevel, state, maxAnchorX, 1);
+                } else {
+                    WorldCorridorGenerator.tickGenerateAhead(serverLevel, state, maxAnchorX, 1);
+                }
             }
         }
 
-        // 2. Walker Autopilot stepping (+2 blocks East every 4 seconds)
+        // 3. Legacy Walker Base autopilot stepping (kept compatible for /dr_base)
         if (state.isWalkerBuilt() && state.isAutoDriveEnabled() && gameTime % AUTOPILOT_INTERVAL_TICKS == 0L) {
             WalkerBaseBuilder.MoveResult res = WalkerBaseBuilder.moveWalker(
                     serverLevel, state, AUTOPILOT_STEP_X, 0, true, true
@@ -115,19 +143,18 @@ public final class WorldCorridorEventHandler {
             if (res.status() == WalkerBaseBuilder.MoveStatus.NO_FUEL) {
                 state.setAutoDriveEnabled(false);
                 broadcastAlert(serverLevel,
-                        "⚠ [Шагоход] ТОПЛИВО ЗАКОНЧИЛОСЬ! Автопилот остановлен. Заправьте пульт углём/деревом!",
+                        "⚠ [Шагоход] ТОПЛИВО ЗАКОНЧИЛОСЬ! Автопилот остановлен.",
                         ChatFormatting.RED);
             } else if (res.status() == WalkerBaseBuilder.MoveStatus.CLIFF_BLOCKED) {
                 state.setAutoDriveEnabled(false);
                 broadcastAlert(serverLevel,
-                        "⚠ [Автопилот] ЭКСТРЕННЫЙ ТОРМОЗ! Впереди обрыв -" + res.dropDepth()
-                                + "м. Диспетчер, отверните на Север или Юг!",
+                        "⚠ [Автопилот] ЭКСТРЕННЫЙ ТОРМОЗ! Впереди обрыв -" + res.dropDepth() + "м.",
                         ChatFormatting.GOLD);
             } else if (res.status() == WalkerBaseBuilder.MoveStatus.MOVED && state.getWalkerFuel() <= 16) {
                 for (ServerPlayer p : players) {
                     if (PlayerRoleCapability.getRole(p) == PlayerRole.DISPATCHER) {
                         p.displayClientMessage(Component.literal(
-                                "⚠ Мало топлива шагохода: " + state.getWalkerFuel() + "/" + state.getWalkerMaxFuel() + "!"
+                                "⚠ Мало топлива: " + state.getWalkerFuel() + "/" + state.getWalkerMaxFuel() + "!"
                         ).withStyle(ChatFormatting.YELLOW), true);
                     }
                 }

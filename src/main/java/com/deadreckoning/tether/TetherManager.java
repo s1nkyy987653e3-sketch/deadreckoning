@@ -167,6 +167,14 @@ public final class TetherManager {
 
     public static void tickDiver(ServerPlayer diver, IPlayerRoleData data) {
         ServerLevel level = diver.serverLevel();
+        // Safe sanctuary inside the Start Lobby — never drain oxygen while configuring settings!
+        if (com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(diver.blockPosition())) {
+            if (data.getOxygen() < MAX_OXYGEN) {
+                data.setOxygen(MAX_OXYGEN);
+                PlayerRoleCapability.sync(diver);
+            }
+            return;
+        }
         float previousOxygen = data.getOxygen();
         boolean wasTethered = data.isTethered();
         boolean wasWinching = data.isWinching();

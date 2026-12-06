@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Locale;
 
 public class SonarHudOverlay implements IGuiOverlay {
+    public static final SonarHudOverlay OVERLAY = new SonarHudOverlay();
+
     private static final int COLOR_BG = 0xCC041208;
     private static final int COLOR_SCOPE_BG = 0xEE020C05;
     private static final int COLOR_SCANLINE = 0x220E4A22;
@@ -50,6 +52,56 @@ public class SonarHudOverlay implements IGuiOverlay {
         } else if (role == PlayerRole.DIVER) {
             renderDiverStatusBadge(guiGraphics, mc.font);
         }
+
+        // Crosshair tooltip pill when aiming at Dispatcher cab levers / 8 switches / CRT monitor
+        CabControlClientHandler.HoveredControl hover = CabControlClientHandler.getHoveredControl();
+        if (hover != null && mc.screen == null) {
+            renderCabHoverTooltip(guiGraphics, mc.font, screenWidth, screenHeight, hover);
+        }
+
+        // Compact top-center banner when train is built & Void Wall is waiting for first move
+        if (ClientTrainState.isTrainBuilt() && ClientTrainState.isWallArmed() && !ClientTrainState.isWallActive()) {
+            String msg = "DR-1047 НА СТАРТЕ  •  Стена Пустоты ждёт, пока Диспетчер двинет рычаг ТЯГИ";
+            int tw = mc.font.width(msg) + 16;
+            int bx = (screenWidth - tw) / 2;
+            guiGraphics.fill(bx, 6, bx + tw, 20, 0xCC1C140A);
+            drawRectBorder(guiGraphics, bx, 6, tw, 14, 0xFFFFB833);
+            guiGraphics.drawCenteredString(mc.font, msg, screenWidth / 2, 9, 0xFFFFE088);
+        } else if (!ClientLobbyState.isGameStarted()
+                && com.deadreckoning.lobby.LobbyBuilder.isInsideLobby(mc.player.blockPosition())
+                && mc.screen == null) {
+            String hint = "ЛОББИ  •  ПКМ по панелям на стене  или  [K] — Меню настроек";
+            int tw = mc.font.width(hint) + 14;
+            int bx = (screenWidth - tw) / 2;
+            guiGraphics.fill(bx, 6, bx + tw, 20, 0xCC180B0D);
+            drawRectBorder(guiGraphics, bx, 6, tw, 14, 0xFFCC3333);
+            guiGraphics.drawCenteredString(mc.font, hint, screenWidth / 2, 9, 0xFFFFD6CE);
+        }
+    }
+
+    private static void renderCabHoverTooltip(GuiGraphics gg, Font font, int sw, int sh,
+                                              CabControlClientHandler.HoveredControl hover) {
+        int w = Math.max(font.width(hover.title()), font.width(hover.hint())) + 18;
+        int h = 28;
+        int x = (sw - w) / 2;
+        int y = sh / 2 + 16;
+        gg.fill(x, y, x + w, y + h, 0xDD081012);
+        int border = switch (hover.target()) {
+            case THROTTLE -> 0xFF38FF70;
+            case BRAKE -> 0xFFFF4D3D;
+            case CRT_SCREEN -> 0xFF4CFF7E;
+            default -> 0xFFFFC844;
+        };
+        drawRectBorder(gg, x, y, w, h, border);
+        gg.drawCenteredString(font, hover.title(), sw / 2, y + 5, 0xFFFFFFFF);
+        gg.drawCenteredString(font, hover.hint(), sw / 2, y + 16, 0xFFAAC0B5);
+    }
+
+    private static void drawRectBorder(GuiGraphics gg, int x, int y, int w, int h, int col) {
+        gg.fill(x, y, x + w, y + 1, col);
+        gg.fill(x, y + h - 1, x + w, y + h, col);
+        gg.fill(x, y, x + 1, y + h, col);
+        gg.fill(x + w - 1, y, x + w, y + h, col);
     }
 
     private static void renderDispatcherSonar(GuiGraphics gg, Font font, int screenWidth, int screenHeight) {

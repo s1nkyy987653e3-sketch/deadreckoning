@@ -1,0 +1,45 @@
+package com.deadreckoning.registry;
+
+import com.deadreckoning.DeadReckoningMod;
+import com.deadreckoning.lobby.LobbyPanelBlockEntity;
+import com.deadreckoning.train.CabControlsBlockEntity;
+import com.deadreckoning.train.CabCrtPanelBlockEntity;
+import com.deadreckoning.train.CabGaugesBlockEntity;
+import com.deadreckoning.train.CabLineMapBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModBlockEntities {
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, DeadReckoningMod.MOD_ID);
+
+    public static final RegistryObject<BlockEntityType<CabControlsBlockEntity>> CAB_CONTROLS =
+            BLOCK_ENTITIES.register("cab_controls", () ->
+                    BlockEntityType.Builder.of(CabControlsBlockEntity::new, ModBlocks.CAB_CONTROLS.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<CabGaugesBlockEntity>> CAB_GAUGES =
+            BLOCK_ENTITIES.register("cab_gauges", () ->
+                    BlockEntityType.Builder.of(CabGaugesBlockEntity::new, ModBlocks.CAB_GAUGES.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<CabCrtPanelBlockEntity>> CAB_CRT_PANEL =
+            BLOCK_ENTITIES.register("cab_crt_panel", () ->
+                    BlockEntityType.Builder.of(CabCrtPanelBlockEntity::new, ModBlocks.CAB_CRT_PANEL.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<CabLineMapBlockEntity>> CAB_LINE_MAP =
+            BLOCK_ENTITIES.register("cab_line_map", () ->
+                    BlockEntityType.Builder.of(CabLineMapBlockEntity::new, ModBlocks.CAB_LINE_MAP.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<LobbyPanelBlockEntity>> LOBBY_PANEL =
+            BLOCK_ENTITIES.register("lobby_panel", () ->
+                    BlockEntityType.Builder.of(LobbyPanelBlockEntity::new, ModBlocks.LOBBY_PANEL.get()).build(null));
+
+    private ModBlockEntities() {
+    }
+
+    public static void register(IEventBus eventBus) {
+        BLOCK_ENTITIES.register(eventBus);
+    }
+}
