@@ -68,7 +68,7 @@ public final class ValkyrienTrainEngine {
         if (PHYS_LISTENER_REGISTERED.compareAndSet(false, true)) {
             ValkyrienSkiesMod.getVsCore().getPhysTickEvent().on(event -> {
                 PhysLevel world = event.getWorld();
-                if (ACTIVE_TARGETS.isEmpty()) return Unit.INSTANCE;
+                if (ACTIVE_TARGETS.isEmpty()) return;
 
                 double gravity = 10.0D;
                 try {
@@ -85,7 +85,6 @@ public final class ValkyrienTrainEngine {
                     if (ship == null) continue;
                     applyRailLockForces(ship, rt, gravity);
                 }
-                return Unit.INSTANCE;
             });
             DeadReckoningMod.LOGGER.info("Registered 60Hz Valkyrien Skies 2 rail-lock physics controller.");
         }
@@ -108,7 +107,7 @@ public final class ValkyrienTrainEngine {
         ay = Mth.clamp(ay, -55.0D, 75.0D);
         az = Mth.clamp(az, -55.0D, 55.0D);
 
-        ship.applyWorldForce(new Vector3d(ax * mass, ay * mass, az * mass));
+        ship.applyWorldForce(new Vector3d(ax * mass, ay * mass, az * mass), pos);
 
         // Lock rotation strictly to world identity quaternion (0, 0, 0, 1) — never pitches, rolls, or yaws!
         Quaterniondc q = ship.getTransform().getShipToWorldRotation();
