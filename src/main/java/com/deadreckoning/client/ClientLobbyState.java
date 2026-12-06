@@ -104,4 +104,15 @@ public final class ClientLobbyState {
         }
         return PlayerRole.NONE;
     }
+
+    public static String getPlayersForRole(PlayerRole role) {
+        StringBuilder sb = new StringBuilder();
+        for (SyncLobbyStatePacket.PlayerEntry e : players) {
+            if (e.role() == role) {
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(e.name());
+            }
+        }
+        return sb.length() == 0 ? "Свободно" : sb.toString();
+    }
 }

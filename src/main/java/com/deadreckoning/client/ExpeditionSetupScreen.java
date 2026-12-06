@@ -187,7 +187,13 @@ public class ExpeditionSetupScreen extends Screen {
             g.drawString(this.font, wearStr, cx + 8, y + 48, 0xFF91A0B2, false);
 
             final ExpeditionDifficulty picked = d;
-            zones.add(new ClickZone(cx, y, thirdW, 66, () -> { click(1.15F); this.difficulty = picked; }));
+            Runnable pickAction = () -> {
+                click(1.15F);
+                this.difficulty = picked;
+                this.startFuel = picked.getStartFuel();
+                this.wallSpeedPreset = picked.toWallSpeedPreset();
+            };
+            zones.add(new ClickZone(cx, y, thirdW, 66, pickAction, pickAction));
         }
         y += 76;
 

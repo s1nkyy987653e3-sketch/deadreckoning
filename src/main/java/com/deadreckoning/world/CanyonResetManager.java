@@ -133,7 +133,7 @@ public final class CanyonResetManager {
         BlockState masonry = ModBlocks.VIADUCT_MASONRY.get().defaultBlockState();
         BlockState wall = Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState();
         BlockState rail = ModBlocks.VIADUCT_RAIL.get().defaultBlockState().setValue(ViaductRailBlock.FACING, Direction.EAST);
-        BlockState sleeper = Blocks.DARK_OAK_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        BlockState sleeper = Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
         BlockState slate = ModBlocks.ABYSS_SLATE.get().defaultBlockState();
 
         // Scrub side POI platforms & Void Wall black concrete in z = -23 .. +23, y = DECK_Y - 2 .. DECK_Y + 13
